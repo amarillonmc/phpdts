@@ -114,6 +114,9 @@ function itemuse($itmn,&$data=NULL) {
 	include_once GAME_ROOT.'./include/game/item.other.php';
 
 	// Try to handle with nouveau booster1 items first
+	if(flash_toy_button_use($itmn, $data)) {
+		return;
+	}
 	if(item_nouveau_booster1($itmn, $data)) {
 		return;
 	}

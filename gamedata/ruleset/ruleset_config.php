@@ -20,7 +20,7 @@ $ruleset_enabled = true;
 $ruleset_config = Array(
 	'FLASH' => Array(
 		'name' => 'FLASH：闪回',
-		'description' => '单人轮回探险。与猫耳少女乔乔寻找五片证据；每次死亡选择保留武器、防具或属性，世界随回溯崩坏。11 次复活，60 分钟。',
+		'description' => '单人轮回探险。与猫耳少女乔乔同行，自由选称号、合成发育与解禁逃离；每次死亡自选保留武器、防具或属性，11 次复活，60 分钟。',
 		'credits_cost' => 1, 'admin_free' => true,
 		'initial_setup' => Array(), 'override_modules' => Array(),
 		'title_system' => 0, 'club_skills' => 2,

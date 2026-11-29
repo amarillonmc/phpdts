@@ -59,6 +59,7 @@ require GAME_ROOT.'./include/game/revclubskills.func.php';
 require GAME_ROOT.'./include/game/dice.func.php';
 require GAME_ROOT.'./include/game/titles.func.php';
 require_once GAME_ROOT.'./include/game/fcg_skills.func.php';
+require_once GAME_ROOT.'./include/game/flash_skills.func.php';
 
 // $gtablepre 已在数据库连接时设置，这里不再重新赋值
 if(!isset($gtablepre)) {
@@ -136,13 +137,15 @@ if(!isset($titles_list[9101])) require GAME_ROOT.'./gamedata/cache/fcg_titles.ph
 if(!isset($cskills['tl_fcg_attune'])) require GAME_ROOT.'./gamedata/cache/fcgskills_1.php';
 require GAME_ROOT.'./gamedata/cache/wheelchair.php';
 if(!isset($titles_list[9302])) require GAME_ROOT.'./gamedata/cache/mianhuping.php';
+if(!isset($titles_list[9341])) require GAME_ROOT.'./gamedata/cache/flash_titles.php';
 require_once GAME_ROOT.'./include/game/wheelchair.func.php';
 
 // 旧模式与 AN:OTHER 的关闭设置不因共用商城登记而重新启用种火能力。
 if($current_ruleset_config && ($current_ruleset_config['title_system'] ?? 2)<2) {
-	foreach(array(9101,9102,9103,9104,9105,9106) as $fcg_disabled_title) unset($title_valid[$fcg_disabled_title]);
+	foreach(array(9101,9102,9103,9104,9105,9106,9341,9342,9343,9344) as $fcg_disabled_title) unset($title_valid[$fcg_disabled_title]);
 	foreach(array('attune','thorns','evade','chain','imprint','mimic') as $fcg_disabled_skill) unset($cskills['tl_fcg_'.$fcg_disabled_skill]);
-	unset($fcg_disabled_title,$fcg_disabled_skill);
+	foreach(array('jojo','bookmark','jojo_swim','glitch') as $fl_disabled_skill) unset($cskills['tl_flash_'.$fl_disabled_skill]);
+	unset($fcg_disabled_title,$fcg_disabled_skill,$fl_disabled_skill);
 }
 
 // 加载RuleSet覆盖函数

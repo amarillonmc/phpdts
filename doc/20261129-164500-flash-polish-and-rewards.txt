@@ -1,0 +1,35 @@
+# FLASH：闪回 模式重构与大房间奖励实装记录 (2026-11-29)
+
+## 变更摘要 (Summary)
+将 `FLASH`（`FLASH：闪回`）从原先独立生造的“5 片证据 + 开门按钮 + 事件自尽刷报告”流程重构为贴合常磐大逃杀原汁原味操作与解禁逻辑的轻量单人轮回模式，补齐双主线、彩蛋结局与单人脱出坏结局，并实装跨房间结算的 3 项专属成就（`658`–`660`）与 4 个无惩罚大房间头衔技能奖励（`9341`–`9344`，含常服与粉色荷叶边泳装 Q 版随行乔乔）。
+
+English summary: Reworked the `FLASH` single-player loop ruleset back onto native PHPDTS exploration, item pickup/corpse looting, synthesis, club selection, and Enforcer/key progression across Simple (`FL1`), Hard Ibis (`FL2`), Easter Egg (`FL4`), and Single-Escape Bad Ending (`FL5`) routes; fixed Jojo's claw attrition bug; changed shop/map progression to 1 tier per 3 deaths; and added cross-room achievements `658`–`660` with big-room title skills `9341`–`9344`.
+
+## 具体改动与原因
+1. **恢复原生 DTS 操作与双主线/彩蛋/坏结局流程**（`gamedata/ruleset/FLASH/include/*`、`gamedata/ruleset/FLASH/cache/*`、`templates/default/flash_controls.htm`、`gamedata/ruleset/FLASH/flash.js`）：
+   - 移除旧版“5 枚证据 Boss + 门按钮 + 自尽事件按钮 + 自定义阻塞拾取盘”。开放入场与局内内定称号选择（`clubsel`）及姿态/策略自由切换，保留原生 `itm0` 发现拾取、`battle_rev` 战斗与 `corpse` 摸尸体验，并提供 `[Z]探索` / `连搜 5 次` / `连搜 10 次`（遇物品、敌人或陷阱即停）。
+   - **简单路线（`FL1 · 新的一天`）**：在无月之影击败轻量化的红暮 → 使用『挑战者之印』召唤经典三执行官（御坂美琴、坂持金发、风见幽香）→ 集齐三张『社员专用的ID卡』合成『游戏解除钥匙』→ 回无月之影迎战轻量级无面黑袍剪影（无麻痹倒带）即可通关，便于新手顺畅取得首通乔乔奖励。
+   - **困难路线（`FL2 · 擦肩而过`）**：击败红暮后使用『挑战者之印Ⅱ』召唤大房间新朱鹮三柱（`FP-T0KI 「HOROU」` 反噬换装、`FP-TOK1 「ORIHIME」` 解放飞行、`FP-TO2I 「SAYA」` 恍惚谍报，保留 `club 98` 等原生机制）→ 集齐 ID 卡合成钥匙 → 与乔乔同行迎战完整版无面黑袍剪影（含最多 2 次麻痹倒带，不再刷额外剪影分身，且不因复活次数高于阈值而锁死真结局，复活次数仅决定边界重逢分镜）。
+   - **彩蛋路线（`FL4 · 剧本之外`）**：合成并使用『G.A.M.E.O.V.E.R』，或按下『奇怪的按钮』（50% 幻境跳闸彩蛋通关 / 30% 爆炸进入回溯 / 20% 接触不良哑火保留按钮）。
+   - **单人脱出坏结局（`FL5 · 松开的手`）**：合成并使用【E.S.C.A.P.E】触发单人强制脱离，将乔乔留在门内，按坏结局处理（不发胜利奖励）。
+2. **禁区物资节奏、任务精简与气味追踪**：
+   - 商店与地图追加物资档位改为**每 3 次死亡推进 1 禁**（`floor(deaths / 3)`），使用『挑战者之印』/『挑战者之印Ⅱ』分别保底开放 1 禁 / 2 禁，避免少死高玩卡素材。
+   - 精简琐碎跑腿委托，仅保留**遗失包裹找回**（未选中保留的装备与道具 100% 原样找回，不扣减合成效果值）、固定 3 枚阔剑排雷奖励与死亡报告册自动提示。
+   - 将原全图透视传送表改为类探测器的「气味侦察」（15 SP 探知关键目标所在区域）+「循味赶往」（30 SP 赶往该区域并锁定目标）。
+   - 在 `include/game/achievement.func.php` 隔离 `FLASH` 局内常规击杀/合成成就判定，避免用单人简化数值刷取大房间首领击破或速合成就。
+3. **修复乔乔猫爪（`利爪`）磨损折断问题**：
+   - 原生 `check_KP_wep` 对耐久为 `'∞'` 的斩/殴武器会直接扣减 `wepe` 直至折断成『拳头』。现改为高额数字耐久 `weps = 99999` 并由 `flash_ensure_jojo_claws()` 兜底维护；同时修正 `flash_fight` 连续代打未检测乔乔 30% 血线提前停手的缺陷。
+4. **跨房间成就与四个大房间头衔技能**（`gamedata/cache/achievement_1.php`、`gamedata/cache/flash_titles.php`、`include/game/flash_skills.func.php`、`gamedata/ruleset/FLASH/flash_bigroom.js`、`gamedata/ruleset/FLASH/img/jojo-chibi-swim.png`、`img/ach/658_1.png`–`660_1.png`）：
+   - 成就 `658`【新的一天】解锁头衔 `9341` **【大人同盟】**（`tl_flash_jojo`）：大房间无惩罚弱化版随行乔乔，左下角可拖拽互动、投喂最多 5 次常规补给积攒元气、50 元气包扎普通 `inf`（不动重伤/诅咒）、交战 25% 概率追加上限 160 的轻抓，以及每局 1 次常规致死/普通地雷致死时「拽住衣角」锁 1 HP 后退场休息（不拦截 `gg_flag` 直死抹杀或剧情抹杀）。
+   - 成就 `659`【擦肩而过】同时解锁头衔 `9342` **【擦肩而过】**（`tl_flash_bookmark` 闪回书签：常规区域场外最多夹入 2 次书签，每局 1 次消耗 30 怒气翻回书签地点或禁区回退无月之影，恢复底线命体并清除新增普通 `inf`，不回滚道具/金钱/重伤）与头衔 `9343` **【憧憬的大人】**（`tl_flash_jojo_swim`：换上粉色荷叶边泳装 Q 版立绘的随行乔乔，含 `9341` 全部能力并可消耗 40 元气发动最多 2 次「挠痒牵制」压制下一场对手连击段数与追打）。
+   - 成就 `660`【剧本之外】解锁故障风头衔 `9344` **【▓剧本之外▓】**（`tl_flash_glitch`：入场获得灵魂绑定玩具『哑火的奇怪按钮』，耐久 3，每次消耗 15 SP 随机触发 5 种无致命整活效果，并解锁大房间乔乔气泡的爆破班彩蛋台词）。
+
+## 验证结果与已知限制
+- **已完成验证**：
+  - 本机 `PHP 7.4.33`（`-d short_open_tag=1 -l`）全量通过本次涉及的所有 PHP 文件语法检查；`node --check` 通过 `flash.js` 与 `flash_bigroom.js` 检查；`git diff --check` 无空白或格式异常。
+  - 运行更新后的 `gamedata/ruleset/FLASH/tests/flash_ruleset_test.php`（144 项断言通过：覆盖内定称号选择、25 轮高连击猫爪不折断、3 死 1 禁与印记保底档位、原样找回包裹、原生连搜中断、气味侦察赶路、`FL1`/`FL2`/`FL4`/`FL5` 全分支、里设定红线扫描、`flash_award_account` 幂等结算以及 `9341`–`9344` 四个大房间头衔技能的全部正常与边界分支）。
+  - 运行 `gamedata/ruleset/FLASH/tests/flash_route_test.php` 端到端实走模拟通过（`FL1` 普通路线 122 次点击通关、`FL2` 朱鹮困难路线配合「挠痒牵制」130 次点击通关）。
+  - 运行既有回归脚本 `quest_q6_test.php`、`raid_ruleset_test.php`、`fcg_skills_test.php`、`wheelchair_battle_test.php`、`mobile_template_test.php`、`ending_routes_achievement_test.php` 全部通过。
+- **未验证边界与旁支说明**：
+  - 当前环境未连接真实部署 MariaDB 与线上浏览器会话，跨房间真实数据库并发锁表、编译模板刷新及各浏览器拖拽手感需在站点环境做一次实机联调。
+  - 旁支记录：`laika_ruleset_test.php` 中对 `templates/nouveau/game.htm` 内 `id="dialogue-container"` 的静态断言在本分支 `HEAD` 已先于本次修改失配，按开发指引未顺手改动无关历史文件。

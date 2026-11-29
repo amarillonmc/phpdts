@@ -388,6 +388,7 @@ namespace revcombat
 	function attack_check_can_loop(&$pa,&$pd,$active)
 	{
 		global $log;
+		if(!empty($pa['flash_tickled']) && !isset($pa['binglai_roll'])) return 0;
 		$loop = 0;
 
 		# 「饼来」每段重新判命中，末段打完才移除倍率，不借用武器连击总倍率。

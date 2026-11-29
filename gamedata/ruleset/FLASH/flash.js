@@ -39,12 +39,7 @@
     function refresh() {
         var timer = document.getElementById('flash-clock');
         if (timer) deadline = performance.now() + Number(timer.dataset.remaining) * 1000;
-        // FLASH 的姿态随行动/同行策略切换，称号仍由本模式的成长流程决定。
-        ['pose', 'tactic', 'clubsel'].forEach(function (id) {
-            var select = document.getElementById(id);
-            if (select) select.disabled = true;
-        });
-        // 原生子菜单有些只有 name；资料区和地图按钮仍使用 id 查找 mode。
+        // 允许在局内自由切换姿态、策略及补选内定称号。
         var form = document.getElementById('gamecmd');
         if (form && !document.getElementById('mode')) {
             var mode = form.querySelector('[name="mode"]');

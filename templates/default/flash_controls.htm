@@ -1,11 +1,20 @@
 <input type="hidden" id="subcmd" name="subcmd" value="">
+<!--{if $club == 20}-->
+<button type="button" class="cmdbutton" id="elementmix" onclick="$('command').value='itemmain';$('subcmd').name='itemcmd';$('subcmd').value='elementmix';postCmd('gamecmd','command.php');">元素口袋</button>
+<!--{else}-->
 <button type="button" class="cmdbutton" id="itemmix" onclick="$('command').value='itemmain';$('subcmd').name='itemcmd';$('subcmd').value='itemmix';postCmd('gamecmd','command.php');">道具合成</button>
+<!--{/if}-->
 <button type="button" class="cmdbutton" id="itemmerge" onclick="$('command').value='itemmain';$('subcmd').name='itemcmd';$('subcmd').value='itemmerge';postCmd('gamecmd','command.php');">整理包裹</button>
 <button type="button" class="cmdbutton" id="itemdrop" onclick="$('command').value='itemmain';$('subcmd').name='itemcmd';$('subcmd').value='itemdrop';postCmd('gamecmd','command.php');">道具丢弃</button>
 <button type="button" class="cmdbutton" id="cc" data-action="swap">[C]切换武器</button>
 <button type="button" class="cmdbutton" onclick="$('command').value='special';$('subcmd').name='sp_cmd';$('subcmd').value='sp_weapon';postCmd('gamecmd','command.php');">武器模式</button>
+<!--{if strpos($artk,'ss')!==false || !empty($clbpara['songbook'])}-->
+<button type="button" class="cmdbutton" onclick="$('command').value='song';$('subcmd').name='song';postCmd('gamecmd','command.php');">歌唱</button>
+<!--{/if}-->
 <!--{if strpos($arbsk,'^')!==false && $arbs && $arbe}-->
-<button type="button" class="cmdbutton" onclick="$('command').value='iteminfo';postCmd('gamecmd','command.php');">背包信息</button>
+<button type="button" class="cmdbutton" onclick="$('command').value='itemmain';$('subcmd').name='itemcmd';$('subcmd').value='itemencase';postCmd('gamecmd','command.php');">存放道具</button>
+<button type="button" class="cmdbutton" onclick="$('command').value='itemmain';$('subcmd').name='itemcmd';$('subcmd').value='itemout';postCmd('gamecmd','command.php');">取出道具</button>
+<button type="button" class="cmdbutton" onclick="$('mode').value='itemmain';$('command').value='iteminfo';postCmd('gamecmd','command.php');">背包信息</button>
 <!--{/if}-->
 <br>
 <!--{if in_array($pls,$shops) || !check_skill_unlock('c11_ebuy',$pdata)}-->
@@ -13,6 +22,12 @@
 <!--{else}-->
 <button type="button" class="cmdbutton" disabled title="请前往商店所在地">商店（此处没有）</button>
 <!--{/if}-->
+<!--{if in_array($pls,$depots)}-->
+<button type="button" class="cmdbutton" onclick="$('command').value='special';$('subcmd').name='sp_cmd';$('subcmd').value='sp_depot';postCmd('gamecmd','command.php');">安全箱</button>
+<!--{/if}-->
+<!--{if $club == 7 || $club == 8}-->
+<button type="button" class="cmdbutton" onclick="$('command').value='special';$('subcmd').name='sp_cmd';$('subcmd').value='sp_adtsk';postCmd('gamecmd','command.php');"><!--{if $club==7}-->武器带电<!--{else}-->武器淬毒<!--{/if}--></button>
+<!--{/if}-->
 <button type="button" class="cmdbutton" id="s" onclick="showModalDialog($('terminal'));">[S]地图 / 音乐</button>
 <button type="button" class="cmdbutton" id="v" onclick="showModalDialog($('skillpage'));">[V]技能表</button>
-<p class="grey">等待时每 <!--{eval echo flash_cfg('idle_seconds');}--> 秒恢复 <!--{eval echo flash_cfg('idle_hp');}--> 生命、<!--{eval echo flash_cfg('idle_sp');}--> 体力。补给与看护女仆可加快恢复。姿态与策略随行动和乔乔指令切换。</p>
+<p class="grey">等待时每 <!--{eval echo flash_cfg('idle_seconds');}--> 秒恢复 <!--{eval echo flash_cfg('idle_hp');}--> 生命、<!--{eval echo flash_cfg('idle_sp');}--> 体力。可自由选称号、跑店与合成，集齐三张社员ID卡合出『游戏解除钥匙』回无月之影开门。</p>

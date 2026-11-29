@@ -9,6 +9,11 @@ $ach_type = Array
 		'desc' => '门开时探索，门关时同行。这里记录 ELEVATOR 行程中留下的足迹。',
 		'ach' => Array(620,621,622,623,624,625,626,627,628,629),
 	),
+	'flash' => Array(
+		'name' => '闪回旅程',
+		'desc' => '十一次呼吸与一只不肯松开衣角的小手。这里记录 FLASH：闪回 中带回的记忆。',
+		'ach' => Array(658,659,660),
+	),
 	'daily' => Array(
 		'name' => '每日挑战',
 		'desc' => '<font color="olive">这里是用来为日常游玩调味的佐餐成就。<br>
@@ -146,6 +151,9 @@ $ach_list = Array
 	627 => Array('lvl'=>1,'name'=>Array('门又开了'),'title'=>Array(''),'c1'=>Array(0),'c2'=>Array(100),'desc'=>Array('累计搭乘电梯100次。')),
 	628 => Array('lvl'=>1,'name'=>Array('猫之友'),'title'=>Array(''),'c1'=>Array(0),'c2'=>Array(30),'desc'=>Array('累计进行10次猫粮交换。')),
 	629 => Array('lvl'=>1,'name'=>Array('拒绝离开'),'title'=>Array(''),'c1'=>Array(0),'c2'=>Array(50),'desc'=>Array('在大种火层选择并进入下行无尽。')),
+	658 => Array('lvl'=>1,'name'=>Array('新的一天'),'title'=>Array('大人同盟'),'c1'=>Array(100),'c2'=>Array(30),'desc'=>Array('首次在 FLASH：闪回 中推开出口，达成普通结局【FL1 · 新的一天】。')),
+	659 => Array('lvl'=>1,'name'=>Array('擦肩而过'),'title'=>Array('擦肩而过 / 憧憬的大人'),'c1'=>Array(300),'c2'=>Array(80),'desc'=>Array('首次在 FLASH：闪回 中跨越三柱执行官与完整监考者，达成真结局【FL2 · 擦肩而过】。同时解锁头衔【擦肩而过】与【憧憬的大人】。')),
+	660 => Array('lvl'=>1,'name'=>Array('剧本之外'),'title'=>Array('▓剧本之外▓'),'c1'=>Array(200),'c2'=>Array(77),'desc'=>Array('首次在 FLASH：闪回 中用终局合成物或奇怪的按钮掀翻布景，达成彩蛋结局【FL4 · 剧本之外】。')),
 	/*'example' => Array(
 		//成就完成时所处阶段（必填）
 		'lvl' => 3, 

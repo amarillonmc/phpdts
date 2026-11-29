@@ -555,6 +555,7 @@ namespace revattr
 		if(\erc_has($pa,'npc_ammo_roulette')) $atk_t=!empty($pa['type']) ? 4 : max(2,$atk_t);
 		// 模式只调整段数，命中衰减、耐久和每段伤害仍走下面的公共计算。
 		if(function_exists('ruleset_hit_count_hook')) $atk_t = max(1,(int)ruleset_hit_count_hook($pa,$pd,$active,$atk_t));
+		if(!empty($pa['flash_tickled'])) $atk_t = max(1,$atk_t-2);
 		//对于消耗型武器，命中次数不能超过武器耐久
 		if($wep_imp < 0)
 		{

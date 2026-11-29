@@ -112,6 +112,7 @@ namespace revcombat
 		# 正式进入rev_combat战斗状态后，在判定伤害、反击流程前的遇敌log
 		combat_prepare_logs($pa,$pd,$active);
 		\fcg_battle_begin($pa); \fcg_battle_begin($pd);
+		\flash_skills_battle_begin($pa,$pd);
 		if(!\fcg_battle_opening($pa,$pd,$active,true) || !\fcg_battle_opening($pd,$pa,1-$active,false)) goto battle_finish_flag;
 
 		// 交战前的 S 独立结算，反击/连击不追加掷骰，之后新增的 S 留到下次交战。
@@ -180,6 +181,7 @@ namespace revcombat
 		}
 
 		if($att_result && !\fcg_battle_after_attack($pa,$pd,max(0,$att_dmg),$active)) $att_result=0;
+		if($att_result && !\flash_skills_after_attack($pa,$pd,max(0,$att_dmg),$active)) $att_result=0;
 		# 检查是否循环打击流程：一些特殊技能可能需要此效果
 		if(!empty($att_result) && empty($pa['c25_net_settled']))
 		{
@@ -247,6 +249,7 @@ namespace revcombat
 		}
 
 		if(!empty($counter_flag) && (!isset($def_result) || $def_result) && !\fcg_battle_after_attack($pd,$pa,max(0,$def_dmg),1-$active)) $def_result=0;
+		if(!empty($counter_flag) && (!isset($def_result) || $def_result) && !\flash_skills_after_attack($pd,$pa,max(0,$def_dmg),1-$active)) $def_result=0;
 		\club23_vacancy($pa,$pd);
 
 		combat_damage_finished:
@@ -299,6 +302,7 @@ namespace revcombat
 		unset($pd['c25_net_input'],$pd['c25_net_settled'],$pd['c25_net_stop'],$pd['bskill_c25_net']);
 		unset($pa['c24_verdict_done'],$pa['c24_rapid'],$pa['c24_selfshot'],$pd['c24_verdict_done'],$pd['c24_rapid']);
 		\fcg_battle_end($pa,$pd); \fcg_battle_end($pd,$pa);
+		\flash_skills_battle_end($pa); \flash_skills_battle_end($pd);
 
 		#更新action标记
 		if ($active) 
@@ -786,6 +790,7 @@ namespace revcombat
 			if($result !== NULL) return $result;
 		}
 		if(\fcg_mimic_guard($pd)) { unset($pd['gg_flag']); return 1; }
+		if(\flash_jojo_lethal_guard($pd)) return 1;
 		# 死者(受伤者)pd血量低于0时 结算击杀/复活事件
 		if($pd['hp']<= 0)
 		{

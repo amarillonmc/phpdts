@@ -302,6 +302,8 @@ if($hp > 0){
 				if($coldtimeon){$cmdcdtime=$movecoldtime;}
 			} elseif(strpos($command,'fcg_') === 0) {
 				fcg_skill_command($pdata,$command,$_POST,$fcg_action_blocked);
+			} elseif(strpos($command,'flskill_') === 0) {
+				flash_skill_command($pdata,$command,$_POST,$fcg_action_blocked);
 			} elseif($command == 'search') {
 				include_once GAME_ROOT.'./include/game/search.func.php';
 				search();
@@ -1274,6 +1276,9 @@ if($club == 25) {
 	ob_clean();
 	include template('club25_panel');
 	$gamedata['innerHTML']['c25-board'] = ob_get_contents();
+}
+if(flash_jojo_skill_active($pdata)) {
+	$gamedata['innerHTML']['flash-companion'] = flash_bigroom_companion($pdata);
 }
 $gamedata['value']['teamID'] = $teamID;
 if($teamID){

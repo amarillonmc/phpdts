@@ -168,6 +168,7 @@ function reset_daily_achievement($who)
 
 function check_mixitem_achievement_rev($nn,$item)
 {
+	if(function_exists('get_current_ruleset_id') && get_current_ruleset_id() === 'FLASH') return;
 	global $now,$validtime,$starttime,$gamecfg,$name,$db,$gtablepre;
 	if(function_exists('race_account_name')) $nn = race_account_name($nn);
 	
@@ -992,6 +993,7 @@ function check_end_achievement_rev($w,$m,$data=NULL)
 //function check_battle_achievement_rev($n,$is_npc,$killname,$wp)
 function check_battle_achievement_rev($pa,$pd)
 {
+	if(function_exists('get_current_ruleset_id') && get_current_ruleset_id() === 'FLASH') return;
 	global $gamestate,$gamecfg,$db,$gtablepre;
 	ending_routes_check_kill_achievement($pa, $pd);
 	

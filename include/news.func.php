@@ -455,6 +455,8 @@ function  nparse_news($start = 0, $range = 0  ){//$type = '') {
 			$newsinfo .= "<li>{$hour}时{$min}分{$sec}秒，<span class=\"mtgred\">{$a}点燃火花将{$b}传送到了{$c}！</span><br>\n";
 		} elseif($news == 'sparklerevival') {
 			$newsinfo .= "<li>{$hour}时{$min}分{$sec}秒，<span class=\"mtggreen\">{$a}在危急时刻点燃火花传送到了{$c}！</span><br>\n";
+		} elseif($news == 'flash_toy_glitch') {
+			$newsinfo .= "<li>{$hour}时{$min}分{$sec}秒，<span class=\"clan\">【系统杂讯】{$a}按下了某个早已断电的道具按钮，幻境背景板发出了可疑的咔哒声……</span><br>\n";
 		} else {
 			$newsinfo .= "<li>$time,$news,$a,$b,$c,$d<br>\n";
 		}

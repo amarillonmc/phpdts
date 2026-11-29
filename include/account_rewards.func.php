@@ -8,6 +8,7 @@ function account_reward_catalog()
 	if($catalog === null) {
 		include GAME_ROOT.'./gamedata/cache/titles_1.php';
 		include GAME_ROOT.'./gamedata/cache/fcg_titles.php';
+		include GAME_ROOT.'./gamedata/cache/flash_titles.php';
 		include GAME_ROOT.'./gamedata/cache/achievement_1.php';
 		// 合成日记等没有完成阶段的条目不是可授予的成就。
 		foreach($ach_list as $id=>$achievement) if(empty($achievement['lvl']) || empty($achievement['name'])) unset($ach_list[$id]);

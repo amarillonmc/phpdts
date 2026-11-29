@@ -1,11 +1,10 @@
 <?php
 if (!defined('IN_GAME')) exit('Access Denied');
-// 报告、证据与找回都使用现有 quest 容器；满足条件自动接取，一局只完成一次。
-$questcfg_global = array('max_active'=>20, 'assign_obbs'=>0);
-$questcfg = array();
-foreach (array('first'=>'第一页','chain'=>'互杀断链','drift'=>'世界线漂移','wrong'=>'杀错人','kind'=>'善意陷阱') as $key=>$title) {
-    $questcfg['FL_report_'.$key] = array('title'=>'死亡报告册 · '.$title,'floor_board'=>true);
+// 精简任务结构：仅保留死亡遗失物找回、开局固定排雷支援，以及报告册/边角线索记录。
+$questcfg_global = array('max_active' => 20, 'assign_obbs' => 0);
+$questcfg = array(
+    'FL_disarm' => array('title' => '给后来者留条路', 'floor_board' => true),
+);
+foreach (array('first' => '第一页', 'horou' => '七色反弹', 'orihime' => '野生解放', 'saya' => '结界与锁血', 'final' => '门后的剪影', 'button' => '危险，勿触') as $key => $title) {
+    $questcfg['FL_report_'.$key] = array('title' => '死亡报告册 · '.$title, 'floor_board' => true);
 }
-for ($i=1;$i<=5;$i++) $questcfg['FL_evidence_'.$i] = array('title'=>'门的证据 · '.$i,'floor_board'=>true);
-$questcfg['FL_gate'] = array('title'=>'无月之影尽头的门','floor_board'=>true);
-foreach (array('patrol','holo','collect','explore','escort','feed','track','disarm') as $key) $questcfg['FL_job_'.$key] = array('floor_board'=>true);

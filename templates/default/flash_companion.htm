@@ -3,4 +3,8 @@
 <div id="flash-companion"><!--{eval echo flash_companion($pdata);}--></div>
 <div id="flash-native-dialogs">$flash_native_dialogs</div>
 <script src="gamedata/ruleset/FLASH/flash.js" defer></script>
+<!--{elseif function_exists('flash_jojo_skill_active') && flash_jojo_skill_active($pdata)}-->
+<link rel="stylesheet" href="gamedata/ruleset/FLASH/flash.css">
+<div id="flash-companion"><!--{eval echo flash_bigroom_companion($pdata);}--></div>
+<script src="gamedata/ruleset/FLASH/flash_bigroom.js" defer></script>
 <!--{/if}-->

@@ -30,3 +30,19 @@
 <!--{if fcg_skill_has($pdata,'mimic')}--><p>拟态种火：<!--{if $fc['fcg_mimic']=='active'}-->驻场协战<!--{else}-->重构中 {$fc['fcg_mimic_steps']} / 40<!--{/if}-->　成长 {$fc['fcg_growth']} / 100</p><!--{/if}-->
 </div>
 <!--{/if}-->
+<!--{if function_exists('flash_skill_has') && flash_skill_has($pdata,'bookmark')}-->
+<!--{eval $fl_c = is_array($pdata['clbpara']) ? $pdata['clbpara'] : get_clbpara($pdata['clbpara']); $fl_bm = $fl_c['flash_bm'] ?? array('marks_left'=>2,'jumps_left'=>1,'mark'=>null); $fl_nonce_value = (int)($fl_c['flskill_nonce'] ?? 0); $fl_mark = $fl_bm['mark'] ?? null; $fl_mark_pls = is_array($fl_mark) ? ($plsinfo[(int)$fl_mark['pls']] ?? ('#'.$fl_mark['pls'])) : '';}-->
+<div style="margin:14px 0;padding:14px;border:1px solid #4c7899;background:#131d2b;text-align:left;border-radius:8px">
+<b class="clan">闪回书签</b><br><small>仅可在无遭遇的常规地图区域夹入或翻回（不回滚道具、金钱、重伤与诅咒）。</small>
+<p style="margin:8px 0">
+<!--{if is_array($fl_mark)}-->
+当前书签：<span class="yellow">{$fl_mark_pls}</span>（底线 HP {$fl_mark['hp_floor']} / SP {$fl_mark['sp_floor']}）
+<!--{else}-->
+当前书签：<span class="grey">尚未夹入</span>
+<!--{/if}-->
+　剩余夹入：{$fl_bm['marks_left']} / 2　剩余翻回：{$fl_bm['jumps_left']} / 1<br>
+<input type="button" class="cmdbutton" value="在此处夹入书签" onclick="if(postCmd('gamecmd','command.php',{data:{mode:'command',command:'flskill_mark',flskill_nonce:'{$fl_nonce_value}'}})){closeDialog($('skillpage'));this.disabled=true;}" <!--{if empty($fl_bm['marks_left'])}-->disabled<!--{/if}-->>
+<input type="button" class="cmdbutton" value="翻回书签（30 怒气）" onclick="if(postCmd('gamecmd','command.php',{data:{mode:'command',command:'flskill_jump',flskill_nonce:'{$fl_nonce_value}'}})){closeDialog($('skillpage'));this.disabled=true;}" <!--{if empty($fl_bm['jumps_left']) || !is_array($fl_mark) || (int)$pdata['rage'] < 30}-->disabled<!--{/if}-->>
+</p>
+</div>
+<!--{/if}-->

@@ -88,6 +88,17 @@
 			return '';
 		}
 
+		if (!$type && $death === 'trap' && function_exists('flash_jojo_lethal_guard')) {
+			$old_hp = $hp;
+			$hp = 0;
+			if (flash_jojo_lethal_guard($data)) {
+				$state = 0;
+				player_save($data);
+				return '';
+			}
+			$hp = $old_hp;
+		}
+
 		natural_death_commit:
 		$hp = 0;
 		if ($death == 'dissociation_timeout') {
