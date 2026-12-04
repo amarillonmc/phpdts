@@ -355,7 +355,7 @@ function weaponswap(){
 	$log.="<span class=\"yellow\">{$oldw}</span>由于改造或其他原因不能变换。<br>";
 }
 function chginf($infpos){
-	global $log,$mode,$inf,$inf_sp,$inf_sp_2,$sp,$infinfo,$exdmginf,$club;
+	global $log,$mode,$inf,$inf_sp,$inf_sp_2,$sp,$infinfo,$exdmginf,$club,$clbpara;
 	$normalinf = Array('h','b','a','f');
 	if(!$infpos){$mode = 'command';return;}
 	if($infpos == 'A'){  
@@ -389,6 +389,13 @@ function chginf($infpos){
 			return;
 		}
 	}elseif(in_array($infpos,$normalinf) && strpos($inf,$infpos) !== false){	//普通伤口
+		if(is_array($clbpara) && !empty($clbpara['boon_bandage_left'])) {
+			$clbpara['boon_bandage_left'] = (int)$clbpara['boon_bandage_left'] - 1;
+			$inf = str_replace($infpos,'',$inf);
+			$log .= "凭借湾城医疗赐福，未消耗体力便包扎好了{$infinfo[$infpos]}<span class=\"red\">部</span>的伤口（剩余免费包扎 {$clbpara['boon_bandage_left']} 次）！";
+			$mode = 'command';
+			return;
+		}
 		if($sp <= $inf_sp) {
 			$log .= "包扎伤口需要{$inf_sp}点体力，先回复体力吧！";
 			$mode = 'command';
@@ -504,6 +511,7 @@ function shoplist($sn,$getlist=NULL) {
 		$itemdata[$i]['num']=$itemlist['num'];
 		$itemdata[$i]['price']= $club == 11 ? round($itemlist['price']*0.75) : $itemlist['price'];
 		if($club == 24) $itemdata[$i]['price'] = club24_shop_price($itemdata[$i]['price'],$pdata);
+		if(function_exists('build_shop_price')) $itemdata[$i]['price'] = build_shop_price($itemdata[$i]['price'],$pdata);
 		$itemdata[$i]['area']=$itemlist['area'];
 		$itemdata[$i]['item']=$itemlist['item'];
 		$itemdata[$i]['item_words']= parse_nameinfo_desc($itemdata[$i]['item'],$horizon);

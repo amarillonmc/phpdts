@@ -387,6 +387,7 @@ function itemmix_proc($mlist, $minfo, $itmstr, &$data=NULL)
 
 	//执行合成合成成功时会触发的额外事件
 	itemmix_events($data);
+	if(function_exists('build_on_itemmix')) build_on_itemmix($data);
 
 	//检查成就
 	include_once GAME_ROOT.'./include/game/achievement.func.php';

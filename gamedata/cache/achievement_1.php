@@ -14,6 +14,11 @@ $ach_type = Array
 		'desc' => '十一次呼吸与一只不肯松开衣角的小手。这里记录 FLASH：闪回 中带回的记忆。',
 		'ach' => Array(658,659,660),
 	),
+	'build' => Array(
+		'name' => '湾城营造',
+		'desc' => '在幻境地基上搭起街巷、桥梁与书院。这里记录 BUILD：重构湾城 中留下的灯火。',
+		'ach' => Array(661,662,663,664),
+	),
 	'daily' => Array(
 		'name' => '每日挑战',
 		'desc' => '<font color="olive">这里是用来为日常游玩调味的佐餐成就。<br>
@@ -154,6 +159,10 @@ $ach_list = Array
 	658 => Array('lvl'=>1,'name'=>Array('新的一天'),'title'=>Array('大人同盟'),'c1'=>Array(100),'c2'=>Array(30),'desc'=>Array('首次在 FLASH：闪回 中推开出口，达成普通结局【FL1 · 新的一天】。')),
 	659 => Array('lvl'=>1,'name'=>Array('擦肩而过'),'title'=>Array('擦肩而过 / 憧憬的大人'),'c1'=>Array(300),'c2'=>Array(80),'desc'=>Array('首次在 FLASH：闪回 中跨越三柱执行官与完整监考者，达成真结局【FL2 · 擦肩而过】。同时解锁头衔【擦肩而过】与【憧憬的大人】。')),
 	660 => Array('lvl'=>1,'name'=>Array('剧本之外'),'title'=>Array('▓剧本之外▓'),'c1'=>Array(200),'c2'=>Array(77),'desc'=>Array('首次在 FLASH：闪回 中用终局合成物或奇怪的按钮掀翻布景，达成彩蛋结局【FL4 · 剧本之外】。')),
+	661 => Array('lvl'=>1,'name'=>Array('破土动工'),'title'=>Array('下层地头蛇'),'c1'=>Array(100),'c2'=>Array(20),'desc'=>Array('首次在 BUILD：重构湾城 中将街区地基扩建至 4×4（Build 0.16）。')),
+	662 => Array('lvl'=>1,'name'=>Array('万家灯火'),'title'=>Array('街角小卖部'),'c1'=>Array(150),'c2'=>Array(40),'desc'=>Array('首次在 BUILD：重构湾城 中合筑任意一座 2×2 湾城地标建筑。')),
+	663 => Array('lvl'=>1,'name'=>Array('薪火相传'),'title'=>Array('伴生火苗'),'c1'=>Array(200),'c2'=>Array(50),'desc'=>Array('首次在 BUILD：重构湾城 中培育出 3 代及以上或 SSR 罕贵度的伴生小种火。')),
+	664 => Array('lvl'=>1,'name'=>Array('重构湾城'),'title'=>Array('天青造城师'),'c1'=>Array(350),'c2'=>Array(100),'desc'=>Array('在 BUILD：重构湾城 中将街区扩建至 7×7（Build 1.04b6）并落成任意一座 3×3 湾城奇观。')),
 	/*'example' => Array(
 		//成就完成时所处阶段（必填）
 		'lvl' => 3, 

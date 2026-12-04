@@ -791,6 +791,7 @@ namespace revcombat
 		}
 		if(\fcg_mimic_guard($pd)) { unset($pd['gg_flag']); return 1; }
 		if(\flash_jojo_lethal_guard($pd)) return 1;
+		if(function_exists('build_escape_doll_guard') && \build_escape_doll_guard($pd)) return 1;
 		# 死者(受伤者)pd血量低于0时 结算击杀/复活事件
 		if($pd['hp']<= 0)
 		{

@@ -137,12 +137,26 @@
         return map;
     }
     function changedCount(old, current, catalog) {
+        var unlocked = (old && old.unlocked) || [];
+        function isFreeUnlock(id) {
+            var cats = ['hair', 'top', 'bottom', 'accessories'];
+            for (var i = 0; i < cats.length; i++) {
+                var p = find(catalog, cats[i], id);
+                if (p && p.unlock_only && unlocked.indexOf(id) >= 0) return true;
+            }
+            return false;
+        }
         var count = 0;
-        Object.keys(categories).forEach(function (key) { if (old[key].id !== current[key].id || old[key].color.toLowerCase() !== current[key].color.toLowerCase()) count++; });
+        Object.keys(categories).forEach(function (key) {
+            if ((old[key].id !== current[key].id || old[key].color.toLowerCase() !== current[key].color.toLowerCase()) && !isFreeUnlock(current[key].id)) count++;
+        });
         var before = accessoryMap(old, catalog), after = accessoryMap(current, catalog), keys = {};
         Object.keys(before).concat(Object.keys(after)).forEach(function (key) { keys[key] = true; });
         Object.keys(keys).forEach(function (key) {
-            if (!before[key] || !after[key] || before[key].id !== after[key].id || before[key].color.toLowerCase() !== after[key].color.toLowerCase()) count++;
+            if (!before[key] || !after[key] || before[key].id !== after[key].id || before[key].color.toLowerCase() !== after[key].color.toLowerCase()) {
+                if (after[key] && isFreeUnlock(after[key].id)) return;
+                count++;
+            }
         });
         return count;
     }
@@ -179,7 +193,13 @@
             var id = 'pd-choice-' + (slot || category); caption.htmlFor = id; select.id = id;
             select.setAttribute('aria-label', label); color.type = 'color'; color.setAttribute('aria-label', label + '颜色');
             if (slot) select.appendChild(new Option('不佩戴', ''));
-            choices.forEach(function (part) { select.appendChild(new Option(part.label, part.id)); });
+            var unlockedList = (editor.saved && editor.saved.unlocked) || [];
+            choices.forEach(function (part) {
+                var locked = !!(part.unlock_only && unlockedList.indexOf(part.id) < 0);
+                var opt = new Option(locked ? ('🔒 ' + part.label + '（重构湾城解锁）') : (part.unlock_only ? ('✦ ' + part.label) : part.label), part.id);
+                if (locked) opt.disabled = true;
+                select.appendChild(opt);
+            });
             row.appendChild(caption); row.appendChild(select); row.appendChild(color); row.appendChild(palette); fields.appendChild(row);
             function applyColor(value) {
                 var part = selected(category, slot);
@@ -204,11 +224,12 @@
         Object.keys(categories).forEach(function (category) { addField(category, null, categories[category]); });
         Object.keys(slots).forEach(function (slot) { addField('accessories', slot, slots[slot]); });
         function updateSummary() {
+            var same = JSON.stringify([editor.saved.hair, editor.saved.top, editor.saved.bottom, editor.saved.accessories]) === JSON.stringify([editor.state.hair, editor.state.top, editor.state.bottom, editor.state.accessories]);
             var changed = changedCount(editor.saved, editor.state, boot.catalog), fee = editor.saved.free_used ? changed * boot.catalog.unit_price : 0;
-            cost.textContent = changed ? '改动 ' + changed + ' 个部件 · ' + (editor.saved.free_used ? fee + ' 切糕' : '首次自定义免费') : '未改动外观 · 0 切糕';
+            cost.textContent = !same ? (changed ? ('改动 ' + changed + ' 个计费部件 · ' + (editor.saved.free_used ? fee + ' 切糕' : '首次自定义免费')) : '更换限定解锁部件 · 0 切糕') : '未改动外观 · 0 切糕';
             balance.textContent = boot.credits2;
             save.textContent = editor.busy ? '正在保存…' : fee ? '保存形象 · ' + fee + ' 切糕' : '免费保存';
-            save.disabled = editor.busy || !editor.previewReady || (!changed && !!editor.saved.classic === !!editor.state.classic) || fee > boot.credits2;
+            save.disabled = editor.busy || !editor.previewReady || (same && !!editor.saved.classic === !!editor.state.classic) || fee > boot.credits2;
             root.querySelector('.pd-insufficient').hidden = fee <= boot.credits2;
         }
         function update() {

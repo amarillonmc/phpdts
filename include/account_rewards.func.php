@@ -9,6 +9,7 @@ function account_reward_catalog()
 		include GAME_ROOT.'./gamedata/cache/titles_1.php';
 		include GAME_ROOT.'./gamedata/cache/fcg_titles.php';
 		include GAME_ROOT.'./gamedata/cache/flash_titles.php';
+		if(is_file(GAME_ROOT.'./gamedata/cache/build_titles.php')) include GAME_ROOT.'./gamedata/cache/build_titles.php';
 		include GAME_ROOT.'./gamedata/cache/achievement_1.php';
 		// 合成日记等没有完成阶段的条目不是可授予的成就。
 		foreach($ach_list as $id=>$achievement) if(empty($achievement['lvl']) || empty($achievement['name'])) unset($ach_list[$id]);
@@ -63,17 +64,70 @@ function account_boon_stats()
 	return array('mhp'=>'生命上限', 'msp'=>'体力上限', 'att'=>'攻击', 'def'=>'防御', 'wp'=>'殴熟', 'wk'=>'斩熟', 'wg'=>'射熟', 'wc'=>'投熟', 'wd'=>'爆熟', 'wf'=>'灵熟', 'money'=>'金钱');
 }
 
+function account_boon_perks()
+{
+	return array(
+		'mix_boost_3'     => '前3次合成效果与耐久+15%',
+		'shop_discount_85'=> '商店购物享85折',
+		'rand_song'       => '开局习得随机歌曲且歌魂上限+30',
+		'free_bandage_2'  => '前2次包扎免耗体力并清普通异常',
+		'immune_inf_1'    => '首次异常附着自动免疫',
+		'radar_3'         => '获得3次全域目标方位感知',
+		'skillpts_3'      => '开局技能点+3',
+		'escape_doll_1'   => '首次非抹杀战斗致死锁1血并紧急脱离',
+	);
+}
+
 function account_boon_validate($boon)
 {
-	if(!is_array($boon) || !is_string($boon['name'] ?? null) || !preg_match('//u', $boon['name']) || trim($boon['name']) === '' || mb_strlen($boon['name'], 'UTF-8') > 40 || !is_array($boon['stats'] ?? null) || !$boon['stats']) {
+	if(!is_array($boon) || !is_string($boon['name'] ?? null) || !preg_match('//u', $boon['name']) || trim($boon['name']) === '') {
+		throw new InvalidArgumentException('赐福需要有效名称。');
+	}
+	$name = trim($boon['name']);
+	$name_len = function_exists('mb_strlen') ? mb_strlen($name, 'UTF-8') : preg_match_all('/./us', $name);
+	if($name_len > 40) throw new InvalidArgumentException('赐福名称过长。');
+
+	$stats = array();
+	if(isset($boon['stats'])) {
+		if(!is_array($boon['stats'])) throw new InvalidArgumentException('赐福属性格式无效。');
+		foreach($boon['stats'] as $key=>$value) {
+			if(!isset(account_boon_stats()[$key])) throw new InvalidArgumentException('赐福包含不支持的属性。');
+			$stats[$key] = account_reward_int($value, 1, in_array($key, array('wp','wk','wg','wc','wd','wf'), true) ? 65535 : 1000000000);
+		}
+	}
+
+	$item_out = null;
+	if(!empty($boon['item'])) {
+		if(!is_array($boon['item']) || empty($boon['item']['itm']) || !is_string($boon['item']['itm']) || empty($boon['item']['itmk']) || !is_string($boon['item']['itmk'])) {
+			throw new InvalidArgumentException('赐福附带道具格式无效。');
+		}
+		$item_out = array(
+			'itm' => trim($boon['item']['itm']),
+			'itmk' => trim($boon['item']['itmk']),
+			'itme' => account_reward_int($boon['item']['itme'] ?? 1, 1, 65535),
+			'itms' => account_reward_int($boon['item']['itms'] ?? 1, 1, 65535),
+			'itmsk' => is_string($boon['item']['itmsk'] ?? '') ? $boon['item']['itmsk'] : '',
+			'soulbound' => !empty($boon['item']['soulbound']),
+		);
+	}
+
+	$perk_out = null;
+	if(!empty($boon['perk'])) {
+		if(!is_string($boon['perk']) || !isset(account_boon_perks()[$boon['perk']])) {
+			throw new InvalidArgumentException('赐福包含不支持的特权词条。');
+		}
+		$perk_out = $boon['perk'];
+	}
+
+	if(!$stats && !$item_out && !$perk_out) {
 		throw new InvalidArgumentException('赐福需要名称和至少一项属性加成。');
 	}
-	$stats = array();
-	foreach($boon['stats'] as $key=>$value) {
-		if(!isset(account_boon_stats()[$key])) throw new InvalidArgumentException('赐福包含不支持的属性。');
-		$stats[$key] = account_reward_int($value, 1, in_array($key, array('wp','wk','wg','wc','wd','wf'), true) ? 65535 : 1000000000);
-	}
-	return array('name'=>trim($boon['name']), 'stats'=>$stats);
+
+	$out = array('name'=>$name, 'stats'=>$stats);
+	if(!empty($boon['rarity']) && in_array($boon['rarity'], array('N','R','SR','SSR'), true)) $out['rarity'] = $boon['rarity'];
+	if($item_out) $out['item'] = $item_out;
+	if($perk_out) $out['perk'] = $perk_out;
+	return $out;
 }
 
 function account_reward_validate($reward)
@@ -179,8 +233,11 @@ function account_reward_describe($reward)
 function account_boon_describe($boon)
 {
 	$parts = array();
-	foreach($boon['stats'] as $key=>$value) $parts[] = account_boon_stats()[$key].' +'.$value;
-	return $boon['name'].'（'.implode('、', $parts).'）';
+	foreach(($boon['stats'] ?? array()) as $key=>$value) $parts[] = account_boon_stats()[$key].' +'.$value;
+	if(!empty($boon['item']['itm'])) $parts[] = '携带「'.$boon['item']['itm'].'」';
+	if(!empty($boon['perk']) && isset(account_boon_perks()[$boon['perk']])) $parts[] = account_boon_perks()[$boon['perk']];
+	$prefix = !empty($boon['rarity']) ? ('['.$boon['rarity'].'] ') : '';
+	return $prefix.$boon['name'].'（'.implode('、', $parts).'）';
 }
 
 function account_boons_ensure_storage()
@@ -227,12 +284,59 @@ function account_boon_enter($uid, &$player)
 		if(!$queue) return '';
 		$boon = array_shift($queue);
 		$changes = array();
-		foreach($boon['stats'] as $key=>$amount) {
+		foreach(($boon['stats'] ?? array()) as $key=>$amount) {
 			$max = in_array($key, array('wp','wk','wg','wc','wd','wf'), true) ? 65535 : 4294967295;
 			if($row[$key] > $max-$amount) throw new RuntimeException('赐福加成超过角色属性上限，赐福已保留。');
 			$changes[$key] = (int)$row[$key] + $amount;
 			if($key === 'mhp') $changes['hp'] = min($changes[$key], (int)$row['hp']+$amount);
 			if($key === 'msp') $changes['sp'] = min($changes[$key], (int)$row['sp']+$amount);
+		}
+		if(!empty($boon['item']) && array_key_exists('itms6', $row)) {
+			for($bslot = 6; $bslot >= 1; $bslot--) {
+				if(empty($row['itms'.$bslot])) {
+					$sk = (string)$boon['item']['itmsk'];
+					$ipara = array();
+					if(!empty($boon['item']['soulbound'])) {
+						if(strpos($sk, 'v') === false) $sk .= 'v';
+						$ipara['fcg_phantom'] = 1;
+						if($boon['item']['itm'] === '★湾城特制强化套件') $ipara['build_up_kit'] = 1;
+					}
+					$changes['itm'.$bslot] = $boon['item']['itm'];
+					$changes['itmk'.$bslot] = $boon['item']['itmk'];
+					$changes['itme'.$bslot] = (int)$boon['item']['itme'];
+					$changes['itms'.$bslot] = (int)$boon['item']['itms'];
+					$changes['itmsk'.$bslot] = $sk;
+					if(array_key_exists('itmpara'.$bslot, $row)) {
+						$changes['itmpara'.$bslot] = $ipara ? json_encode($ipara, JSON_UNESCAPED_UNICODE) : '';
+					}
+					break;
+				}
+			}
+		}
+		if(!empty($boon['perk'])) {
+			$pk = $boon['perk'];
+			$para['entry_boon_perk'] = $pk;
+			if($pk === 'mix_boost_3') $para['boon_mix_left'] = 3;
+			elseif($pk === 'free_bandage_2') $para['boon_bandage_left'] = 2;
+			elseif($pk === 'immune_inf_1') $para['boon_immune_inf'] = 1;
+			elseif($pk === 'radar_3') $para['boon_radar_left'] = 3;
+			elseif($pk === 'escape_doll_1') $para['boon_escape_doll'] = 1;
+			elseif($pk === 'skillpts_3' && array_key_exists('skillpoint', $row)) {
+				$changes['skillpoint'] = (int)$row['skillpoint'] + 3;
+			} elseif($pk === 'rand_song') {
+				include_once GAME_ROOT.'./include/game/song.inc.php';
+				$song_pool = array_values(array_diff(array_keys(song_costs()), array_merge(song_showcase_songs(), array('Sun Is Shining', 'きみは帰る場所'))));
+				if($song_pool) {
+					$picked_song = $song_pool[mt_rand(0, count($song_pool) - 1)];
+					if(!isset($para['songbook']) || !is_array($para['songbook'])) $para['songbook'] = array();
+					$para['songbook'][$picked_song] = 1;
+					$para['entry_boon_song'] = $picked_song;
+				}
+				if(array_key_exists('mss', $row)) {
+					$changes['mss'] = (int)$row['mss'] + 60;
+					$changes['ss'] = (int)$row['ss'] + 60;
+				}
+			}
 		}
 		$para['entry_boon'] = $boon;
 		$changes['clbpara'] = json_encode($para, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);

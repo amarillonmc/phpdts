@@ -73,6 +73,7 @@ CREATE TABLE bra_users (
   `u_templateid` tinyint(3) unsigned NOT NULL DEFAULT '0',
   `paperdoll` text NULL,
   `boons` mediumtext NULL,
+  `citydata` mediumtext NULL,
   PRIMARY KEY  (uid),
   UNIQUE KEY username (username)
 

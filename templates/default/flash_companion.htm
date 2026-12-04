@@ -7,4 +7,8 @@
 <link rel="stylesheet" href="gamedata/ruleset/FLASH/flash.css">
 <div id="flash-companion"><!--{eval echo flash_bigroom_companion($pdata);}--></div>
 <script src="gamedata/ruleset/FLASH/flash_bigroom.js" defer></script>
+<!--{elseif function_exists('build_companion_skill_active') && build_companion_skill_active($pdata)}-->
+<link rel="stylesheet" href="gamedata/ruleset/FLASH/flash.css">
+<div id="flash-companion"><!--{eval echo build_bigroom_companion($pdata);}--></div>
+<script src="gamedata/ruleset/FLASH/flash_bigroom.js" defer></script>
 <!--{/if}-->

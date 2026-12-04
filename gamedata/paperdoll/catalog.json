@@ -276,6 +276,30 @@
         "#9a85ad",
         "#b99660"
       ]
+    },
+    {
+      "id": "hair17",
+      "label": "岚江双环长辫",
+      "src": "img/paperdoll/hair17.png",
+      "color": "#6d8197",
+      "unlock_only": true,
+      "colors": ["#323849", "#d8d9d5", "#92705b", "#7f3d48", "#6d8197", "#727b54", "#9a85ad", "#b99660"]
+    },
+    {
+      "id": "hair18",
+      "label": "下层挑染狼尾",
+      "src": "img/paperdoll/hair18.png",
+      "color": "#9a85ad",
+      "unlock_only": true,
+      "colors": ["#323849", "#d8d9d5", "#92705b", "#7f3d48", "#6d8197", "#727b54", "#9a85ad", "#b99660"]
+    },
+    {
+      "id": "hair19",
+      "label": "寂山书院高马尾",
+      "src": "img/paperdoll/hair19.png",
+      "color": "#323849",
+      "unlock_only": true,
+      "colors": ["#323849", "#d8d9d5", "#92705b", "#7f3d48", "#6d8197", "#727b54", "#9a85ad", "#b99660"]
     }
   ],
   "top": [
@@ -534,6 +558,30 @@
         "#9a85ad",
         "#b99660"
       ]
+    },
+    {
+      "id": "top17",
+      "label": "湾城风纪水手服",
+      "src": "img/paperdoll/top17.png",
+      "color": "#48516e",
+      "unlock_only": true,
+      "colors": ["#323849", "#48516e", "#d8d9d5", "#7f3d48", "#6d8197", "#727b54", "#9a85ad", "#b99660"]
+    },
+    {
+      "id": "top18",
+      "label": "下层机能夹克",
+      "src": "img/paperdoll/top18.png",
+      "color": "#323849",
+      "unlock_only": true,
+      "colors": ["#323849", "#d8d9d5", "#92705b", "#7f3d48", "#6d8197", "#727b54", "#9a85ad", "#b99660"]
+    },
+    {
+      "id": "top19",
+      "label": "理事会双排扣礼装",
+      "src": "img/paperdoll/top19.png",
+      "color": "#323849",
+      "unlock_only": true,
+      "colors": ["#323849", "#d8d9d5", "#92705b", "#7f3d48", "#6d8197", "#727b54", "#9a85ad", "#b99660"]
     }
   ],
   "bottom": [
@@ -792,6 +840,30 @@
         "#9a85ad",
         "#b99660"
       ]
+    },
+    {
+      "id": "bottom17",
+      "label": "学园格纹百褶裙",
+      "src": "img/paperdoll/bottom17.png",
+      "color": "#48516e",
+      "unlock_only": true,
+      "colors": ["#323849", "#48516e", "#d8d9d5", "#7f3d48", "#6d8197", "#727b54", "#9a85ad", "#b99660"]
+    },
+    {
+      "id": "bottom18",
+      "label": "下层战术绑带裤",
+      "src": "img/paperdoll/bottom18.png",
+      "color": "#323849",
+      "unlock_only": true,
+      "colors": ["#323849", "#d8d9d5", "#92705b", "#7f3d48", "#6d8197", "#727b54", "#9a85ad", "#b99660"]
+    },
+    {
+      "id": "bottom19",
+      "label": "理事会修身长摆裤",
+      "src": "img/paperdoll/bottom19.png",
+      "color": "#323849",
+      "unlock_only": true,
+      "colors": ["#323849", "#d8d9d5", "#92705b", "#7f3d48", "#6d8197", "#727b54", "#9a85ad", "#b99660"]
     }
   ],
   "accessories": [
@@ -1085,6 +1157,39 @@
       ],
       "slot": "legs",
       "z": 50
+    },
+    {
+      "id": "accessory17",
+      "label": "玄武全息单镜",
+      "src": "img/paperdoll/accessory17.png",
+      "color": "#6d8197",
+      "colorable": false,
+      "unlock_only": true,
+      "colors": ["#6d8197"],
+      "slot": "eyes",
+      "z": 52
+    },
+    {
+      "id": "accessory18",
+      "label": "筑城监理安全帽",
+      "src": "img/paperdoll/accessory18.png",
+      "color": "#b99660",
+      "unlock_only": true,
+      "colors": ["#b99660", "#d8d9d5", "#323849", "#7f3d48", "#6d8197", "#727b54"],
+      "slot": "head",
+      "z": 52,
+      "hair_clip": 18
+    },
+    {
+      "id": "accessory19",
+      "label": "肩头伴生小火苗",
+      "src": "img/paperdoll/accessory19.png",
+      "color": "#b99660",
+      "colorable": false,
+      "unlock_only": true,
+      "colors": ["#b99660"],
+      "slot": "back",
+      "z": 55
     }
   ]
 }

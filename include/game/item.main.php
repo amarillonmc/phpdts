@@ -117,6 +117,9 @@ function itemuse($itmn,&$data=NULL) {
 	if(flash_toy_button_use($itmn, $data)) {
 		return;
 	}
+	if(function_exists('build_up_kit_use') && build_up_kit_use($itmn, $data)) {
+		return;
+	}
 	if(item_nouveau_booster1($itmn, $data)) {
 		return;
 	}

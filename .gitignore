@@ -113,3 +113,7 @@ img/NPCAvatar_Temp.psd
 /doc/etc/archive
 /test
 diff_copy.bat
+
+# BUILD Mode Runtime Caches
+gamedata/selfy_cache/
+gamedata/city_cache/

@@ -89,6 +89,7 @@ function titles_get_desc($tkey,$mode=0)
 	if(!isset($titles_list[9101])) include GAME_ROOT.'./gamedata/cache/fcg_titles.php';
 	if(!isset($titles_list[9302])) include GAME_ROOT.'./gamedata/cache/mianhuping.php';
 	if(!isset($titles_list[9341])) include GAME_ROOT.'./gamedata/cache/flash_titles.php';
+	if(!isset($titles_list[9361])) include GAME_ROOT.'./gamedata/cache/build_titles.php';
 
 	# 兼容旧显示方式
 	if($mode && !is_numeric($tkey)) $tkey = array_search($tkey,$titles_list);

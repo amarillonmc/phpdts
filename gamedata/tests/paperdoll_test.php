@@ -174,10 +174,12 @@ $actual_default = paperdoll_default();
 paperdoll_test_assert(paperdoll_normalize_appearance($actual_default) === paperdoll_normalize_appearance($actual_catalog['default'] + array('classic' => false)), '正式目录默认形象规范化一致');
 $assets = array($actual_catalog['base']);
 foreach(array('hair', 'top', 'bottom', 'accessories') as $category) {
-	paperdoll_test_assert(count($actual_catalog[$category]) === 16, '正式目录 '.$category.' 有16种部件');
+	paperdoll_test_assert(count($actual_catalog[$category]) === 19, '正式目录 '.$category.' 有19种部件（16常规+3湾城限定）');
 	$ids = array();
+	$unlock_only_cnt = 0;
 	foreach($actual_catalog[$category] as $part) {
 		$ids[] = $part['id'];
+		if(!empty($part['unlock_only'])) $unlock_only_cnt++;
 		$sample = $actual_default;
 		$selection = array('id' => $part['id'], 'color' => $part['color']);
 		if($category === 'accessories') $sample[$category] = array($selection);
@@ -185,7 +187,8 @@ foreach(array('hair', 'top', 'bottom', 'accessories') as $category) {
 		paperdoll_normalize_appearance($sample);
 		$assets[] = $part['src'];
 	}
-	paperdoll_test_assert(count(array_unique($ids)) === 16, '正式目录 '.$category.' 编号无重复且全部可选择');
+	paperdoll_test_assert($unlock_only_cnt === 3, '正式目录 '.$category.' 含3种湾城限定部件');
+	paperdoll_test_assert(count(array_unique($ids)) === 19, '正式目录 '.$category.' 编号无重复且全部可选择');
 }
 foreach($assets as $asset) {
 	$dimensions = is_file(GAME_ROOT.$asset) ? getimagesize(GAME_ROOT.$asset) : false;
@@ -193,7 +196,7 @@ foreach($assets as $asset) {
 		paperdoll_test_assert(false, '正式素材存在且尺寸格式正确：'.$asset);
 	}
 }
-paperdoll_test_assert(count($assets) === 65, '65张正式PNG素材均存在且为110×160');
+paperdoll_test_assert(count($assets) === 77, '77张正式PNG素材均存在且为110×160');
 $db = new PaperdollTestDb();
 $db->user = array('uid' => 1, 'password' => md5('paperdoll-test'), 'groupid' => 1, 'credits2' => 100, 'paperdoll' => null);
 $result = paperdoll_save($db->user, paperdoll_test_input($db->user, $actual_default));
@@ -210,4 +213,24 @@ $custom['hair']['color'] = '#123456';
 $result = paperdoll_save($db->user, paperdoll_test_input($db->user, $custom));
 paperdoll_test_assert($result['cost'] === 20 && $result['changed'] === 1 && $result['credits2'] === 80, '正式目录之后换色一次扣20切糕');
 paperdoll_test_assert(paperdoll_load($db->user['paperdoll']) === $result['state'], '正式目录持久化后重读一致');
+
+$locked_try = $result['state'];
+$locked_try['hair'] = array('id' => 'hair17', 'color' => '#48cae4');
+$locked_rejected = false;
+try {
+	paperdoll_save($db->user, paperdoll_test_input($db->user, $locked_try));
+} catch(InvalidArgumentException $e) {
+	$locked_rejected = true;
+}
+paperdoll_test_assert($locked_rejected && $db->user['credits2'] === 80, '未解锁湾城限定部件不可直接穿戴且不扣费');
+
+$grant_state = paperdoll_load($db->user['paperdoll']);
+$grant_state['unlocked'] = array('hair17', 'accessory19');
+$db->user['paperdoll'] = paperdoll_json($grant_state);
+$unlocked_equip = paperdoll_load($db->user['paperdoll']);
+$unlocked_equip['hair'] = array('id' => 'hair17', 'color' => '#48cae4');
+$unlocked_equip['accessories'][] = array('id' => 'accessory19', 'color' => '#b99660');
+$result_unlock = paperdoll_save($db->user, paperdoll_test_input($db->user, $unlocked_equip));
+paperdoll_test_assert($result_unlock['cost'] === 0 && $result_unlock['credits2'] === 80 && $result_unlock['state']['hair']['id'] === 'hair17', '已解锁湾城限定部件穿戴免收切糕且保持解锁列表');
+paperdoll_test_assert(in_array('hair17', $result_unlock['state']['unlocked'], true) && in_array('accessory19', $result_unlock['state']['unlocked'], true), '保存后保留已解锁湾城限定部件记录');
 echo "Paperdoll regression checks completed.\n";
