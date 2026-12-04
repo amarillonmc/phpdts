@@ -46,3 +46,30 @@
 </p>
 </div>
 <!--{/if}-->
+<!--{eval $bd_c = is_array($pdata['clbpara']) ? $pdata['clbpara'] : get_clbpara($pdata['clbpara']); $bd_has_panel = (function_exists('build_skill_has') && (build_skill_has($pdata,'kiosk') || build_skill_has($pdata,'anchor'))) || (int)($bd_c['boon_radar_left'] ?? 0) > 0;}-->
+<!--{if $bd_has_panel}-->
+<!--{eval $bd_nonce_value = (int)($bd_c['bdskill_nonce'] ?? 0); $bd_kiosk = $bd_c['build_kiosk'] ?? array('uses_left'=>0,'shop_lvl'=>1); $bd_an = $bd_c['build_anchor'] ?? array('sets_left'=>0,'jumps_left'=>0,'pls'=>null); $bd_an_pls = ($bd_an['pls'] !== null && isset($bd_an['pls'])) ? ($plsinfo[(int)$bd_an['pls']] ?? ('#'.$bd_an['pls'])) : ''; $bd_radar = (int)($bd_c['boon_radar_left'] ?? 0);}-->
+<div style="margin:14px 0;padding:14px;border:1px solid #3c8d99;background:#112029;text-align:left;border-radius:8px">
+<b class="clan">湾城支援终端</b><br><small>仅可在无遭遇场外操作湾城补给、锚点与赐福雷达。</small>
+<!--{if function_exists('build_skill_has') && build_skill_has($pdata,'kiosk')}-->
+<p style="margin:8px 0">
+街角补给站（商业等级 Lv.{$bd_kiosk['shop_lvl']}）：剩余呼叫 {$bd_kiosk['uses_left']} / 2　
+<input type="button" class="cmdbutton" value="呼叫湾城热便当（20 怒气）" onclick="if(postCmd('gamecmd','command.php',{data:{mode:'command',command:'bdskill_kiosk',bdskill_nonce:'{$bd_nonce_value}'}})){closeDialog($('skillpage'));this.disabled=true;}" <!--{if empty($bd_kiosk['uses_left']) || (int)$pdata['rage'] < 20}-->disabled<!--{/if}-->>
+</p>
+<!--{/if}-->
+<!--{if function_exists('build_skill_has') && build_skill_has($pdata,'anchor')}-->
+<p style="margin:8px 0">
+<!--{if $bd_an_pls !== ''}-->天青锚点：<span class="yellow">{$bd_an_pls}</span>（同区交战攻防 +10%）<!--{else}-->天青锚点：<span class="grey">尚未架设</span><!--{/if}-->
+　剩余架设：{$bd_an['sets_left']} / 2　剩余折返：{$bd_an['jumps_left']} / 1<br>
+<input type="button" class="cmdbutton" value="在此架设天青锚点" onclick="if(postCmd('gamecmd','command.php',{data:{mode:'command',command:'bdskill_anchor_set',bdskill_nonce:'{$bd_nonce_value}'}})){closeDialog($('skillpage'));this.disabled=true;}" <!--{if empty($bd_an['sets_left'])}-->disabled<!--{/if}-->>
+<input type="button" class="cmdbutton" value="折返锚点（恢复30%体力）" onclick="if(postCmd('gamecmd','command.php',{data:{mode:'command',command:'bdskill_anchor_jump',bdskill_nonce:'{$bd_nonce_value}'}})){closeDialog($('skillpage'));this.disabled=true;}" <!--{if empty($bd_an['jumps_left']) || $bd_an_pls === ''}-->disabled<!--{/if}-->>
+</p>
+<!--{/if}-->
+<!--{if $bd_radar > 0}-->
+<p style="margin:8px 0">
+天青雷达信标：剩余扫描 {$bd_radar} 次　
+<input type="button" class="cmdbutton" value="启动全域信标扫描" onclick="if(postCmd('gamecmd','command.php',{data:{mode:'command',command:'bdskill_radar',bdskill_nonce:'{$bd_nonce_value}'}})){closeDialog($('skillpage'));this.disabled=true;}">
+</p>
+<!--{/if}-->
+</div>
+<!--{/if}-->

@@ -45,6 +45,15 @@ $ruleset_config = Array(
 		'avatar_config' => Array('use_ruleset_avatars'=>false),
 		'story_config' => Array('opening_story'=>'','ending_story'=>''),
 	),
+	'BUILD' => Array(
+		'name' => 'BUILD：重构湾城',
+		'description' => '长线城市营造与伴生小种火培育模式。从 3×3 扩建至 7×7 湾城街区，产出低保切糕、大房间一次性赐福、限定纸娃娃服饰与专属机制头衔。',
+		'credits_cost' => 0, 'admin_free' => true,
+		'initial_setup' => Array(), 'override_modules' => Array(),
+		'title_system' => 0, 'club_skills' => 0,
+		'avatar_config' => Array('use_ruleset_avatars'=>false),
+		'story_config' => Array('opening_story'=>'','ending_story'=>''),
+	),
     'ANOTHER' => Array(
         'name' => 'AN:OTHER',
         'description' => '误入湾城复制地图的快节奏生存局。七树天赋、单控／双控、队伍幸存与异常脱出；预计40～60分钟，65分钟截止。',

@@ -833,6 +833,7 @@ namespace revattr
 		# 计算攻击力修正
 		$base_att = get_base_att_modifier($pa,$pd,$active,$base_att,$tooltip);
 		if(!empty($pa['fcg_battle'])) $base_att=max($pa['fcg_battle']['floor'],round($base_att*$pa['fcg_battle']['att']));
+		if(function_exists('build_anchor_att_def')) $base_att=\build_anchor_att_def($pa,$base_att);
 		if(function_exists('ruleset_attribute_value_hook')) $base_att=ruleset_attribute_value_hook($pa,'att',$base_att);
 		return $tooltip ? $base_att : \erc_base_att($pa,$base_att);
 	}
@@ -978,6 +979,7 @@ namespace revattr
 		# 计算防御力修正
 		$total_def = get_base_def_modifier($pa,$pd,$active,$total_def,$tooltip);
 		if(!empty($pd['fcg_battle'])) $total_def=round($total_def*$pd['fcg_battle']['def']);
+		if(function_exists('build_anchor_att_def')) $total_def=\build_anchor_att_def($pd,$total_def);
 		if(!empty($pa['fcg_battle']['pierce'])) $total_def=round($total_def*(1-$pa['fcg_battle']['pierce']));
 		if(function_exists('ruleset_attribute_value_hook')) $total_def=ruleset_attribute_value_hook($pd,'def',$total_def);
 		return $tooltip ? $total_def : \erc_base_def($pa,$pd,$total_def);
@@ -2726,6 +2728,7 @@ namespace revattr
 		global $log;
 		if(\erc_bone_immune($pa)) return 0;
 		if(function_exists('elevator_has_skill') && elevator_has_skill($pa,803)) return 0;
+		if(function_exists('build_boon_immune_inf') && \build_boon_immune_inf($pa)) return 0;
 
 		if(strpos($pa['inf'],$infnm) === false)
 		{

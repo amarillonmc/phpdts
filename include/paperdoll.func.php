@@ -66,7 +66,16 @@ function paperdoll_load($raw, $catalog = null)
 	$revision = $state['revision'] ?? 0;
 	if(!is_int($revision) || $revision < 0 || $revision >= PHP_INT_MAX) throw new RuntimeException('形象读取失败，请联系管理员；原有形象已保留。');
 	try {
-		return array('free_used' => $state['free_used'], 'revision' => $revision) + paperdoll_normalize_appearance($state, $catalog);
+		$normalized = paperdoll_normalize_appearance($state, $catalog);
+		$out = array('free_used' => $state['free_used'], 'revision' => $revision) + $normalized;
+		if(!empty($state['unlocked']) && is_array($state['unlocked'])) {
+			$valid_unlocked = array();
+			foreach($state['unlocked'] as $uid_part) {
+				if(is_string($uid_part) && preg_match('/\A[a-z0-9_]{2,32}\z/', $uid_part)) $valid_unlocked[] = $uid_part;
+			}
+			if($valid_unlocked) $out['unlocked'] = array_values(array_unique($valid_unlocked));
+		}
+		return $out;
 	} catch(InvalidArgumentException $e) {
 		throw new RuntimeException('形象读取失败，请联系管理员；原有形象已保留。');
 	}
@@ -75,7 +84,11 @@ function paperdoll_load($raw, $catalog = null)
 function paperdoll_display_state($raw)
 {
 	$catalog = paperdoll_catalog();
-	try { return paperdoll_load($raw, $catalog); }
+	try {
+		$state = paperdoll_load($raw, $catalog);
+		unset($state['unlocked']);
+		return $state;
+	}
 	catch(RuntimeException $e) {
 		// 损坏的账户外观不阻断对局，也不能借默认显示重领首次免费。
 		$state = paperdoll_default($catalog);
@@ -84,18 +97,30 @@ function paperdoll_display_state($raw)
 	}
 }
 
-function paperdoll_changed_count($old, $next, $catalog = null)
+function paperdoll_changed_count($old, $next, $catalog = null, $unlocked = array())
 {
 	if($catalog === null) $catalog = paperdoll_catalog();
+	$free_ids = array();
+	foreach(array('hair', 'top', 'bottom', 'accessories') as $cat) {
+		foreach(($catalog[$cat] ?? array()) as $p) {
+			if(!empty($p['unlock_only']) && in_array($p['id'], $unlocked, true)) $free_ids[$p['id']] = true;
+		}
+	}
 	$count = 0;
-	foreach(array('hair', 'top', 'bottom') as $category) if($old[$category] !== $next[$category]) $count++;
+	foreach(array('hair', 'top', 'bottom') as $category) {
+		if($old[$category] !== $next[$category] && empty($free_ids[$next[$category]['id']])) $count++;
+	}
 	$slots = array();
 	foreach($catalog['accessories'] as $part) $slots[$part['id']] = $part['slot'];
 	$old_parts = $new_parts = array();
 	foreach($old['accessories'] as $part) $old_parts[$slots[$part['id']]] = $part;
 	foreach($next['accessories'] as $part) $new_parts[$slots[$part['id']]] = $part;
 	foreach(array_unique(array_merge(array_keys($old_parts), array_keys($new_parts))) as $slot) {
-		if(($old_parts[$slot] ?? null) !== ($new_parts[$slot] ?? null)) $count++;
+		if(($old_parts[$slot] ?? null) !== ($new_parts[$slot] ?? null)) {
+			if(isset($new_parts[$slot]) && !empty($free_ids[$new_parts[$slot]['id']])) continue;
+			if(!isset($new_parts[$slot]) && isset($old_parts[$slot]) && !empty($free_ids[$old_parts[$slot]['id']])) continue;
+			$count++;
+		}
 	}
 	return $count;
 }
@@ -139,9 +164,33 @@ function paperdoll_save($user, $input, $catalog = null)
 	if($catalog === null) $catalog = paperdoll_catalog();
 	if(!is_array($input) || !isset($input['base']) || !is_string($input['base']) || !preg_match('/\A[0-9a-f]{64}\z/', $input['base'])) throw new InvalidArgumentException('页面已失效，请刷新后重试。');
 	$old = paperdoll_load($user['paperdoll'] ?? '', $catalog);
+	$unlocked = $old['unlocked'] ?? array();
 	$next = array('free_used' => $old['free_used'], 'revision' => $old['revision']) + paperdoll_normalize_appearance($input['appearance'] ?? null, $catalog);
-	$changed = paperdoll_changed_count($old, $next, $catalog);
-	if($changed === 0 && $next['classic'] === $old['classic']) {
+	if(!empty($unlocked)) $next['unlocked'] = $unlocked;
+
+	// 校验重构湾城等限定解锁部件是否已由该账户解锁
+	$unlock_req = array();
+	foreach(array('hair', 'top', 'bottom', 'accessories') as $cat) {
+		foreach(($catalog[$cat] ?? array()) as $p) {
+			if(!empty($p['unlock_only'])) $unlock_req[$p['id']] = $p['label'] ?? $p['id'];
+		}
+	}
+	foreach(array('hair', 'top', 'bottom') as $cat) {
+		$pid = $next[$cat]['id'];
+		if(isset($unlock_req[$pid]) && !in_array($pid, $unlocked, true)) {
+			throw new InvalidArgumentException('限定部件「'.$unlock_req[$pid].'」需先在「BUILD：重构湾城」中解锁。');
+		}
+	}
+	foreach($next['accessories'] as $acc) {
+		$pid = $acc['id'];
+		if(isset($unlock_req[$pid]) && !in_array($pid, $unlocked, true)) {
+			throw new InvalidArgumentException('限定饰品「'.$unlock_req[$pid].'」需先在「BUILD：重构湾城」中解锁。');
+		}
+	}
+
+	$appearance_same = ($old['hair'] === $next['hair'] && $old['top'] === $next['top'] && $old['bottom'] === $next['bottom'] && $old['accessories'] === $next['accessories']);
+	$changed = paperdoll_changed_count($old, $next, $catalog, $unlocked);
+	if($appearance_same && $next['classic'] === $old['classic']) {
 		// 相同配置的重试不再次扣费，旧页面也不能覆盖另一个已经保存的形象。
 		return paperdoll_account_state($user, $catalog) + array('cost' => 0, 'changed' => 0, 'message' => '形象没有变化，未消耗切糕。');
 	}

@@ -304,6 +304,8 @@ if($hp > 0){
 				fcg_skill_command($pdata,$command,$_POST,$fcg_action_blocked);
 			} elseif(strpos($command,'flskill_') === 0) {
 				flash_skill_command($pdata,$command,$_POST,$fcg_action_blocked);
+			} elseif(strpos($command,'bdskill_') === 0) {
+				build_skill_command($pdata,$command,$_POST,$fcg_action_blocked);
 			} elseif($command == 'search') {
 				include_once GAME_ROOT.'./include/game/search.func.php';
 				search();
@@ -1279,6 +1281,8 @@ if($club == 25) {
 }
 if(flash_jojo_skill_active($pdata)) {
 	$gamedata['innerHTML']['flash-companion'] = flash_bigroom_companion($pdata);
+} elseif(build_companion_skill_active($pdata)) {
+	$gamedata['innerHTML']['flash-companion'] = build_bigroom_companion($pdata);
 }
 $gamedata['value']['teamID'] = $teamID;
 if($teamID){

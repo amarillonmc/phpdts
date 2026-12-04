@@ -63,6 +63,7 @@ if(!empty($roomact))
 		$rindex['url'] = 'index.php';
 		$fcg_room=$db->fetch_array($db->query("SELECT g.gruleset FROM {$gtablepre}users u JOIN {$gtablepre}game g ON g.groomid=u.roomid WHERE u.uid=".(int)$udata['uid']));
 		if(($fcg_room['gruleset'] ?? '')==='FCG') $rindex['url']='fcg.php';
+		elseif(($fcg_room['gruleset'] ?? '')==='BUILD') $rindex['url']='build.php';
 	}
 	ob_clean();
 	echo compatible_json_encode($rindex);
@@ -85,7 +86,7 @@ else
             'id' => $ruleset_id,
             'name' => $config['name'],
             'description' => $config['description'],
-            'category' => in_array($ruleset_id,array('FCG','LAIKAADVENT','RAIDCAGEDBIRD','ANOTHER'),true) ? 'special' : 'history',
+            'category' => in_array($ruleset_id,array('FCG','BUILD','LAIKAADVENT','RAIDCAGEDBIRD','ANOTHER'),true) ? 'special' : 'history',
             'cost' => $config['credits_cost'],
             'admin_free' => $config['admin_free'] && $udata['groupid'] >= 2
           );

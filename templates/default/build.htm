@@ -1,0 +1,64 @@
+{template header}
+<link rel="stylesheet" href="include/build/build.css?v=20261204">
+<div id="build-app" class="bd-app">
+	<header class="bd-masthead">
+		<div class="bd-masthead__title">
+			<div class="bd-eyebrow">BUILD · BAY CITY RECONSTRUCTION</div>
+			<h1>重构湾城 <span id="bd-version" class="bd-badge">—</span></h1>
+			<p>种火们在幻境岩层钻出一方地基，邀你一砖一瓦搭起属于自己的湾城街巷。</p>
+		</div>
+		<div class="bd-wallets">
+			<div class="bd-wallet">
+				<small>区块算力</small>
+				<strong id="bd-budget">—</strong>
+				<span id="bd-rate-budget">+0/h</span>
+			</div>
+			<div class="bd-wallet bd-wallet--gold">
+				<small>账户切糕</small>
+				<strong id="bd-credits2">—</strong>
+				<span id="bd-rate-qiegao">今日 0/28</span>
+			</div>
+			<div class="bd-wallet__actions">
+				<button type="button" class="bd-btn bd-btn--accent" data-action="claim">📦 一键收取产出</button>
+				<button type="button" class="bd-btn" id="bd-expand-btn" data-action="expand">🏗 扩建地块</button>
+			</div>
+		</div>
+	</header>
+
+	<nav class="bd-nav" aria-label="湾城工作台导航">
+		<button type="button" class="is-active" data-tab="gacha">⛏ 钻探柜台</button>
+		<button type="button" data-tab="city">🏢 街区与奇观</button>
+		<button type="button" data-tab="fireseeds">🔥 种火名册与遗传</button>
+		<button type="button" data-tab="rewards">🎁 战备仓与限定衣橱</button>
+		<button type="button" data-action="tutorial">💬 露比与斯诺的导览</button>
+		<a href="user.php">👗 账户纸娃娃</a>
+		<a href="index.php">返回大厅</a>
+	</nav>
+
+	<div id="bd-notice" class="bd-notice" role="status" aria-live="polite" hidden></div>
+	<div id="bd-event-bar" class="bd-event-bar" hidden></div>
+
+	<div class="bd-layout">
+		<section class="bd-stage-card" aria-label="湾城等轴测全景">
+			<div class="bd-stage-toolbar">
+				<span id="bd-stage-hint">点击菱形地块查看已建建筑，或选中库存建筑部署上场。道路与水系自动铺设。</span>
+				<button type="button" class="bd-btn bd-btn--sm" id="bd-cancel-place" hidden>取消部署选择</button>
+			</div>
+			<div class="bd-canvas-wrap" id="bd-canvas-wrap">
+				<img id="bd-city-img" src="" alt="湾城等轴测全景">
+				<svg id="bd-grid-overlay" class="bd-grid-overlay" preserveAspectRatio="xMidYMid meet"></svg>
+			</div>
+			<div id="bd-cell-inspector" class="bd-inspector"></div>
+		</section>
+
+		<section class="bd-workbench" id="bd-workbench" aria-live="off"></section>
+	</div>
+
+	<dialog id="bd-dialog" class="bd-dialog">
+		<button type="button" class="bd-dialog__close" data-action="close-dialog" aria-label="关闭">×</button>
+		<div id="bd-dialog-body"></div>
+	</dialog>
+</div>
+<script id="build-bootstrap" type="application/json">$build_boot</script>
+<script src="include/build/build.js?v=20261204" defer></script>
+{template footer}

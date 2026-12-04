@@ -531,6 +531,7 @@ function move_search_events(&$data,$act)
 		lost_searchmemory('all',$data);
 	}
 	fcg_skills_on_action($data);
+	if(function_exists('build_on_action')) build_on_action($data);
 	if(($act === 'move' || $act === 'search') && (isset($gamevars['songecho']) || isset($gamevars['worldecho']))) {
 		include_once GAME_ROOT.'./include/game/song.inc.php';
 		song_echo_claim($data,$pls);
@@ -1114,6 +1115,7 @@ function discover($schmode = 0,&$data=NULL,$catstep=false)
 		//$find_r = get_find_r($weather,$pls,$pose,$tactic,$club,$inf);
 		$find_obbs = $item_obbs;
 		if(function_exists('elevator_find_rate')) $find_obbs=elevator_find_rate($data,$find_obbs);
+		if(function_exists('build_find_rate')) $find_obbs=build_find_rate($data,$find_obbs);
 		$item_dice = rand(0,99);
 		if($item_dice < $find_obbs)
 		{

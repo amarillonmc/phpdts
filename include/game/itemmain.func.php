@@ -283,6 +283,7 @@ function trap(&$data=NULL){
 		}
 		if((int)$club === 25) $damage = round($damage * club25_config()['hazard_percent'] / 100);
 		if(function_exists('severe_negative_damage')) $damage=severe_negative_damage($data,$damage);
+		if(function_exists('build_trap_defuse')) $damage=build_trap_defuse($data,$damage);
 
 		if($damage)
 		{
@@ -1369,6 +1370,7 @@ function itembuy($item,$shop,$bnum=1,&$data=NULL)
 		}
 		$price = club24_shop_price($price,$data);
 	}
+	if(function_exists('build_shop_price')) $price = build_shop_price($price,$data);
 	//$file = GAME_ROOT."./gamedata/shopitem/{$shop}shopitem.php";
 	//$itemlist = openfile($file);
 	//$iteminfo = $itemlist[$item];

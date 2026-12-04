@@ -1,0 +1,35 @@
+BUILD：重构湾城（长线城市营造与伴生小种火收集培育模式）实装记录
+Summary: Implemented the persistent off-color city-builder & companion Fireseed mode `BUILD` (`build.php`, `build_avatar.php`, `BUILD` RuleSet), configurable Selfy Atelier integration with `#look=SF1-...` studio deep-link and zero-dependency deterministic SVG fallback, pure-PHP isometric city renderer, 12 unlockable Bay City player paperdoll parts, Warehouse Boon management, and achievements `661`–`664` / Big Room mechanic titles `9361`–`9364`.
+
+一、改动内容
+1. 独立账户入口与 RuleSet 接入：
+   - 新增 `build.php`（页面、JSON 指令接口与 `?city_img=1` 静态全景图读取/自动补绘入口）与 `build_avatar.php`（伴生小种火形象二级文件缓存代理与本地兜底入口）。
+   - 在 `gamedata/ruleset/ruleset_config.php`、`gamedata/ruleset/BUILD/include/ruleset.func.php`、`index.php` 及 `default` / `nouveau` / `mobile` 三套 `header.htm`、`help.htm` 登记 `BUILD：重构湾城`（0 切糕开启，与 `FCG` 体验一致）。
+   - 账户存档保存在 `{$gtablepre}users.citydata`（`MEDIUMTEXT NULL`），首次访问自动建列并在单行条件 `UPDATE` 中原子结算切糕、赐福、纸娃娃解锁与成就头衔；同步更新 `install/bra.sql` 与 `.gitignore`。
+
+2. 伴生小种火纸娃娃集成、工坊直达与本地独立基因兜底：
+   - `gamedata/cache/buildcfg_1.php` 与 `include/build/selfy.php`：支持通过配置项 `selfy_url` / `selfy_public_url`（或全局变量 `$build_selfy_url`、环境变量 `DTS_SELFY_URL`）配置外部纸娃娃系统（默认指向 `https://selfy.dianbo.me`）。
+   - 完整兼容 `SF1-` 二进制分享码编解码与 CRC32 校验，提取 90 组实装可用部件种子池（`include/build/selfy_seeds.php`），支持双亲 2 合 1 孟德尔槽位遗传与最多 2 项外观部位锁定。
+   - 在小种火详情弹窗与大房间随行挂件中提供「👗 在纸娃娃工坊打开」按钮，通过 `#look=SF1-...` 直接在纸娃娃系统中载入该小种火的完整穿搭。
+   - 当未配置纸娃娃系统地址（设为空串 `''`）或外部服务不可达时，自动切换至 `build_selfy_fallback_svg()` 纯本地分层确定性 SVG 渲染并隐藏外链按钮，确保每只小种火的外观独特性与遗传锁定效果不丢失。
+   - `build_avatar.php` 内置双槽文件信号量（匹配远端渲染器并发上限避免 429）、`gamedata/selfy_cache/` 分片磁盘缓存、遗传/遣散自动清理孤儿图片及容量上限淘汰。
+
+3. 等轴测街区扩圈、建筑升密与湾城奇观：
+   - `gamedata/build_assets/tiles.pack.php` 与 `include/build/city_render.php`：将城市图块封装为带 PHP 访问保护头的 RLE 资源包，采用纯 PHP + `zlib`（无需 `gd` 扩展）在不透明底图与自动道路/水系上合成静态全景 PNG，配合前端 SVG 菱形网格实现点击交互。
+   - 支持 `3×3 (Build 0.09) → 4×4 (0.16) → 5×5 (0.25，解锁岚江水岸) → 6×6 (0.36，解锁西山山麓) → 7×7 (Build 1.04b6)` 逐圈扩建、同家族同星级 2 合 1 升密，以及 5 座 `2×2` / `3×3` 多工位湾城地标奇观。
+
+4. 四类主游戏产出与联动：
+   - 低保切糕：全城切糕小时产率设硬上限（默认 `1.20/h`，单日最多领取 `28` 切糕，离线最多累计 24 小时），高阶产能转投本模式专属「区块算力」，防止切糕复利通胀。
+   - 一次性入场赐福（Boons）：扩展 `include/account_rewards.func.php` 支持罕贵度、灵魂绑定起始道具与单局规则词条（每局大房间入场仍严格仅生效 1 份）；未建「战备仓储中心」时直入账号队列，建有仓库后可暂存、调序置顶或拆解。
+   - 限定角色纸娃娃部件：新增 `img/paperdoll/hair17..19.png`、`top17..19.png`、`bottom17..19.png`、`accessory17..19.png` 共 12 件 `110×160` 部件并在 `gamedata/paperdoll/catalog.json`、`include/paperdoll.func.php`、`include/paperdoll.js` 接入 `unlock_only` 校验，解锁后免切糕自由穿戴与卸下。
+   - 成就与机制头衔：新增成就 `661`–`664` 与头衔 `9361`【下层地头蛇】、`9362`【街角小卖部】、`9363`【伴生火苗】（大房间左下角可拖拽秘书挂件、12 步修补装备与合成省材）、`9364`【天青造城师】（`gamedata/cache/build_titles.php`、`include/game/build_skills.func.php`）。
+
+二、验证情况
+- 运行时环境：`PHP 7.4.33`（CLI，无 `gd`/`curl`/`mbstring` 扩展，验证了纯标准库+`zlib` 路径兼容性）及 `Node.js`。
+- 通过全部 32 个新增与修改 PHP 文件的 `php -d short_open_tag=1 -l` 语法检查，`include/build/build.js` 与 `include/paperdoll.js` 通过 `node --check`，`templates/default/build.htm` 编译产物通过语法检查。
+- 新增并通过 `gamedata/ruleset/BUILD/tests/build_ruleset_test.php`（39 项断言：覆盖 SF1 编解码与防篡改、纸娃娃工坊 URL 与无外部工坊时的确定性 SVG 兜底、槽位锁定遗传、切糕日上限封顶、3×3→7×7 扩圈、奇观选址约束、战备仓库调序、赐福单局单份入场结算、强化套件与 9361–9364 四大头衔技能）。
+- 回归通过 `paperdoll_test.php`（含限定部件未解锁拦截与解锁后免切糕穿戴）、`mobile_template_test.php`、`fcg_skills_test.php`、`account_rewards_ui_test.php`、`quest_q6_test.php`、`flash_ruleset_test.php`、`raid_ruleset_test.php`。
+- 旁支说明：`laika_ruleset_test.php` 中针对未修改文件 `templates/nouveau/game.htm` 的 `#dialogue-container` 位置断言在改动前已不匹配，本次未触碰无关文件。
+
+三、已知限制
+- 本机 CLI 环境未连接部署态 MySQL 与浏览器实机服务，站点真实登录态下的浏览器点击拖拽与远端 `https://selfy.dianbo.me` 实网联调需在配置好数据库的站点环境中做最终上线核验。
