@@ -207,6 +207,7 @@ build_assert($db->has_citydata, '自动检查并补齐 users.citydata 字段');
 
 $st0 = build_request(array('action' => 'status'), $now);
 build_assert($st0['grid_size'] === 3 && $st0['version'] === 'Build 0.09', '新账户默认初始化为 3×3 (Build 0.09)');
+build_assert(isset($st0['rates']['budget_ph'], $st0['rates']['qiegao_ph'], $st0['rates']['budget_per_hour'], $st0['rates']['qiegao_per_hour']) && $st0['rates']['budget_ph'] > 0 && $st0['rates']['qiegao_ph'] > 0, '实时效率字段前后端键名对齐且非空');
 build_assert(count($st0['buildings']) === 2 && count($st0['fireseeds']) === 1, '新账户默认含市政基准桩、1座便利店与1只初始伴生小种火');
 $city_png_path = build_city_cache_file(99901);
 build_assert(is_file($city_png_path) && substr(file_get_contents($city_png_path), 0, 8) === "\x89PNG\r\n\x1a\n", '纯 PHP 城市全景合成器成功生成合法静态 PNG');

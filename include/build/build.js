@@ -159,7 +159,8 @@
 		}
 		var rbEl = document.getElementById('bd-rate-budget');
 		if (rbEl && state.rates) {
-			rbEl.textContent = '+' + state.rates.budget_per_hour + '/h · 待收赐福 ' + (state.ready_boons ? state.ready_boons.length : 0);
+			var bRate = state.rates.budget_ph != null ? state.rates.budget_ph : (state.rates.budget_per_hour || 0);
+			rbEl.textContent = '+' + bRate + '/h · 待收赐福 ' + (state.ready_boons ? state.ready_boons.length : 0);
 		}
 
 		var qgEl = document.getElementById('bd-credits2');
@@ -169,7 +170,8 @@
 		}
 		var rqEl = document.getElementById('bd-rate-qiegao');
 		if (rqEl && state.rates) {
-			rqEl.textContent = '+' + state.rates.qiegao_per_hour + '/h · 今日 ' + state.qiegao_claimed_today + '/' + state.qiegao_daily_cap;
+			var qRate = state.rates.qiegao_ph != null ? state.rates.qiegao_ph : (state.rates.qiegao_per_hour || 0);
+			rqEl.textContent = '+' + qRate + '/h · 今日 ' + state.qiegao_claimed_today + '/' + state.qiegao_daily_cap;
 		}
 
 		var expBtn = document.getElementById('bd-expand-btn');
@@ -396,8 +398,8 @@
 			'<div class="bd-subbox">' +
 			'<strong>📊 当前街区实时效率总览</strong>' +
 			'<p style="margin:6px 0 0;font-size:13px;color:#b8d0e8">' +
-			'区块算力：<strong style="color:#7bdff2">+' + (state.rates ? state.rates.budget_per_hour : 0) + ' / 小时</strong>　|　' +
-			'低保切糕：<strong style="color:#ffd166">+' + (state.rates ? state.rates.qiegao_per_hour : 0) + ' / 小时</strong>（全城封顶 1.20/h，每日最多领 ' + state.qiegao_daily_cap + ' 切糕）　|　' +
+			'区块算力：<strong style="color:#7bdff2">+' + (state.rates ? (state.rates.budget_ph != null ? state.rates.budget_ph : (state.rates.budget_per_hour || 0)) : 0) + ' / 小时</strong>　|　' +
+			'低保切糕：<strong style="color:#ffd166">+' + (state.rates ? (state.rates.qiegao_ph != null ? state.rates.qiegao_ph : (state.rates.qiegao_per_hour || 0)) : 0) + ' / 小时</strong>（全城封顶 1.20/h，每日最多领 ' + state.qiegao_daily_cap + ' 切糕）　|　' +
 			'限定衣橱研发进度：<strong style="color:#c7b8ff">' + (state.paperdoll_prog || 0) + ' / 100</strong>' +
 			'</p></div>';
 	}

@@ -1,3 +1,6 @@
+.bd-app [hidden] {
+	display: none !important;
+}
 .bd-app {
 	max-width: 1320px;
 	margin: 12px auto 32px;

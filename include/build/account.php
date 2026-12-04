@@ -438,6 +438,8 @@ function build_compute_rates($state)
 	return array(
 		'budget_ph' => round($total_budget_ph, 2),
 		'qiegao_ph' => round($capped_qg_ph, 3),
+		'budget_per_hour' => round($total_budget_ph, 2),
+		'qiegao_per_hour' => round($capped_qg_ph, 3),
 		'paperdoll_ph' => round($paperdoll_ph, 2),
 		'event_mult' => $event_mult,
 		'buildings' => $per_building,
