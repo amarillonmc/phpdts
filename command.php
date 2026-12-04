@@ -1264,6 +1264,7 @@ $log .= "<!-- DEBUG: 最终的 log 变量长度: " . strlen($log) . " -->";
 $gamedata['innerHTML']['log'] = $log;
 if(isset($error)){$gamedata['innerHTML']['error'] = $error;}
 $gamedata['clbpara'] = $clbpara;
+$gamedata['clbpara']['jiaotou_targets']=ending_routes_jiaotou_tracking();
 if(ending_routes_enabled() && !empty($gamevars['sendo'])) {
 	sendo_sync_hubs($pdata);
 	$gamedata['clbpara']['sendo_tasks']=sendo_tracking($pdata);

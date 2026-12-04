@@ -1,4 +1,9 @@
-<!--{eval $panel_clbpara=$clbpara; if(function_exists('sendo_tracking')) $panel_clbpara['sendo_tasks']=sendo_tracking($pdata); echo "<script>var clbpara_data = ".json_encode($panel_clbpara).";</script>";}-->
+<!--{eval
+    $panel_clbpara=$clbpara;
+    if(function_exists('sendo_tracking')) $panel_clbpara['sendo_tasks']=sendo_tracking($pdata);
+    if(function_exists('ending_routes_jiaotou_tracking')) $panel_clbpara['jiaotou_targets']=ending_routes_jiaotou_tracking();
+    echo "<script>var clbpara_data = ".json_encode($panel_clbpara).";</script>";
+}-->
 <!--{eval echo "<script>var iteminfo = ".json_encode($iteminfo).";</script>";}-->
 <!--{eval echo "<script>var itemspkinfo = ".json_encode($itemspkinfo).";</script>";}-->
 
@@ -1350,6 +1355,21 @@
                 html += '  <div class="quest-item">' + escapeTaskHtml(stepDesc) + '</div>';
                 html += '</div>';
             });
+        }
+
+        const instructors = (clbpara && clbpara.jiaotou_targets) || {};
+        const names = Object.keys(instructors);
+        if (names.length) {
+            hasTasks = true;
+            const defeated = names.filter(function(name) { return instructors[name] === null; }).length;
+            html += '<div class="progress-item"><div class="progress-label"><span>真解禁 · 红杀八教头</span>';
+            html += '<span class="progress-value">已击破 ' + defeated + '/8</span></div><div class="quest-item">';
+            names.forEach(function(name) {
+                const place = instructors[name];
+                html += '<div class="progress-label"><span>' + escapeTaskHtml(name) + '</span>';
+                html += '<span>' + (place === null ? '已击破' : escapeTaskHtml(place)) + '</span></div>';
+            });
+            html += '</div></div>';
         }
 
         if (clbpara && clbpara.sendo_tasks) {

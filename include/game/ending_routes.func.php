@@ -10,6 +10,20 @@ function ending_routes_enabled()
 	return true;
 }
 
+// 任务窗体直接读本房间的教头，三步换位和绯刹伏击后会显示新的地点。
+function ending_routes_jiaotou_tracking()
+{
+	global $db,$tablepre,$gamevars;
+	if(!ending_routes_enabled() || empty($gamevars['jiaotou_challenge']) || !empty($gamevars['jiaotou_final'])) return array();
+
+	$targets=array();
+	$result=$db->query("SELECT name,hp,pgroup,pls FROM {$tablepre}players WHERE type=34 AND name<>'白凰的符灵幻象' ORDER BY pid");
+	while($npc=$db->fetch_array($result)) {
+		$targets[$npc['name']]=$npc['hp']>0 ? erc_place_name($npc,$npc['pls']) : null;
+	}
+	return $targets;
+}
+
 // 给物品时直接找空槽，满包则放脚下；不能覆盖待拾取物品或漏掉 para。
 function ending_routes_give(&$data,$item)
 {

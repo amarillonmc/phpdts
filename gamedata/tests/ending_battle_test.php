@@ -120,6 +120,11 @@ class EndingBattleDb extends C24Db {
 	}
 	function insert_id() { return $this->nextid; }
 	function query($sql) {
+		if($sql==="SELECT name,hp,pgroup,pls FROM test_players WHERE type=34 AND name<>'白凰的符灵幻象' ORDER BY pid") {
+			$rows=array_filter($this->players,function($p) { return $p['type']==34 && $p['name']!=='白凰的符灵幻象'; });
+			ksort($rows,SORT_NUMERIC);
+			return new C24Result($rows);
+		}
 		if(preg_match("/^SELECT pid FROM test_players WHERE type=34 AND name='绯刹' AND hp>0 AND pgroup=0 AND horizon=(\d+) LIMIT 1$/",$sql,$m)) {
 			foreach($this->players as $p) if($p['type']==34 && $p['name']==='绯刹' && $p['hp']>0 && $p['pgroup']==0 && $p['horizon']==$m[1]) return new C24Result(array(array('pid'=>$p['pid'])));
 			return new C24Result(array());
@@ -343,6 +348,7 @@ foreach(array('pgroup'=>3,'horizon'=>1,'type'=>2,'hp'=>0) as $field=>$value) {
 $actor['clbpara']['afterimage']=1; mt_srand(5); ob_start(); discover(100,$actor); ob_end_clean();
 $hunter=fetch_playerdata_by_pid($hunter_id);
 c24_assert($battle_title==='遭遇突袭' && $hunter['pls']==2 && !$actor['clbpara']['afterimage'] && empty($hunter['clbpara']['stealth_reveal']),'绯刹先手追到另一处，攻击打在残影上时保持隐身');
+c24_assert(ending_routes_jiaotou_tracking()===array('绯刹'=>$plsinfo[2]),'隐身的绯刹跨地伏击后，追踪显示刚刚保存的新地点');
 c24_assert($hunter['clbpara']['ambush_next']===$now+45,'即使打空，伏击间隔也随绯刹保存');
 $actor['pls']=1; $now+=44; mt_srand(5); discover(100,$actor);
 c24_assert(!$aidata && fetch_playerdata_by_pid($hunter_id)['pls']==2,'伏击间隔内不能反复追击');
@@ -366,5 +372,23 @@ $finals=array_filter($db->players,function($p) { return $p['type']==19 && $p['hp
 c24_assert(fetch_playerdata_by_pid($hunter_id)['hp']===0 && !empty($gamevars['jiaotou_final']) && array_count_values(array_column($finals,'name'))==array('红暮'=>1,'蓝凝'=>1),'在遇敌页击破最后一位绯刹，实际登记死亡并各生成一名红暮、蓝凝');
 $actor['pls']=2; $now+=120; mt_srand(5); discover(0,$actor);
 c24_assert(!$aidata && fetch_playerdata_by_pid($hunter_id)['hp']===0,'终局开启后绯刹不再追击');
+c24_assert(ending_routes_jiaotou_tracking()===array(),'最后一位教头阵亡、红暮蓝凝登场后收起追踪');
+
+$db=new EndingBattleDb(); $gamevars=array('ibis_challenge'=>1);
+$actor=c24_player(403); c24_item($actor,1,'红杀教头挑战状','Y',1,1,'');
+ending_routes_summon($actor,1);
+addnpc(34,8,1);
+$tracking=ending_routes_jiaotou_tracking();
+c24_assert(array_keys($tracking)===array('铁城','灵翼','破石','银锤','电反','三步','白凰','绯刹'),'使用挑战状后按召唤顺序列出八位本体，排除白凰幻象和蒸汽羊');
+foreach($db->players as $p) {
+	if($p['name']==='铁城') { $p=fetch_playerdata_by_pid($p['pid']); $p['hp']=0; player_save($p); }
+	if($p['name']==='三步') { $p=fetch_playerdata_by_pid($p['pid']); $p['pgroup']=4; $p['pls']=134; player_save($p); }
+}
+$tracking=ending_routes_jiaotou_tracking();
+c24_assert(array_key_exists('铁城',$tracking) && $tracking['铁城']===null && $tracking['三步']===$hplsinfo[4][134],'重新读取后，阵亡教头没有位置，存活教头按自身地图组显示地名');
+$current_ruleset_config=array('ending_routes_v2'=>0,'club_skills'=>1);
+c24_assert(ending_routes_jiaotou_tracking()===array(),'关闭新路线的规则集不显示教头位置');
+$current_ruleset_config=array(); unset($gamevars['jiaotou_challenge']);
+c24_assert(ending_routes_jiaotou_tracking()===array(),'只有朱鹮挑战而未开启红杀挑战时不显示教头位置');
 
 echo "All ending battle integration tests passed.\n";
