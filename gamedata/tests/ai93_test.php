@@ -519,7 +519,7 @@ foreach(array(0,25,50,15,80,85) as $roll) {
 	if($roll === 0 || $roll === 25) ai93_test_assert($npc['pls'] === 1 && !$aidata && !$db->chat,'无动作遭遇分支 '.$roll);
 	if($roll === 50) ai93_test_assert($npc['pose'] === 1 && $npc['tactic'] === 2,'五鬼遭遇应战姿态');
 	if($roll === 15) ai93_test_assert($npc['pls'] != 1 && $npc['pose'] === 0 && $npc['tactic'] === 4,'遭遇逃往异地安全点');
-	if($roll === 80) ai93_test_assert($aidata['pid'] === 100 && $aidata['pose'] === 2 && $aidata['tactic'] === 1 && $aidata['ai93_first_strike'],'先攻快照含切换后的姿态');
+if($roll === 80) ai93_test_assert($aidata['pid'] === 100 && $aidata['pose'] === 2 && $aidata['tactic'] === 1 && $aidata['ai_first_strike'],'先攻快照含切换后的姿态');
 	if($roll === 85) ai93_test_assert(strpos(end($db->chat)['msg'],$pdata['name']) !== false,'特殊反应公开报点');
 	ai93_test_assert(fetch_playerdata_by_pid(100)['clbpara']['last_react'] === $now,'遭遇冷却保存 '.$roll);
 }
@@ -532,7 +532,7 @@ $aidata = false; $npc = fetch_playerdata_by_pid(100); $now += 44;
 ai93_test_roll(50,94); ai93_encounter($npc,$pdata);
 ai93_test_assert(!$aidata,'重载后44秒内不重复反应');
 $now++; ai93_test_roll(50,94); ai93_encounter($npc,$pdata);
-ai93_test_assert(!empty($aidata['ai93_first_strike']),'45秒冷却到期可再次反应');
+ai93_test_assert(!empty($aidata['ai_first_strike']),'45秒冷却到期可再次反应');
 foreach(array(11,19,32) as $hospital) {
 	ai93_test_reset(); $npc = ai93_test_npc(22); $npc['pls'] = $pdata['pls'] = $hospital;
 	ai93_test_roll(50,94); ai93_encounter($npc,$pdata);
@@ -701,7 +701,7 @@ for($seed=0;$seed<200 && !$forced;$seed++) {
 	$npc=ai93_test_npc(22); player_save($npc);
 	$event_obbs=$item_obbs=$trap_max_obbs=0; $pls_bgm=array(); $test_dice=1;
 	srand($seed); ob_start(); discover(0,$pdata); ob_end_clean();
-	$forced=!empty($aidata['ai93_first_strike']);
+	$forced=!empty($aidata['ai_first_strike']);
 	if($forced) ai93_test_assert($pdata['hp'] < 2000 && $db->players[100]['pls'] != 1,'实际探索中NPC强制先攻并经正常战斗保存');
 }
 ai93_test_assert($forced,'真实探索能抽中遭遇先攻分支');

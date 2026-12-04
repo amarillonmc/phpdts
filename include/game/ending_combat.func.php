@@ -419,7 +419,7 @@ function erc_damage(&$pa,&$pd,$damage)
 
 function erc_hit(&$pa,&$pd,$damage)
 {
-	global $now;
+	global $now,$log;
 	if(!severe_enabled() || $damage<=0) return;
 	if(erc_has($pa,'npc_interference') && empty($pa['type'])) erc_interfere($pa,$pd);
 	if(erc_has($pa,'npc_rook_lock') && (!empty($pa['type']) || !empty($pa['erc_lock']))) {
@@ -467,7 +467,12 @@ function erc_hit(&$pa,&$pd,$damage)
 			if(diceroll(99)<30) severe_apply($pd,'bleeding');
 		} else $pd['clbpara']['blood_poison_soft']=min(3,($pd['clbpara']['blood_poison_soft'] ?? 0)+1);
 	}
-	if(erc_has($pa,'npc_stealth')) $pa['clbpara']['stealth_reveal']=$now+((int)($pa['type'] ?? 0)==39 ? 45 : 120);
+	if(erc_has($pa,'npc_stealth')) {
+		if((int)($pa['type'] ?? 0)===34 && ($pa['clbpara']['er_sub'] ?? -1)==7 && ($pa['clbpara']['stealth_reveal'] ?? 0)<=$now) {
+			$log.='刀光暴露了绯刹的位置！接下来两分钟内可以在这里搜索她。<br>';
+		}
+		$pa['clbpara']['stealth_reveal']=$now+((int)($pa['type'] ?? 0)==39 ? 45 : 120);
+	}
 	if(erc_has($pa,'npc_nightmare') && erc_pay($pa,40,30)) {
 		severe_apply_curse($pd,diceroll(99)<50 ? 'darkness' : 'confusion');
 		if(diceroll(99)<30) severe_apply($pd,'nightmare');

@@ -2,6 +2,10 @@
 if(!defined('IN_GAME')) exit('Access Denied');
 function get_safe_plslist($mode=0) { return array(1,2,3); }
 function player_format_with_db_structure($row) { unset($row['sub'],$row['clubskill'],$row['clubskillpara']); $row['clbpara']=json_encode(get_clbpara($row['clbpara'])); return $row; }
+function fetch_playerdata_by_name($name) {
+	foreach($GLOBALS['db']->players as $p) if(!$p['type'] && $p['name']===$name) return fetch_playerdata_by_pid($p['pid']);
+	return null;
+}
 // 复用现有真实战斗回归的假数据库、角色工厂与外围桩；不连接部署数据库。
 require __DIR__.'/club24_test.php';
 $ending_routes_v2=1; $club_skills=1;
@@ -116,6 +120,14 @@ class EndingBattleDb extends C24Db {
 	}
 	function insert_id() { return $this->nextid; }
 	function query($sql) {
+		if(preg_match("/^SELECT pid FROM test_players WHERE type=34 AND name='绯刹' AND hp>0 AND pgroup=0 AND horizon=(\d+) LIMIT 1$/",$sql,$m)) {
+			foreach($this->players as $p) if($p['type']==34 && $p['name']==='绯刹' && $p['hp']>0 && $p['pgroup']==0 && $p['horizon']==$m[1]) return new C24Result(array(array('pid'=>$p['pid'])));
+			return new C24Result(array());
+		}
+		if(preg_match("/^SELECT \* FROM test_players WHERE pls='(\d+)' AND pid!='(\d+)'$/",$sql,$m)) {
+			return new C24Result(array_filter($this->players,function($p) use($m) { return $p['pls']==$m[1] && $p['pid']!=$m[2]; }));
+		}
+		if(preg_match("/^SELECT \* FROM test_players WHERE pid='(\d+)'$/",$sql,$m)) return new C24Result(isset($this->players[$m[1]]) ? array($this->players[$m[1]]) : array());
 		if(strpos($sql,'SELECT COUNT(*) FROM test_players WHERE type=34')===0) {
 			$rows=array_filter($this->players,function($row) use($sql) {
 				if((int)$row['type']!==34 || $row['hp']<=0) return false;
@@ -311,5 +323,48 @@ $body=c24_player(301); $body['race']=5; $body['bid']=302;
 $other=c24_player(302); $other['type']=1; $other['bid']=301;
 \revcombat\rev_combat_prepare($other,$body,0,'',0);
 c24_assert($db->players[301]['bid']===302 && $db->players[302]['bid']===301,'关闭种族玩法的旧模式保留玩家和 NPC 原有战后编号');
+
+// 普通探索先查不到隐身的绯刹。三步处于冷却，固定随机种子 5 使本次伏击骰为 12。
+$db=new EndingBattleDb(); $ending_routes_v2=1; $now=5000; $gamestate=20;
+$gamevars=array('jiaotou_challenge'=>1,'sanbu_next'=>$now+1000);
+$actor=c24_player(401); c24_bind($actor); $enemy_obbs=70; $event_obbs=-1; $trap_max_obbs=0;
+$test_dice=1; $test_fixed_damage=100;
+$spawn=addnpc(34,7,1,0,array('pls'=>1)); $hunter_id=$spawn[0];
+$scout=c24_player(402); $scout['clbpara']['talent_skills']['npc_snow_sight']=1;
+c24_assert($enemy_obbs-\revbattle\calc_hide_rate($scout,fetch_playerdata_by_pid($hunter_id))===15,'携带雪原视线时，绯刹隐身期间仍有15%的普通发现率');
+mt_srand(0); $log=''; discover(100,$actor);
+c24_assert(strpos($log,'似乎有人隐藏着')!==false && $actor['hp']===2000,'普通玩家在绯刹所在地点搜索，伏击未触发时仍看不破隐匿');
+
+$actor['pls']=2;
+foreach(array('pgroup'=>3,'horizon'=>1,'type'=>2,'hp'=>0) as $field=>$value) {
+	$before=$actor[$field]; $actor[$field]=$value; mt_srand(5); discover(100,$actor); $actor[$field]=$before;
+	c24_assert(fetch_playerdata_by_pid($hunter_id)['pls']==1 && !$aidata,'绯刹不会追踪不符合条件的角色：'.$field);
+}
+$actor['clbpara']['afterimage']=1; mt_srand(5); ob_start(); discover(100,$actor); ob_end_clean();
+$hunter=fetch_playerdata_by_pid($hunter_id);
+c24_assert($battle_title==='遭遇突袭' && $hunter['pls']==2 && !$actor['clbpara']['afterimage'] && empty($hunter['clbpara']['stealth_reveal']),'绯刹先手追到另一处，攻击打在残影上时保持隐身');
+c24_assert($hunter['clbpara']['ambush_next']===$now+45,'即使打空，伏击间隔也随绯刹保存');
+$actor['pls']=1; $now+=44; mt_srand(5); discover(100,$actor);
+c24_assert(!$aidata && fetch_playerdata_by_pid($hunter_id)['pls']==2,'伏击间隔内不能反复追击');
+$now++; mt_srand(5); ob_start(); discover(100,$actor); ob_end_clean();
+$hunter=fetch_playerdata_by_pid($hunter_id);
+c24_assert($hunter['pls']==1 && $actor['hp']<2000 && strpos($actor['inf'],'p')!==false && $hunter['clbpara']['stealth_reveal']===$now+120,'冷却到期可再次追上普通玩家，淬毒命中并保存两分钟现形窗口');
+$actor['pls']=2; $now+=119; mt_srand(5); discover(100,$actor);
+c24_assert(!$aidata && fetch_playerdata_by_pid($hunter_id)['pls']==1,'现形期间即使伏击冷却到期，也留在交战地点供玩家反打');
+$actor['pls']=1; mt_srand(5); ob_start(); discover(100,$actor); ob_end_clean();
+c24_assert($actor['action']==='enemy' && $actor['bid']===$hunter_id,'玩家能在现形窗口通过原地普通搜索找到绯刹');
+ob_start(); \revbattle\revbattle_prepare('G','',$actor); ob_end_clean();
+c24_assert(fetch_playerdata_by_pid($hunter_id)['hp']<$hunter['hp'],'从遇敌页发出攻击可对现形的绯刹造成伤害');
+$now=fetch_playerdata_by_pid($hunter_id)['clbpara']['stealth_reveal']; mt_srand(0); $log=''; discover(100,$actor);
+c24_assert(strpos($log,'似乎有人隐藏着')!==false,'现形窗口到期后普通搜索再次受隐匿限制');
+
+mt_srand(5); ob_start(); discover(100,$actor); discover(100,$actor); ob_end_clean();
+c24_assert($actor['action']==='enemy' && $actor['bid']===$hunter_id,'再次遭袭后可以在新窗口选择攻击绯刹');
+$test_fixed_damage=20000;
+ob_start(); \revbattle\revbattle_prepare('G','',$actor); ob_end_clean();
+$finals=array_filter($db->players,function($p) { return $p['type']==19 && $p['hp']>0; });
+c24_assert(fetch_playerdata_by_pid($hunter_id)['hp']===0 && !empty($gamevars['jiaotou_final']) && array_count_values(array_column($finals,'name'))==array('红暮'=>1,'蓝凝'=>1),'在遇敌页击破最后一位绯刹，实际登记死亡并各生成一名红暮、蓝凝');
+$actor['pls']=2; $now+=120; mt_srand(5); discover(0,$actor);
+c24_assert(!$aidata && fetch_playerdata_by_pid($hunter_id)['hp']===0,'终局开启后绯刹不再追击');
 
 echo "All ending battle integration tests passed.\n";

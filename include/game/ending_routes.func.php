@@ -66,7 +66,7 @@ function ending_routes_summon(&$data,$itmn)
 			}
 		}
 		addnews($now,'jiaotou_challenge',$data['name']);
-		$log.='八位红杀教头接受了挑战。<br>';
+		$log.='八位红杀教头接受了挑战。留意身后的脚步，绯刹会循迹追来。<br>';
 	} else {
 		for($i=3;$i<=5;$i++) addnpc(7,$i,1);
 		addnews($now,'secphase',$data['name'],$data['nick']);
@@ -115,6 +115,29 @@ function ending_routes_sanbu(&$data)
 		return true;
 	}
 	return false;
+}
+
+function ending_routes_feisha(&$data)
+{
+	global $now,$db,$tablepre,$gamevars,$gamestate,$aidata,$log;
+	if(!ending_routes_enabled() || empty($gamevars['jiaotou_challenge']) || !empty($gamevars['jiaotou_final'])) return false;
+	if(!$data || $data['type'] || $data['hp']<=0 || $data['pgroup']!=0 || $gamestate>=50 || rand(1,100)>20) return false;
+
+	$horizon=(int)$data['horizon'];
+	$row=$db->fetch_array($db->query("SELECT pid FROM {$tablepre}players WHERE type=34 AND name='绯刹' AND hp>0 AND pgroup=0 AND horizon=$horizon LIMIT 1"));
+	if(!$row) return false;
+	$npc=fetch_playerdata_by_pid($row['pid']);
+	if((int)($npc['clbpara']['er_sub'] ?? -1)!==7) return false;
+	// 命中后留在原地供玩家反打，落空也要稍候才能再次突袭。
+	if(($npc['clbpara']['stealth_reveal'] ?? 0)>$now || ($npc['clbpara']['ambush_next'] ?? 0)>$now) return false;
+
+	$npc['pls']=$data['pls'];
+	$npc['clbpara']['ambush_next']=$now+45;
+	player_save($npc);
+	$aidata=$npc;
+	$aidata['ai_first_strike']=true;
+	$log.='一道绯红的影子循着你的脚步追来。绯刹从你身后刺出了匕首！<br>';
+	return true;
 }
 
 function ending_routes_encounter_allowed($data,$enemy)

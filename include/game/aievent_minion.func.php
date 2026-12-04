@@ -231,7 +231,7 @@ function aievent_minion($rate,&$data)
 		$npc = fetch_playerdata_by_pid($id);
 		if($npc) ai93_encounter($npc,$data);
 		// 选定先攻者后立即交给discover，避免后续共逃/演唱使快照过期。
-		if(!empty($aidata['ai93_first_strike'])) break;
+		if(!empty($aidata['ai_first_strike'])) break;
 	}
 }
 
@@ -601,7 +601,7 @@ function ai93_encounter(&$npc,&$data)
 	player_save($npc);
 	if($strike) {
 		$aidata = $npc;
-		$aidata['ai93_first_strike'] = true; // 只传给discover，不持久化。
+		$aidata['ai_first_strike'] = true; // 只传给discover，不持久化。
 	}
 }
 
