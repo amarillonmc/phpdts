@@ -216,7 +216,7 @@ function build_wonders_catalog()
 			'cost_budget' => 15000,
 			'base_budget_ph' => 380, 'qiegao_ph' => 0.30, 'boon_hours' => 4.8,
 			'sprite' => 'wonder_jishan',
-			'desc' => '3×3 终极奇观（需 7×7 靠山，可驻 3 只种火）：全城巧思大幅提升，稳定孕育首席大师级 SSR 赐福，解锁终极建筑师荣誉。',
+			'desc' => '3×3 终极奇观（需 7×7 靠山，可驻 3 只种火）：全城巧思大幅提升，稳定孕育首席大师级 SSR 赐福，解锁头衔【天青造城师】。',
 		),
 	);
 }

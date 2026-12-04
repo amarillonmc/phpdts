@@ -270,7 +270,8 @@ $st_exp = build_request(array('action' => 'expand'), $later);
 build_assert($st_exp['grid_size'] === 4 && $st_exp['version'] === 'Build 0.16', '成功扩建至 4×4 (Build 0.16)');
 $ach_after_4 = json_decode($db->users[99901]['achrev'], true);
 $nicks_after_4 = json_decode($db->users[99901]['nicksrev'], true);
-build_assert(!empty($ach_after_4[661]['l']) && in_array(9361, $nicks_after_4['nicks'], true), '扩建至 4×4 自动授予成就 661【破土动工】与头衔 9361【下层地头蛇】');
+$exp_notice_str = implode(' | ', $st_exp['notices'] ?? array());
+build_assert(!empty($ach_after_4[661]['l']) && in_array(9361, $nicks_after_4['nicks'], true) && strpos($exp_notice_str, '下层地头蛇') !== false && strpos($exp_notice_str, '+20 切糕') !== false, '扩建至 4×4 按正式成就表授予成就 661【破土动工】(+20切糕)与头衔 9361【下层地头蛇】');
 
 build_request(array('action' => 'expand'), $later);
 build_request(array('action' => 'expand'), $later);

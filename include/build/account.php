@@ -545,20 +545,26 @@ function build_grant_achievements(&$state, &$user, &$notices)
 		}
 	}
 
+	$cat = account_reward_catalog();
 	$checks = array(
-		661 => array('cond' => ((int)$state['grid_size'] >= 4), 'c1' => 100, 'c2' => 30, 'title' => 9361, 'label' => '【破土动工】与头衔【区划监理】'),
-		662 => array('cond' => ($has_2x2_wonder || $has_3x3_wonder), 'c1' => 200, 'c2' => 50, 'title' => 9362, 'label' => '【万家灯火】与头衔【霓虹造景师】'),
-		663 => array('cond' => $has_gen3_or_ssr, 'c1' => 200, 'c2' => 60, 'title' => 9363, 'label' => '【薪火相传】与头衔【伴生筑梦师】'),
-		664 => array('cond' => ((int)$state['grid_size'] >= 7 && $has_3x3_wonder), 'c1' => 500, 'c2' => 120, 'title' => 9364, 'label' => '【重构湾城】与头衔【1.04b6 建筑师】'),
+		661 => array('cond' => ((int)$state['grid_size'] >= 4), 'title' => 9361),
+		662 => array('cond' => ($has_2x2_wonder || $has_3x3_wonder), 'title' => 9362),
+		663 => array('cond' => $has_gen3_or_ssr, 'title' => 9363),
+		664 => array('cond' => ((int)$state['grid_size'] >= 7 && $has_3x3_wonder), 'title' => 9364),
 	);
 
 	foreach($checks as $aid => $rule) {
 		if(!$rule['cond'] || !empty($ach[$aid]['l'])) continue;
+		$adef = $cat['achievements'][$aid] ?? array();
+		$c1 = (int)($adef['c1'][0] ?? 0);
+		$c2 = (int)($adef['c2'][0] ?? 0);
+		$aname = (string)($adef['name'][0] ?? ('#'.$aid));
+		$tname = (string)($cat['titles'][$rule['title']] ?? ('#'.$rule['title']));
 		$ach[$aid] = array('l' => 1, 'v' => 1);
-		$user['credits'] = (int)($user['credits'] ?? 0) + $rule['c1'];
-		$user['credits2'] = (int)($user['credits2'] ?? 0) + $rule['c2'];
+		$user['credits'] = (int)($user['credits'] ?? 0) + $c1;
+		$user['credits2'] = (int)($user['credits2'] ?? 0) + $c2;
 		if(!in_array($rule['title'], $nicks['nicks'], false)) $nicks['nicks'][] = $rule['title'];
-		$notices[] = '达成成就'.$rule['label'].'（+'.$rule['c2'].' 切糕）！';
+		$notices[] = '达成成就【'.$aname.'】与头衔【'.$tname.'】（+'.$c2.' 切糕）！';
 	}
 
 	$user['achrev'] = build_json($ach);
