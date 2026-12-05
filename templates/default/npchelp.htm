@@ -1,3 +1,8 @@
+<style>
+.portrait-preview {position:relative; display:inline-block;}
+.portrait-preview .icona {display:none; position:absolute; top:-40px; left:-5px; z-index:20;}
+.portrait-preview:hover .icona, .portrait-preview:focus .icona {display:block;}
+</style>
 <!--{if !empty($help_ruleset_id)}-->
 <p><span class="evergreen">提示：你当前位于模式房间【{$help_ruleset_name}】，下方图鉴数据已按当前房间的 NPC 配置载入。各特殊模式与历史版本的专属规则、对手及路线差异详见下文 <a href="help.php#房间与模式"><u>>>房间系统与 RuleSet 模式指南<<</u></a>。</span></p>
 <!--{/if}-->

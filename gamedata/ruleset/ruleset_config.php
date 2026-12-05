@@ -670,10 +670,11 @@ function ruleset_resource_exists($ruleset_id, $filename, $resource_type = 'cache
 
 // 获取RuleSet头像路径
 function get_ruleset_avatar_path($ruleset_id, $avatar_type, $avatar_id = null) {
-    // 直接获取配置，不依赖全局变量
-    $config = get_ruleset_config($ruleset_id);
+    return get_configured_avatar_path(get_ruleset_config($ruleset_id), $avatar_type, $avatar_id);
+}
 
-    if (!$config || !isset($config['avatar_config']) || !$config['avatar_config']['use_ruleset_avatars']) {
+function get_configured_avatar_path($config, $avatar_type, $avatar_id = null) {
+    if (empty($config['avatar_config']['use_ruleset_avatars'])) {
         return false;
     }
 

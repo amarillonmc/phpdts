@@ -4,6 +4,20 @@ if(!defined('IN_GAME')) {
 	exit('Access Denied');
 }
 
+function large_avatar_path($icon)
+{
+	if(!preg_match('/\.(gif|png|jpe?g)$/i', $icon, $match)) return '';
+	$stem = substr($icon, 0, -strlen($match[0]));
+	if(preg_match('~^(?:\./)?img/avatar_kh/~', $stem)) $stem = preg_replace('/_fk$/', '', $stem);
+	// 旧的 128 号大图是多帧 GIF，静态模式使用对应的单帧 PNG。
+	if($stem === 'img/n_128' || $stem === './img/n_128') return is_file(GAME_ROOT.$stem.'a.png') ? $stem.'a.png' : '';
+	foreach(array('a', '_a') as $suffix) {
+		$portrait = $stem.$suffix.$match[0];
+		if(is_file(GAME_ROOT.$portrait)) return $portrait;
+	}
+	return '';
+}
+
 function init_icon_states(&$pa,$pd,$ismeet=0)
 {
 	global $sexinfo,$typeinfo,$fog;
@@ -22,68 +36,23 @@ function init_icon_states(&$pa,$pd,$ismeet=0)
 	$pa['sNoinfo'] = "(".$sexinfo[$pa['gd']].$pa['sNo']."号)";
 	$pa['typeinfo'] = $typeinfo[$pa['type']];
 	
-	# 更新头像情报
-	# 检查当前房间是否使用RuleSet
-	global $groomid, $db, $gtablepre;
-	$ruleset_id = '';
-	if (!empty($groomid) && $groomid > 0) {
-		$result = $db->query("SELECT gruleset FROM {$gtablepre}game WHERE groomid = {$groomid}");
-		if ($db->num_rows($result)) {
-			$room_data = $db->fetch_array($result);
-			$ruleset_id = $room_data['gruleset'];
-		}
+	// 请求初始化已取得当前房间配置，大房间也可能启用了模式专属头像。
+	global $current_ruleset_config;
+	$iconImg = '';
+	if (!empty($current_ruleset_config['avatar_config']['use_ruleset_avatars'])) {
+		$avatar_type = $pa['type'] > 0 ? 'npc' : ($pa['gd'] == 'f' ? 'female' : 'male');
+		$iconImg = get_configured_avatar_path($current_ruleset_config, $avatar_type, $pa['icon']);
 	}
-
-	# 如果使用RuleSet，尝试加载RuleSet头像
-	if (!empty($ruleset_id)) {
-		include_once GAME_ROOT.'./gamedata/ruleset/ruleset_config.php';
-
-		$iconImg = null;
-
-		# 尝试从RuleSet获取头像
-		if ($pa['type'] > 0) {
-			# NPC头像 - 使用icon字段而不是type字段
-			$ruleset_avatar = get_ruleset_avatar_path($ruleset_id, 'npc', $pa['icon']);
-			if ($ruleset_avatar && file_exists($ruleset_avatar)) {
-				$iconImg = $ruleset_avatar;
-			}
-		} else {
-			# 玩家头像
-			$avatar_type = $pa['gd'] == 'f' ? 'female' : 'male';
-			$ruleset_avatar = get_ruleset_avatar_path($ruleset_id, $avatar_type, $pa['icon']);
-			if ($ruleset_avatar && file_exists($ruleset_avatar)) {
-				$iconImg = $ruleset_avatar;
-			}
-		}
-
-		# 如果RuleSet中没有对应头像，检查是否存在固定头像
-		if (!$iconImg && file_exists('img/'.$pa['icon'])) {
-			$iconImg = 'img/'.$pa['icon'];
-		}
-
-		# 如果都没有，使用默认逻辑
-		if (!$iconImg) {
-			$itype = $pa['type'] > 0 ? 'n' : $pa['gd'];
-			$iconImg = 'img/'.$itype.'_'.$pa['icon'].'.gif';
-		}
-	} else {
-		# 默认头像逻辑
-		if(file_exists('img/'.$pa['icon'])) {
-			$iconImg = 'img/'.$pa['icon'];
-		} else {
-			$itype = $pa['type'] > 0 ? 'n' : $pa['gd'];
-			$iconImg = 'img/'.$itype.'_'.$pa['icon'].'.gif';
-		}
+	if (!$iconImg || !is_file(GAME_ROOT.$iconImg)) {
+		$itype = $pa['type'] > 0 ? 'n' : $pa['gd'];
+		$iconImg = is_file(GAME_ROOT.'img/'.$pa['icon']) ? 'img/'.$pa['icon'] : 'img/'.$itype.'_'.$pa['icon'].'.gif';
 	}
 
 	# 设置头像路径
 	$pa['iconImg'] = $iconImg;
 
 	# 检查是否存在大头像
-	$iconImgB = str_replace('.','a.',$iconImg);
-	if(file_exists($iconImgB)) {
-		$pa['iconImgB'] = $iconImgB;
-	}
+	$pa['iconImgB'] = large_avatar_path($iconImg);
 }
 
 function init_single_hp_states($pa)

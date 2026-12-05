@@ -11,7 +11,8 @@
 		<td class="b8" valign="top" rowspan=2>
 			<div style="position:relative;width:140px;height:340px;">
 				<!--{if !empty($tdata['iconImgB'])}-->
-				<IMG src="$tdata['iconImgB']" style="border:0;height:340px;position:absolute;left:0px;top:0px;<!--{if $tdata['hp']==0}-->filter: grayscale(100%)<!--{/if}-->" />
+				<!--{eval $portrait = $tdata['iconImgB']; $portrait_preview = false; $portrait_style = 'border:0;position:absolute;left:0;top:0;'.($tdata['hp']==0 ? 'filter:grayscale(100%)' : '');}-->
+				{template large_avatar}
 				<!--{else}-->
 				<IMG src="$tdata['iconImg']" style="border:0;height:80px;<!--{if $tdata['hp']==0}-->filter: grayscale(100%)<!--{/if}-->" />
 				<!--{/if}-->
@@ -79,7 +80,8 @@
 		<td class="b8" width=140px rowspan="2" valign="bottom">
 			<div style="position:relative;width:140px;height:350px;">
 				<!--{if !empty($sdata['iconImgB'])}-->
-					<IMG src="$sdata['iconImgB']" style="border:0;height:340px;position:absolute;left:0px;bottom:-10px;<!--{if $sdata['hp']==0}-->filter: grayscale(100%)<!--{/if}-->" />
+					<!--{eval $portrait = $sdata['iconImgB']; $portrait_preview = false; $portrait_style = 'border:0;position:absolute;left:0;bottom:-10px;'.($sdata['hp']==0 ? 'filter:grayscale(100%)' : '');}-->
+					{template large_avatar}
 				<!--{else}-->
 					<IMG src="$sdata['iconImg']" style="border:0;height:80px;position:absolute;left:0;bottom:0;<!--{if $sdata['hp']==0}-->filter: grayscale(100%)<!--{/if}-->" />
 				<!--{/if}-->

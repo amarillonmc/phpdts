@@ -22,8 +22,8 @@ function init_playerdata($data=NULL)
 	$lvlupexp = $upexp - $exp;
 
 	$iconImg = is_file(GAME_ROOT.'./img/'.$icon) ? $icon : $gd.'_'.$icon.'.gif';
-	$portrait = preg_replace('/\.(gif|png|jpe?g)$/i','a.$1',$iconImg);
-	$iconImgB = is_file(GAME_ROOT.'./img/'.$portrait) ? $portrait : '';
+	$portrait = large_avatar_path('img/'.$iconImg);
+	$iconImgB = $portrait ? substr($portrait, 4) : '';
 
 	if(($weather == 8)||($weather == 9)||($weather == 12) || (function_exists('severe_curse') && severe_curse($data,'darkness')))
 	{

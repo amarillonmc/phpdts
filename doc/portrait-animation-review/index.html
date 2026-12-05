@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PHPDTS 大头像动画</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;padding:30px 18px 70px;max-width:1240px;color:#1d2926;background:#f7f6f2;font:16px/1.65 system-ui,"Microsoft YaHei",sans-serif}
+h1,h2,h3{line-height:1.25}
+h1{margin:0;font-size:clamp(24px,4vw,40px)}
+h2{margin-top:2rem}
+h3{margin:.2rem 0 .45rem}
+p{margin:.5rem 0 1rem}
+article{padding:18px 0;border-top:1px solid #b6c0bb}
+a{color:#174e45;text-underline-offset:.15em}
+a:focus-visible,summary:focus-visible{outline:3px solid #1d725c}
+.panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.panels a,figure a{display:block}
+.panels img{display:block;background:white;object-fit:contain;width:100%;height:156px}
+.panels span{display:block;font-size:14px}
+details{margin:12px 0;border-top:1px solid #b6c0bb;padding:.7rem 0}
+summary{font-size:18px;font-weight:650;cursor:pointer}
+.catalogue{display:grid;grid-template-columns:repeat(auto-fill,minmax(125px,1fr));gap:12px}
+figure{margin:0}
+figure img{width:100%;height:195px;object-fit:contain;display:block}
+figcaption{font:12px/1.4 ui-monospace,monospace;overflow-wrap:anywhere;text-align:center}
+small{color:#40544d}
+ @media(max-width:600px){.panels{grid-template-columns:repeat(2,1fr)}
+.panels img{height:136px}
+}
+</style>
+<main>
+<h1>PHPDTS 大头像动画</h1>
+<p>129 幅大头像均可点击播放。每个循环 3 秒，共 50 帧。图册先显示静态缩略图，点选后打开该幅原尺寸动画。</p>
+<p><strong>首批成片</strong>　<a href="../../img/n_128a.webp">n_128a 的黄绿色代码雨</a>　·　<a href="../../img/ending_routes/type34_5a.webp">教头三步的卷发、袖口与裙摆</a>　·　<a href="../../img/ending_routes/type38_0a.webp">三只鹅与水面倒影</a>
+</p>
+<h2>全部大头像</h2>
+<p>130 个原图路径中，n_xilinn_a.gif 与 n_xilinna.gif 共用一幅成片。</p>
+<details open>
+<summary>原背景代码雨 · 58 幅</summary>
+<p>保留各画面的原有字色和字列范围。徽标、文字与固定的前景轮廓单独保护。</p>
+<div class="catalogue">
+<figure><a href="../../img/n_21a.webp" title="播放 n_21a.webp"><img width="140" height="340" src="../../img/n_21a.gif" alt="n_21a.gif" loading="lazy"></a><figcaption>n_21a.gif</figcaption>
+</figure>
+<figure><a href="../../img/n_22a.webp" title="播放 n_22a.webp"><img width="140" height="340" src="../../img/n_22a.gif" alt="n_22a.gif" loading="lazy"></a><figcaption>n_22a.gif</figcaption>
+</figure>
+<figure><a href="../../img/n_23a.webp" title="播放 n_23a.webp"><img width="140" height="340" src="../../img/n_23a.gif" alt="n_23a.gif" loading="lazy"></a><figcaption>n_23a.gif</figcaption>
+</figure>
+<figure><a href="../../img/n_24a.webp" title="播放 n_24a.webp"><img width="140" height="340" src="../../img/n_24a.gif" alt="n_24a.gif" loading="lazy"></a><figcaption>n_24a.gif</figcaption>
+</figure>
+<figure><a href="../../img/n_30a.webp" title="播放 n_30a.webp"><img width="140" height="340" src="../../img/n_30a.gif" alt="n_30a.gif" loading="lazy"></a><figcaption>n_30a.gif</figcaption>
+</figure>
+<figure><a href="../../img/n_34a.webp" title="播放 n_34a.webp"><img width="140" height="340" src="../../img/n_34a.gif" alt="n_34a.gif" loading="lazy"></a><figcaption>n_34a.gif</figcaption>
+</figure>
+<figure><a href="../../img/n_35a.webp" title="播放 n_35a.webp"><img width="140" height="340" src="../../img/n_35a.gif" alt="n_35a.gif" loading="lazy"></a><figcaption>n_35a.gif</figcaption>
+</figure>
+<figure><a href="../../img/n_36a.webp" title="播放 n_36a.webp"><img width="140" height="340" src="../../img/n_36a.gif" alt="n_36a.gif" loading="lazy"></a><figcaption>n_36a.gif</figcaption>
+</figure>
+<figure><a href="../../img/n_37a.webp" title="播放 n_37a.webp"><img width="140" height="340" src="../../img/n_37a.gif" alt="n_37a.gif" loading="lazy"></a><figcaption>n_37a.gif</figcaption>
+</figure>
+<figure><a href="../../img/n_38a.webp" title="播放 n_38a.webp"><img width="140" height="340" src="../../img/n_38a.gif" alt="n_38a.gif" loading="lazy"></a><figcaption>n_38a.gif</figcaption>
+</figure>
+<figure><a href="../../img/n_69a.webp" title="播放 n_69a.webp"><img width="140" height="340" src="../../img/n_69a.gif" alt="n_69a.gif" loading="lazy"></a><figcaption>n_69a.gif</figcaption>
+</figure>
+<figure><a href="../../img/n_70a.webp" title="播放 n_70a.webp"><img width="140" height="340" src="../../img/n_70a.gif" alt="n_70a.gif" loading="lazy"></a><figcaption>n_70a.gif</figcaption>
+</figure>
+<figure><a href="../../img/n_81a.webp" title="播放 n_81a.webp"><img width="140" height="340" src="../../img/n_81a.gif" alt="n_81a.gif" loading="lazy"></a><figcaption>n_81a.gif</figcaption>
+</figure>
+<figure><a href="../../img/n_95a.webp" title="播放 n_95a.webp"><img width="140" height="340" src="../../img/n_95a.gif" alt="n_95a.gif" loading="lazy"></a><figcaption>n_95a.gif</figcaption>
+</figure>
+<figure><a href="../../img/n_128a.webp" title="播放 n_128a.webp"><img width="140" height="340" src="../../img/n_128a.png" alt="n_128a.gif" loading="lazy"></a><figcaption>n_128a.gif</figcaption>
+</figure>
+<figure><a href="../../img/n_151a.webp" title="播放 n_151a.webp"><img width="140" height="340" src="../../img/n_151a.gif" alt="n_151a.gif" loading="lazy"></a><figcaption>n_151a.gif</figcaption>
+</figure>
+<figure><a href="../../img/n_152a.webp" title="播放 n_152a.webp"><img width="140" height="340" src="../../img/n_152a.gif" alt="n_152a.gif" loading="lazy"></a><figcaption>n_152a.gif</figcaption>
+</figure>
+<figure><a href="../../img/n_153a.webp" title="播放 n_153a.webp"><img width="140" height="340" src="../../img/n_153a.gif" alt="n_153a.gif" loading="lazy"></a><figcaption>n_153a.gif</figcaption>
+</figure>
+<figure><a href="../../img/n_154a.webp" title="播放 n_154a.webp"><img width="140" height="340" src="../../img/n_154a.gif" alt="n_154a.gif" loading="lazy"></a><figcaption>n_154a.gif</figcaption>
+</figure>
+<figure><a href="../../img/n_155a.webp" title="播放 n_155a.webp"><img width="140" height="340" src="../../img/n_155a.gif" alt="n_155a.gif" loading="lazy"></a><figcaption>n_155a.gif</figcaption>
+</figure>
+<figure><a href="../../img/n_156a.webp" title="播放 n_156a.webp"><img width="140" height="340" src="../../img/n_156a.gif" alt="n_156a.gif" loading="lazy"></a><figcaption>n_156a.gif</figcaption>
+</figure>
+<figure><a href="../../img/n_157a.webp" title="播放 n_157a.webp"><img width="140" height="340" src="../../img/n_157a.gif" alt="n_157a.gif" loading="lazy"></a><figcaption>n_157a.gif</figcaption>
+</figure>
+<figure><a href="../../img/n_179a.webp" title="播放 n_179a.webp"><img width="140" height="340" src="../../img/n_179a.gif" alt="n_179a.gif" loading="lazy"></a><figcaption>n_179a.gif</figcaption>
+</figure>
+<figure><a href="../../img/n_180a.webp" title="播放 n_180a.webp"><img width="140" height="340" src="../../img/n_180a.gif" alt="n_180a.gif" loading="lazy"></a><figcaption>n_180a.gif</figcaption>
+</figure>
+<figure><a href="../../img/n_181a.webp" title="播放 n_181a.webp"><img width="140" height="340" src="../../img/n_181a.gif" alt="n_181a.gif" loading="lazy"></a><figcaption>n_181a.gif</figcaption>
+</figure>
+<figure><a href="../../img/n_182a.webp" title="播放 n_182a.webp"><img width="140" height="340" src="../../img/n_182a.gif" alt="n_182a.gif" loading="lazy"></a><figcaption>n_182a.gif</figcaption>
+</figure>
+<figure><a href="../../img/n_183a.webp" title="播放 n_183a.webp"><img width="140" height="340" src="../../img/n_183a.gif" alt="n_183a.gif" loading="lazy"></a><figcaption>n_183a.gif</figcaption>
+</figure>
+<figure><a href="../../img/n_184a.webp" title="播放 n_184a.webp"><img width="140" height="340" src="../../img/n_184a.gif" alt="n_184a.gif" loading="lazy"></a><figcaption>n_184a.gif</figcaption>
+</figure>
+<figure><a href="../../img/n_185a.webp" title="播放 n_185a.webp"><img width="140" height="340" src="../../img/n_185a.gif" alt="n_185a.gif" loading="lazy"></a><figcaption>n_185a.gif</figcaption>
+</figure>
+<figure><a href="../../img/n_186a.webp" title="播放 n_186a.webp"><img width="140" height="340" src="../../img/n_186a.gif" alt="n_186a.gif" loading="lazy"></a><figcaption>n_186a.gif</figcaption>
+</figure>
+<figure><a href="../../img/n_187a.webp" title="播放 n_187a.webp"><img width="140" height="340" src="../../img/n_187a.gif" alt="n_187a.gif" loading="lazy"></a><figcaption>n_187a.gif</figcaption>
+</figure>
+<figure><a href="../../img/n_188a.webp" title="播放 n_188a.webp"><img width="140" height="340" src="../../img/n_188a.gif" alt="n_188a.gif" loading="lazy"></a><figcaption>n_188a.gif</figcaption>
+</figure>
+<figure><a href="../../img/n_189a.webp" title="播放 n_189a.webp"><img width="140" height="340" src="../../img/n_189a.gif" alt="n_189a.gif" loading="lazy"></a><figcaption>n_189a.gif</figcaption>
+</figure>
+<figure><a href="../../img/n_190a.webp" title="播放 n_190a.webp"><img width="140" height="340" src="../../img/n_190a.gif" alt="n_190a.gif" loading="lazy"></a><figcaption>n_190a.gif</figcaption>
+</figure>
+<figure><a href="../../img/n_191a.webp" title="播放 n_191a.webp"><img width="140" height="340" src="../../img/n_191a.gif" alt="n_191a.gif" loading="lazy"></a><figcaption>n_191a.gif</figcaption>
+</figure>
+<figure><a href="../../img/n_192a.webp" title="播放 n_192a.webp"><img width="140" height="340" src="../../img/n_192a.gif" alt="n_192a.gif" loading="lazy"></a><figcaption>n_192a.gif</figcaption>
+</figure>
+<figure><a href="../../img/n_193a.webp" title="播放 n_193a.webp"><img width="140" height="340" src="../../img/n_193a.gif" alt="n_193a.gif" loading="lazy"></a><figcaption>n_193a.gif</figcaption>
+</figure>
+<figure><a href="../../img/n_194a.webp" title="播放 n_194a.webp"><img width="140" height="340" src="../../img/n_194a.gif" alt="n_194a.gif" loading="lazy"></a><figcaption>n_194a.gif</figcaption>
+</figure>
+<figure><a href="../../img/n_195a.webp" title="播放 n_195a.webp"><img width="140" height="340" src="../../img/n_195a.gif" alt="n_195a.gif" loading="lazy"></a><figcaption>n_195a.gif</figcaption>
+</figure>
+<figure><a href="../../img/n_196a.webp" title="播放 n_196a.webp"><img width="140" height="340" src="../../img/n_196a.gif" alt="n_196a.gif" loading="lazy"></a><figcaption>n_196a.gif</figcaption>
+</figure>
+<figure><a href="../../img/n_197a.webp" title="播放 n_197a.webp"><img width="140" height="340" src="../../img/n_197a.gif" alt="n_197a.gif" loading="lazy"></a><figcaption>n_197a.gif</figcaption>
+</figure>
+<figure><a href="../../img/n_198a.webp" title="播放 n_198a.webp"><img width="140" height="340" src="../../img/n_198a.gif" alt="n_198a.gif" loading="lazy"></a><figcaption>n_198a.gif</figcaption>
+</figure>
+<figure><a href="../../img/n_199a.webp" title="播放 n_199a.webp"><img width="140" height="340" src="../../img/n_199a.gif" alt="n_199a.gif" loading="lazy"></a><figcaption>n_199a.gif</figcaption>
+</figure>
+<figure><a href="../../img/n_200a.webp" title="播放 n_200a.webp"><img width="140" height="340" src="../../img/n_200a.gif" alt="n_200a.gif" loading="lazy"></a><figcaption>n_200a.gif</figcaption>
+</figure>
+<figure><a href="../../img/n_201a.webp" title="播放 n_201a.webp"><img width="140" height="340" src="../../img/n_201a.gif" alt="n_201a.gif" loading="lazy"></a><figcaption>n_201a.gif</figcaption>
+</figure>
+<figure><a href="../../img/n_202a.webp" title="播放 n_202a.webp"><img width="140" height="340" src="../../img/n_202a.gif" alt="n_202a.gif" loading="lazy"></a><figcaption>n_202a.gif</figcaption>
+</figure>
+<figure><a href="../../img/n_203a.webp" title="播放 n_203a.webp"><img width="140" height="340" src="../../img/n_203a.gif" alt="n_203a.gif" loading="lazy"></a><figcaption>n_203a.gif</figcaption>
+</figure>
+<figure><a href="../../img/n_xilinna.webp" title="播放 n_xilinna.webp"><img width="140" height="340" src="../../img/n_xilinna.gif" alt="n_xilinna.gif / n_xilinn_a.gif" loading="lazy"></a><figcaption>n_xilinna.gif / n_xilinn_a.gif</figcaption>
+</figure>
+<figure><a href="../../gamedata/ruleset/RAIDCAGEDBIRD/img/n_201a.webp" title="播放 n_201a.webp"><img width="140" height="340" src="../../gamedata/ruleset/RAIDCAGEDBIRD/img/n_201a.png" alt="RAID / n_201a.png" loading="lazy"></a><figcaption>RAID / n_201a.png</figcaption>
+</figure>
+<figure><a href="../../gamedata/ruleset/RAIDCAGEDBIRD/img/n_202a.webp" title="播放 n_202a.webp"><img width="140" height="340" src="../../gamedata/ruleset/RAIDCAGEDBIRD/img/n_202a.png" alt="RAID / n_202a.png" loading="lazy"></a><figcaption>RAID / n_202a.png</figcaption>
+</figure>
+<figure><a href="../../img/ending_routes/sayaa.webp" title="播放 sayaa.webp"><img width="140" height="340" src="../../img/ending_routes/sayaa.jpg" alt="sayaa.jpg" loading="lazy"></a><figcaption>sayaa.jpg</figcaption>
+</figure>
+<figure><a href="../../img/ending_routes/type38_0a.webp" title="播放 type38_0a.webp"><img width="140" height="340" src="../../img/ending_routes/type38_0a.jpg" alt="type38_0a.jpg" loading="lazy"></a><figcaption>type38_0a.jpg</figcaption>
+</figure>
+<figure><a href="../../img/ending_routes/type38_1a.webp" title="播放 type38_1a.webp"><img width="140" height="340" src="../../img/ending_routes/type38_1a.jpg" alt="type38_1a.jpg" loading="lazy"></a><figcaption>type38_1a.jpg</figcaption>
+</figure>
+<figure><a href="../../img/ending_routes/type38_2a.webp" title="播放 type38_2a.webp"><img width="140" height="340" src="../../img/ending_routes/type38_2a.jpg" alt="type38_2a.jpg" loading="lazy"></a><figcaption>type38_2a.jpg</figcaption>
+</figure>
+<figure><a href="../../img/ending_routes/type38_3a.webp" title="播放 type38_3a.webp"><img width="140" height="340" src="../../img/ending_routes/type38_3a.jpg" alt="type38_3a.jpg" loading="lazy"></a><figcaption>type38_3a.jpg</figcaption>
+</figure>
+<figure><a href="../../img/ending_routes/type38_4a.webp" title="播放 type38_4a.webp"><img width="140" height="340" src="../../img/ending_routes/type38_4a.jpg" alt="type38_4a.jpg" loading="lazy"></a><figcaption>type38_4a.jpg</figcaption>
+</figure>
+<figure><a href="../../img/ending_routes/type38_5a.webp" title="播放 type38_5a.webp"><img width="140" height="340" src="../../img/ending_routes/type38_5a.jpg" alt="type38_5a.jpg" loading="lazy"></a><figcaption>type38_5a.jpg</figcaption>
+</figure>
+<figure><a href="../../img/ending_routes/type38_6a.webp" title="播放 type38_6a.webp"><img width="140" height="340" src="../../img/ending_routes/type38_6a.jpg" alt="type38_6a.jpg" loading="lazy"></a><figcaption>type38_6a.jpg</figcaption>
+</figure>
+</div>
+</details>
+<details>
+<summary>角色中等范围动作 · 71 幅</summary>
+<p>根据角色姿态选择眨眼、发梢、袖口或衣摆等动作。几何徽标、旗徽、袖章与标识不随角色摆动或变亮。</p>
+<div class="catalogue">
+<figure><a href="../../img/f_1a.webp" title="播放 f_1a.webp"><img width="140" height="340" src="../../img/f_1a.gif" alt="f_1a.gif" loading="lazy"></a><figcaption>f_1a.gif</figcaption>
+</figure>
+<figure><a href="../../img/f_2a.webp" title="播放 f_2a.webp"><img width="140" height="340" src="../../img/f_2a.gif" alt="f_2a.gif" loading="lazy"></a><figcaption>f_2a.gif</figcaption>
+</figure>
+<figure><a href="../../img/f_3a.webp" title="播放 f_3a.webp"><img width="140" height="340" src="../../img/f_3a.gif" alt="f_3a.gif" loading="lazy"></a><figcaption>f_3a.gif</figcaption>
+</figure>
+<figure><a href="../../img/f_4a.webp" title="播放 f_4a.webp"><img width="140" height="340" src="../../img/f_4a.gif" alt="f_4a.gif" loading="lazy"></a><figcaption>f_4a.gif</figcaption>
+</figure>
+<figure><a href="../../img/f_5a.webp" title="播放 f_5a.webp"><img width="140" height="340" src="../../img/f_5a.gif" alt="f_5a.gif" loading="lazy"></a><figcaption>f_5a.gif</figcaption>
+</figure>
+<figure><a href="../../img/f_6a.webp" title="播放 f_6a.webp"><img width="140" height="340" src="../../img/f_6a.gif" alt="f_6a.gif" loading="lazy"></a><figcaption>f_6a.gif</figcaption>
+</figure>
+<figure><a href="../../img/f_7a.webp" title="播放 f_7a.webp"><img width="140" height="340" src="../../img/f_7a.gif" alt="f_7a.gif" loading="lazy"></a><figcaption>f_7a.gif</figcaption>
+</figure>
+<figure><a href="../../img/f_8a.webp" title="播放 f_8a.webp"><img width="140" height="340" src="../../img/f_8a.gif" alt="f_8a.gif" loading="lazy"></a><figcaption>f_8a.gif</figcaption>
+</figure>
+<figure><a href="../../img/f_9a.webp" title="播放 f_9a.webp"><img width="140" height="340" src="../../img/f_9a.gif" alt="f_9a.gif" loading="lazy"></a><figcaption>f_9a.gif</figcaption>
+</figure>
+<figure><a href="../../img/f_10a.webp" title="播放 f_10a.webp"><img width="140" height="340" src="../../img/f_10a.gif" alt="f_10a.gif" loading="lazy"></a><figcaption>f_10a.gif</figcaption>
+</figure>
+<figure><a href="../../img/f_11a.webp" title="播放 f_11a.webp"><img width="140" height="340" src="../../img/f_11a.gif" alt="f_11a.gif" loading="lazy"></a><figcaption>f_11a.gif</figcaption>
+</figure>
+<figure><a href="../../img/f_12a.webp" title="播放 f_12a.webp"><img width="140" height="340" src="../../img/f_12a.gif" alt="f_12a.gif" loading="lazy"></a><figcaption>f_12a.gif</figcaption>
+</figure>
+<figure><a href="../../img/f_13a.webp" title="播放 f_13a.webp"><img width="140" height="340" src="../../img/f_13a.gif" alt="f_13a.gif" loading="lazy"></a><figcaption>f_13a.gif</figcaption>
+</figure>
+<figure><a href="../../img/horou1a.webp" title="播放 horou1a.webp"><img width="140" height="340" src="../../img/horou1a.jpg" alt="horou1a.jpg" loading="lazy"></a><figcaption>horou1a.jpg</figcaption>
+</figure>
+<figure><a href="../../img/n_7a.webp" title="播放 n_7a.webp"><img width="140" height="340" src="../../img/n_7a.gif" alt="n_7a.gif" loading="lazy"></a><figcaption>n_7a.gif</figcaption>
+</figure>
+<figure><a href="../../img/n_52a.webp" title="播放 n_52a.webp"><img width="140" height="340" src="../../img/n_52a.gif" alt="n_52a.gif" loading="lazy"></a><figcaption>n_52a.gif</figcaption>
+</figure>
+<figure><a href="../../img/n_82a.webp" title="播放 n_82a.webp"><img width="140" height="340" src="../../img/n_82a.gif" alt="n_82a.gif" loading="lazy"></a><figcaption>n_82a.gif</figcaption>
+</figure>
+<figure><a href="../../img/n_104a.webp" title="播放 n_104a.webp"><img width="140" height="340" src="../../img/n_104a.gif" alt="n_104a.gif" loading="lazy"></a><figcaption>n_104a.gif</figcaption>
+</figure>
+<figure><a href="../../img/n_127a.webp" title="播放 n_127a.webp"><img width="140" height="340" src="../../img/n_127a.gif" alt="n_127a.gif" loading="lazy"></a><figcaption>n_127a.gif</figcaption>
+</figure>
+<figure><a href="../../img/orihime1a.webp" title="播放 orihime1a.webp"><img width="140" height="340" src="../../img/orihime1a.jpg" alt="orihime1a.jpg" loading="lazy"></a><figcaption>orihime1a.jpg</figcaption>
+</figure>
+<figure><a href="../../gamedata/ruleset/RAIDCAGEDBIRD/img/n_203a.webp" title="播放 n_203a.webp"><img width="140" height="340" src="../../gamedata/ruleset/RAIDCAGEDBIRD/img/n_203a.png" alt="RAID / n_203a.png" loading="lazy"></a><figcaption>RAID / n_203a.png</figcaption>
+</figure>
+<figure><a href="../../img/ending_routes/type34_0a.webp" title="播放 type34_0a.webp"><img width="140" height="340" src="../../img/ending_routes/type34_0a.jpg" alt="type34_0a.jpg" loading="lazy"></a><figcaption>type34_0a.jpg</figcaption>
+</figure>
+<figure><a href="../../img/ending_routes/type34_1a.webp" title="播放 type34_1a.webp"><img width="140" height="340" src="../../img/ending_routes/type34_1a.jpg" alt="type34_1a.jpg" loading="lazy"></a><figcaption>type34_1a.jpg</figcaption>
+</figure>
+<figure><a href="../../img/ending_routes/type34_2a.webp" title="播放 type34_2a.webp"><img width="140" height="340" src="../../img/ending_routes/type34_2a.jpg" alt="type34_2a.jpg" loading="lazy"></a><figcaption>type34_2a.jpg</figcaption>
+</figure>
+<figure><a href="../../img/ending_routes/type34_3a.webp" title="播放 type34_3a.webp"><img width="140" height="340" src="../../img/ending_routes/type34_3a.jpg" alt="type34_3a.jpg" loading="lazy"></a><figcaption>type34_3a.jpg</figcaption>
+</figure>
+<figure><a href="../../img/ending_routes/type34_4a.webp" title="播放 type34_4a.webp"><img width="140" height="340" src="../../img/ending_routes/type34_4a.jpg" alt="type34_4a.jpg" loading="lazy"></a><figcaption>type34_4a.jpg</figcaption>
+</figure>
+<figure><a href="../../img/ending_routes/type34_5a.webp" title="播放 type34_5a.webp"><img width="140" height="340" src="../../img/ending_routes/type34_5a.jpg" alt="type34_5a.jpg" loading="lazy"></a><figcaption>type34_5a.jpg</figcaption>
+</figure>
+<figure><a href="../../img/ending_routes/type34_6a.webp" title="播放 type34_6a.webp"><img width="140" height="340" src="../../img/ending_routes/type34_6a.jpg" alt="type34_6a.jpg" loading="lazy"></a><figcaption>type34_6a.jpg</figcaption>
+</figure>
+<figure><a href="../../img/ending_routes/type34_7a.webp" title="播放 type34_7a.webp"><img width="140" height="340" src="../../img/ending_routes/type34_7a.jpg" alt="type34_7a.jpg" loading="lazy"></a><figcaption>type34_7a.jpg</figcaption>
+</figure>
+<figure><a href="../../img/ending_routes/type35_0a.webp" title="播放 type35_0a.webp"><img width="140" height="340" src="../../img/ending_routes/type35_0a.jpg" alt="type35_0a.jpg" loading="lazy"></a><figcaption>type35_0a.jpg</figcaption>
+</figure>
+<figure><a href="../../img/ending_routes/type35_1a.webp" title="播放 type35_1a.webp"><img width="140" height="340" src="../../img/ending_routes/type35_1a.jpg" alt="type35_1a.jpg" loading="lazy"></a><figcaption>type35_1a.jpg</figcaption>
+</figure>
+<figure><a href="../../img/ending_routes/type36_0a.webp" title="播放 type36_0a.webp"><img width="140" height="340" src="../../img/ending_routes/type36_0a.jpg" alt="type36_0a.jpg" loading="lazy"></a><figcaption>type36_0a.jpg</figcaption>
+</figure>
+<figure><a href="../../img/ending_routes/type36_1a.webp" title="播放 type36_1a.webp"><img width="140" height="340" src="../../img/ending_routes/type36_1a.jpg" alt="type36_1a.jpg" loading="lazy"></a><figcaption>type36_1a.jpg</figcaption>
+</figure>
+<figure><a href="../../img/ending_routes/type36_2a.webp" title="播放 type36_2a.webp"><img width="140" height="340" src="../../img/ending_routes/type36_2a.jpg" alt="type36_2a.jpg" loading="lazy"></a><figcaption>type36_2a.jpg</figcaption>
+</figure>
+<figure><a href="../../img/ending_routes/type36_3a.webp" title="播放 type36_3a.webp"><img width="140" height="340" src="../../img/ending_routes/type36_3a.jpg" alt="type36_3a.jpg" loading="lazy"></a><figcaption>type36_3a.jpg</figcaption>
+</figure>
+<figure><a href="../../img/ending_routes/type36_4a.webp" title="播放 type36_4a.webp"><img width="140" height="340" src="../../img/ending_routes/type36_4a.jpg" alt="type36_4a.jpg" loading="lazy"></a><figcaption>type36_4a.jpg</figcaption>
+</figure>
+<figure><a href="../../img/ending_routes/type36_5a.webp" title="播放 type36_5a.webp"><img width="140" height="340" src="../../img/ending_routes/type36_5a.jpg" alt="type36_5a.jpg" loading="lazy"></a><figcaption>type36_5a.jpg</figcaption>
+</figure>
+<figure><a href="../../img/ending_routes/type36_6a.webp" title="播放 type36_6a.webp"><img width="140" height="340" src="../../img/ending_routes/type36_6a.jpg" alt="type36_6a.jpg" loading="lazy"></a><figcaption>type36_6a.jpg</figcaption>
+</figure>
+<figure><a href="../../img/ending_routes/type37_0a.webp" title="播放 type37_0a.webp"><img width="140" height="340" src="../../img/ending_routes/type37_0a.jpg" alt="type37_0a.jpg" loading="lazy"></a><figcaption>type37_0a.jpg</figcaption>
+</figure>
+<figure><a href="../../img/ending_routes/type37_1a.webp" title="播放 type37_1a.webp"><img width="140" height="340" src="../../img/ending_routes/type37_1a.jpg" alt="type37_1a.jpg" loading="lazy"></a><figcaption>type37_1a.jpg</figcaption>
+</figure>
+<figure><a href="../../img/ending_routes/type37_2a.webp" title="播放 type37_2a.webp"><img width="140" height="340" src="../../img/ending_routes/type37_2a.jpg" alt="type37_2a.jpg" loading="lazy"></a><figcaption>type37_2a.jpg</figcaption>
+</figure>
+<figure><a href="../../img/ending_routes/type37_3a.webp" title="播放 type37_3a.webp"><img width="140" height="340" src="../../img/ending_routes/type37_3a.jpg" alt="type37_3a.jpg" loading="lazy"></a><figcaption>type37_3a.jpg</figcaption>
+</figure>
+<figure><a href="../../img/ending_routes/type37_4a.webp" title="播放 type37_4a.webp"><img width="140" height="340" src="../../img/ending_routes/type37_4a.jpg" alt="type37_4a.jpg" loading="lazy"></a><figcaption>type37_4a.jpg</figcaption>
+</figure>
+<figure><a href="../../img/ending_routes/type37_5a.webp" title="播放 type37_5a.webp"><img width="140" height="340" src="../../img/ending_routes/type37_5a.jpg" alt="type37_5a.jpg" loading="lazy"></a><figcaption>type37_5a.jpg</figcaption>
+</figure>
+<figure><a href="../../img/ending_routes/type37_6a.webp" title="播放 type37_6a.webp"><img width="140" height="340" src="../../img/ending_routes/type37_6a.jpg" alt="type37_6a.jpg" loading="lazy"></a><figcaption>type37_6a.jpg</figcaption>
+</figure>
+<figure><a href="../../img/ending_routes/type39_0a.webp" title="播放 type39_0a.webp"><img width="140" height="340" src="../../img/ending_routes/type39_0a.jpg" alt="type39_0a.jpg" loading="lazy"></a><figcaption>type39_0a.jpg</figcaption>
+</figure>
+<figure><a href="../../img/ending_routes/type39_1a.webp" title="播放 type39_1a.webp"><img width="140" height="340" src="../../img/ending_routes/type39_1a.jpg" alt="type39_1a.jpg" loading="lazy"></a><figcaption>type39_1a.jpg</figcaption>
+</figure>
+<figure><a href="../../img/ending_routes/type39_2a.webp" title="播放 type39_2a.webp"><img width="140" height="340" src="../../img/ending_routes/type39_2a.jpg" alt="type39_2a.jpg" loading="lazy"></a><figcaption>type39_2a.jpg</figcaption>
+</figure>
+<figure><a href="../../img/ending_routes/type39_3a.webp" title="播放 type39_3a.webp"><img width="140" height="340" src="../../img/ending_routes/type39_3a.jpg" alt="type39_3a.jpg" loading="lazy"></a><figcaption>type39_3a.jpg</figcaption>
+</figure>
+<figure><a href="../../img/ending_routes/type39_4a.webp" title="播放 type39_4a.webp"><img width="140" height="340" src="../../img/ending_routes/type39_4a.jpg" alt="type39_4a.jpg" loading="lazy"></a><figcaption>type39_4a.jpg</figcaption>
+</figure>
+<figure><a href="../../img/ending_routes/type39_5a.webp" title="播放 type39_5a.webp"><img width="140" height="340" src="../../img/ending_routes/type39_5a.jpg" alt="type39_5a.jpg" loading="lazy"></a><figcaption>type39_5a.jpg</figcaption>
+</figure>
+<figure><a href="../../img/ending_routes/type39_6a.webp" title="播放 type39_6a.webp"><img width="140" height="340" src="../../img/ending_routes/type39_6a.jpg" alt="type39_6a.jpg" loading="lazy"></a><figcaption>type39_6a.jpg</figcaption>
+</figure>
+<figure><a href="../../img/ending_routes/type39_7a.webp" title="播放 type39_7a.webp"><img width="140" height="340" src="../../img/ending_routes/type39_7a.jpg" alt="type39_7a.jpg" loading="lazy"></a><figcaption>type39_7a.jpg</figcaption>
+</figure>
+<figure><a href="../../img/ending_routes/type40_0a.webp" title="播放 type40_0a.webp"><img width="140" height="340" src="../../img/ending_routes/type40_0a.jpg" alt="type40_0a.jpg" loading="lazy"></a><figcaption>type40_0a.jpg</figcaption>
+</figure>
+<figure><a href="../../img/ending_routes/type40_1a.webp" title="播放 type40_1a.webp"><img width="140" height="340" src="../../img/ending_routes/type40_1a.jpg" alt="type40_1a.jpg" loading="lazy"></a><figcaption>type40_1a.jpg</figcaption>
+</figure>
+<figure><a href="../../img/ending_routes/type40_2a.webp" title="播放 type40_2a.webp"><img width="140" height="340" src="../../img/ending_routes/type40_2a.jpg" alt="type40_2a.jpg" loading="lazy"></a><figcaption>type40_2a.jpg</figcaption>
+</figure>
+<figure><a href="../../img/ending_routes/type41_0a.webp" title="播放 type41_0a.webp"><img width="140" height="340" src="../../img/ending_routes/type41_0a.jpg" alt="type41_0a.jpg" loading="lazy"></a><figcaption>type41_0a.jpg</figcaption>
+</figure>
+<figure><a href="../../img/ending_routes/type41_1a.webp" title="播放 type41_1a.webp"><img width="140" height="340" src="../../img/ending_routes/type41_1a.jpg" alt="type41_1a.jpg" loading="lazy"></a><figcaption>type41_1a.jpg</figcaption>
+</figure>
+<figure><a href="../../img/ending_routes/type42_0a.webp" title="播放 type42_0a.webp"><img width="140" height="340" src="../../img/ending_routes/type42_0a.jpg" alt="type42_0a.jpg" loading="lazy"></a><figcaption>type42_0a.jpg</figcaption>
+</figure>
+<figure><a href="../../img/ending_routes/type42_1a.webp" title="播放 type42_1a.webp"><img width="140" height="340" src="../../img/ending_routes/type42_1a.jpg" alt="type42_1a.jpg" loading="lazy"></a><figcaption>type42_1a.jpg</figcaption>
+</figure>
+<figure><a href="../../img/quest_npc/quest1_intruder_a.webp" title="播放 quest1_intruder_a.webp"><img width="140" height="340" src="../../img/quest_npc/quest1_intruder_a.jpg" alt="quest1_intruder_a.jpg" loading="lazy"></a><figcaption>quest1_intruder_a.jpg</figcaption>
+</figure>
+<figure><a href="../../img/quest_npc/quest2_protect_a.webp" title="播放 quest2_protect_a.webp"><img width="140" height="340" src="../../img/quest_npc/quest2_protect_a.jpg" alt="quest2_protect_a.jpg" loading="lazy"></a><figcaption>quest2_protect_a.jpg</figcaption>
+</figure>
+<figure><a href="../../img/quest_npc/quest4_phantom_a.webp" title="播放 quest4_phantom_a.webp"><img width="140" height="340" src="../../img/quest_npc/quest4_phantom_a.jpg" alt="quest4_phantom_a.jpg" loading="lazy"></a><figcaption>quest4_phantom_a.jpg</figcaption>
+</figure>
+<figure><a href="../../img/quest_npc/quest5_subject_a.webp" title="播放 quest5_subject_a.webp"><img width="140" height="340" src="../../img/quest_npc/quest5_subject_a.jpg" alt="quest5_subject_a.jpg" loading="lazy"></a><figcaption>quest5_subject_a.jpg</figcaption>
+</figure>
+<figure><a href="../../img/quest_npc/quest6_hide_a.webp" title="播放 quest6_hide_a.webp"><img width="140" height="340" src="../../img/quest_npc/quest6_hide_a.jpg" alt="quest6_hide_a.jpg" loading="lazy"></a><figcaption>quest6_hide_a.jpg</figcaption>
+</figure>
+<figure><a href="../../img/quest_npc/quest7_idol_a.webp" title="播放 quest7_idol_a.webp"><img width="140" height="340" src="../../img/quest_npc/quest7_idol_a.jpg" alt="quest7_idol_a.jpg" loading="lazy"></a><figcaption>quest7_idol_a.jpg</figcaption>
+</figure>
+<figure><a href="../../img/avatar_kh/annabelle_a.webp" title="播放 annabelle_a.webp"><img width="140" height="340" src="../../img/avatar_kh/annabelle_a.jpg" alt="annabelle_a.jpg" loading="lazy"></a><figcaption>annabelle_a.jpg</figcaption>
+</figure>
+<figure><a href="../../img/avatar_kh/howling_a.webp" title="播放 howling_a.webp"><img width="140" height="340" src="../../img/avatar_kh/howling_a.jpg" alt="howling_a.jpg" loading="lazy"></a><figcaption>howling_a.jpg</figcaption>
+</figure>
+<figure><a href="../../img/avatar_kh/SAS_a.webp" title="播放 SAS_a.webp"><img width="140" height="340" src="../../img/avatar_kh/SAS_a.jpg" alt="SAS_a.jpg" loading="lazy"></a><figcaption>SAS_a.jpg</figcaption>
+</figure>
+<figure><a href="../../img/avatar_kh/sophia_a.webp" title="播放 sophia_a.webp"><img width="140" height="340" src="../../img/avatar_kh/sophia_a.jpg" alt="sophia_a.jpg" loading="lazy"></a><figcaption>sophia_a.jpg</figcaption>
+</figure>
+<figure><a href="../../img/avatar_kh/xinghai_a.webp" title="播放 xinghai_a.webp"><img width="140" height="340" src="../../img/avatar_kh/xinghai_a.jpg" alt="xinghai_a.jpg" loading="lazy"></a><figcaption>xinghai_a.jpg</figcaption>
+</figure>
+</div>
+</details>
+<h2>制作母版与动作对照</h2>
+<ul>
+<li><a href="characters-classic/index.html">公共角色与经典立绘</a>
+</li>
+<li><a href="characters-routes/index.html">结局路线、任务、RAID 与 KH 角色</a>
+</li>
+<li>教头与结局角色　<a href="教头与结局角色/01_红杀教头与终战.jpg">教头与终战</a>　·　<a href="教头与结局角色/02_白昼与蒸汽羊.jpg">白昼与蒸汽羊</a>　·　<a href="教头与结局角色/03_夜间角色.jpg">夜间角色</a>　·　<a href="教头与结局角色/成片核验.csv">逐幅核验数据</a>
+</li>
+<li><a href="matrix-legacy/index.html">经典代码雨与固定区域</a>
+</li>
+</ul>
+<h2>首批 SVG 与动作审核</h2>
+<p>代码雨只在字列所在图层下落。同屏的徽标、字样与人物前景固定；三步的中幅动作限于眼睑、发卷、白袖下段和裙摆。<a href="局部补画参考.png">查看生图补画参考</a>。</p>
+<article>
+<h3>n_128a · 旧版动态头像</h3>
+<p><a href="n_128a/layered.svg">可编辑 SVG</a>　·　<a href="n_128a/svg-review/1_%E5%AF%B9%E7%85%A7.png">原画与 SVG 对照</a>　·　<a href="n_128a/svg-review/2_%E5%88%86%E5%B1%82.png">独立图层</a>　·　<a href="n_128a/svg-review/5_%E5%BE%BD%E6%A0%87%E4%B8%8E%E5%AD%97%E5%88%97%E8%A1%A5%E7%94%BB.png">遮挡与补面</a>
+</p>
+</article>
+<article>
+<h3>type34_5a · 教头三步</h3>
+<p><a href="type34_5a/02_%E5%88%86%E5%B1%82SVG/%E4%B8%89%E6%AD%A5.svg">可编辑 SVG</a>　·　<a href="type34_5a/02_%E5%88%86%E5%B1%82SVG/%E5%AE%A1%E6%A0%B8%E5%8C%85/1_%E5%AF%B9%E7%85%A7.png">原画与 SVG 对照</a>　·　<a href="type34_5a/02_%E5%88%86%E5%B1%82SVG/%E5%AE%A1%E6%A0%B8%E5%8C%85/2_%E5%88%86%E5%B1%82.png">独立图层</a>　·　<a href="type34_5a/02_%E5%88%86%E5%B1%82SVG/%E5%AE%A1%E6%A0%B8%E5%8C%85/5_%E8%A1%A5%E7%94%BB%E5%AF%B9%E7%85%A7.png">遮挡与补面</a>
+</p>
+</article>
+<article>
+<h3>type38_0a · 三只鹅</h3>
+<p><a href="type38_0a/layered.svg">可编辑 SVG</a>　·　<a href="type38_0a/svg-review/1_%E5%AF%B9%E7%85%A7.png">原画与 SVG 对照</a>　·　<a href="type38_0a/svg-review/2_%E5%88%86%E5%B1%82.png">独立图层</a>　·　<a href="type38_0a/svg-review/4_%E9%94%99%E4%BD%8D%E6%B5%8B%E8%AF%95.png">遮挡与补面</a>
+</p>
+</article>
+<h2>代码雨字列与固定区域</h2>
+<p><a href="matrix-179-203/index.html">公共 n_179a–n_203a 的 25 幅蒙版</a>　·　结局与 RAID 的另外九幅：<a href="matrix-routes/%E5%88%86%E5%8C%BA_1.jpg">第 1 页</a>　/　<a href="matrix-routes/%E5%88%86%E5%8C%BA_2.jpg">第 2 页</a>　/　<a href="matrix-routes/%E5%88%86%E5%8C%BA_3.jpg">第 3 页</a>
+</p>
+<h2>首批拆分</h2>
+<article>
+<h3>n_128a · 旧版动态头像</h3>
+<p>以旧 GIF 的第一帧为原画。蓝翼红闪徽标的一角被帽沿遮住，代码雨只经过它后方，袖口纹样也固定。</p>
+<div class="panels"><a href="n_128a/0_%E5%8E%9F%E5%9B%BE.png"><img src="n_128a/0_%E5%8E%9F%E5%9B%BE.png" alt="原图" loading="lazy"><span>原图</span></a><a href="n_128a/1_%E7%BA%BF%E7%A8%BF.png"><img src="n_128a/1_%E7%BA%BF%E7%A8%BF.png" alt="线稿" loading="lazy"><span>线稿</span></a><a href="n_128a/2_%E5%88%86%E5%8C%BA%E8%89%B2%E5%9D%97%E5%9B%BE.png"><img src="n_128a/2_%E5%88%86%E5%8C%BA%E8%89%B2%E5%9D%97%E5%9B%BE.png" alt="分区色块图" loading="lazy"><span>分区色块图</span></a><a href="n_128a/3_%E9%81%AE%E6%8C%A1%E5%85%B3%E7%B3%BB%E5%9B%BE.png"><img src="n_128a/3_%E9%81%AE%E6%8C%A1%E5%85%B3%E7%B3%BB%E5%9B%BE.png" alt="遮挡关系图" loading="lazy"><span>遮挡关系图</span></a><a href="n_128a/4_%E8%A2%AB%E9%81%AE%E6%8C%A1%E5%8C%BA%E5%9F%9F.png"><img src="n_128a/4_%E8%A2%AB%E9%81%AE%E6%8C%A1%E5%8C%BA%E5%9F%9F.png" alt="被遮挡区域" loading="lazy"><span>被遮挡区域</span></a><a href="n_128a/5_%E5%8F%91%E7%BC%95%E5%88%86%E5%B1%82%E5%9B%BE.png"><img src="n_128a/5_%E5%8F%91%E7%BC%95%E5%88%86%E5%B1%82%E5%9B%BE.png" alt="发缕分层图" loading="lazy"><span>发缕分层图</span></a>
+</div>
+</article>
+<article>
+<h3>type34_5a · 提灯角色</h3>
+<p>沿右上徽标、头发和宽袖划分固定与活动区域。裙摆和卷发可摆动，徽标保持原位。</p>
+<div class="panels"><a href="type34_5a/0_%E5%8E%9F%E5%9B%BE.png"><img src="type34_5a/0_%E5%8E%9F%E5%9B%BE.png" alt="原图" loading="lazy"><span>原图</span></a><a href="type34_5a/1_%E7%BA%BF%E7%A8%BF.png"><img src="type34_5a/1_%E7%BA%BF%E7%A8%BF.png" alt="线稿" loading="lazy"><span>线稿</span></a><a href="type34_5a/2_%E5%88%86%E5%8C%BA%E8%89%B2%E5%9D%97%E5%9B%BE.png"><img src="type34_5a/2_%E5%88%86%E5%8C%BA%E8%89%B2%E5%9D%97%E5%9B%BE.png" alt="分区色块图" loading="lazy"><span>分区色块图</span></a><a href="type34_5a/3_%E9%81%AE%E6%8C%A1%E5%85%B3%E7%B3%BB%E5%9B%BE.png"><img src="type34_5a/3_%E9%81%AE%E6%8C%A1%E5%85%B3%E7%B3%BB%E5%9B%BE.png" alt="遮挡关系图" loading="lazy"><span>遮挡关系图</span></a><a href="type34_5a/4_%E8%A2%AB%E9%81%AE%E6%8C%A1%E5%8C%BA%E5%9F%9F.png"><img src="type34_5a/4_%E8%A2%AB%E9%81%AE%E6%8C%A1%E5%8C%BA%E5%9F%9F.png" alt="被遮挡区域" loading="lazy"><span>被遮挡区域</span></a><a href="type34_5a/5_%E5%8F%91%E7%BC%95%E5%88%86%E5%B1%82%E5%9B%BE.png"><img src="type34_5a/5_%E5%8F%91%E7%BC%95%E5%88%86%E5%B1%82%E5%9B%BE.png" alt="发缕分层图" loading="lazy"><span>发缕分层图</span></a>
+</div>
+</article>
+<article>
+<h3>type38_0a · 鹅群</h3>
+<p>前景鹅压住后方两只鹅的腹部。三只鹅和脚边的横向反光固定，只有字列及其绿色倒影流动。</p>
+<div class="panels"><a href="type38_0a/0_%E5%8E%9F%E5%9B%BE.png"><img src="type38_0a/0_%E5%8E%9F%E5%9B%BE.png" alt="原图" loading="lazy"><span>原图</span></a><a href="type38_0a/1_%E7%BA%BF%E7%A8%BF.png"><img src="type38_0a/1_%E7%BA%BF%E7%A8%BF.png" alt="线稿" loading="lazy"><span>线稿</span></a><a href="type38_0a/2_%E5%88%86%E5%8C%BA%E8%89%B2%E5%9D%97%E5%9B%BE.png"><img src="type38_0a/2_%E5%88%86%E5%8C%BA%E8%89%B2%E5%9D%97%E5%9B%BE.png" alt="分区色块图" loading="lazy"><span>分区色块图</span></a><a href="type38_0a/3_%E9%81%AE%E6%8C%A1%E5%85%B3%E7%B3%BB%E5%9B%BE.png"><img src="type38_0a/3_%E9%81%AE%E6%8C%A1%E5%85%B3%E7%B3%BB%E5%9B%BE.png" alt="遮挡关系图" loading="lazy"><span>遮挡关系图</span></a><a href="type38_0a/4_%E8%A2%AB%E9%81%AE%E6%8C%A1%E5%8C%BA%E5%9F%9F.png"><img src="type38_0a/4_%E8%A2%AB%E9%81%AE%E6%8C%A1%E5%8C%BA%E5%9F%9F.png" alt="被遮挡区域" loading="lazy"><span>被遮挡区域</span></a><a href="type38_0a/5_%E5%8F%91%E7%BC%95%E5%88%86%E5%B1%82%E5%9B%BE.png"><img src="type38_0a/5_%E5%8F%91%E7%BC%95%E5%88%86%E5%B1%82%E5%9B%BE.png" alt="发缕分层图" loading="lazy"><span>发缕分层图</span></a>
+</div>
+</article>
+</main>
+</html>

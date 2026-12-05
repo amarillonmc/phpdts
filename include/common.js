@@ -15,6 +15,75 @@ function closeDialog(id){
 	id.close();
 }
 
+// 同一页只检测一次动态 WebP。预览和战斗都先选择格式，再发图片请求。
+var dtsAnimatedWebpTest;
+function dtsLoadLargePortrait(img) {
+	if(!img) return;
+	var still = img.getAttribute('data-portrait-static');
+	var animation = img.getAttribute('data-portrait-animation');
+	function selectSource(animated) {
+		var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		var src = animated && !reduced && !img.dtsPortraitFailed ? animation : still;
+		if(img.getAttribute('src') !== src) img.setAttribute('src', src);
+		img.hidden = false;
+	}
+	if(!animation || img.dtsPortraitFailed || !window.Promise || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+		selectSource(false);
+		return;
+	}
+	if(!dtsAnimatedWebpTest) {
+		dtsAnimatedWebpTest = new Promise(function(resolve) {
+			var probe = new Image();
+			probe.onload = function() { resolve(probe.width > 0 && probe.height > 0); };
+			probe.onerror = function() { resolve(false); };
+			probe.src = 'data:image/webp;base64,UklGRlIAAABXRUJQVlA4WAoAAAASAAAAAAAAAAAAQU5JTQYAAAD/////AABBTk1GJgAAAAAAAAAAAAAAAAAAAGQAAABWUDhMDQAAAC8AAAAQBxAREYiI/gcA';
+		});
+	}
+	dtsAnimatedWebpTest.then(selectSource);
+}
+
+function dtsPreviewLargePortrait(event) {
+	if(event.type === 'click') {
+		if(event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+		event.preventDefault();
+		this.focus();
+	}
+	dtsLoadLargePortrait(this.querySelector('[data-portrait-preview]'));
+}
+
+function dtsRefreshLargePortraits(root) {
+	if(!root || !root.querySelectorAll) return;
+	var images = root.querySelectorAll('img[data-portrait-static]:not([data-portrait-preview]), .portrait-preview:hover img[data-portrait-preview], .portrait-preview:focus img[data-portrait-preview]');
+	for(var i = 0; i < images.length; i++) dtsLoadLargePortrait(images[i]);
+	var links = root.querySelectorAll('a.portrait-preview');
+	for(var j = 0; j < links.length; j++) {
+		links[j].addEventListener('mouseenter', dtsPreviewLargePortrait);
+		links[j].addEventListener('focus', dtsPreviewLargePortrait);
+		links[j].addEventListener('click', dtsPreviewLargePortrait);
+	}
+}
+
+if(document.addEventListener) {
+	document.addEventListener('DOMContentLoaded', function() {
+		dtsRefreshLargePortraits(document);
+	});
+	// 先于主题的通用占位图处理，让损坏的成片回到该角色自己的静态图。
+	document.addEventListener('error', function(event) {
+		var img = event.target;
+		if(!img.getAttribute || !img.hasAttribute('data-portrait-animation') ||
+			img.getAttribute('src') !== img.getAttribute('data-portrait-animation')) return;
+		event.stopImmediatePropagation();
+		img.dtsPortraitFailed = true;
+		dtsLoadLargePortrait(img);
+	}, true);
+	if(window.matchMedia) {
+		var dtsPortraitMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+		var dtsPortraitMotionChanged = function() { dtsRefreshLargePortraits(document); };
+		if(dtsPortraitMotion.addEventListener) dtsPortraitMotion.addEventListener('change', dtsPortraitMotionChanged);
+		else if(dtsPortraitMotion.addListener) dtsPortraitMotion.addListener(dtsPortraitMotionChanged);
+	}
+}
+
 //时间检查
 function checkTime(i)
 {

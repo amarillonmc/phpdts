@@ -430,6 +430,7 @@ function showData(sdata){
 				}
 			}
 		}
+		if(sDi['main']) dtsRefreshLargePortraits($('main'));
 		if(window.PHPDTSPaperdoll) window.PHPDTSPaperdoll.refresh();
 		if(shwData['clbpara']) {
 			window.clbpara_data = shwData['clbpara'];
@@ -753,7 +754,23 @@ function selectRecordedFile() {
 // 显示单个页面的内容
 function showPage(pageContent, currentPageIndex) {
     var recordedDataDiv = document.getElementById('recordedData');
-    recordedDataDiv.innerHTML = pageContent[currentPageIndex];
+    var markup = pageContent[currentPageIndex];
+    var snapshot = document.createElement('template');
+    if (snapshot.content && (markup.indexOf('data-portrait-static') !== -1 || markup.indexOf('img/n_128a.gif') !== -1)) {
+        // 录像来自另一台设备，先在惰性模板里清掉当时的选择，再按回放设备选图。
+        snapshot.innerHTML = markup;
+        var portraits = snapshot.content.querySelectorAll('img[data-portrait-static][src], img[src="img/n_128a.gif"]');
+        for (var p = 0; p < portraits.length; p++) {
+            if (!portraits[p].hasAttribute('data-portrait-static')) {
+                portraits[p].setAttribute('data-portrait-static', 'img/n_128a.png');
+                portraits[p].setAttribute('data-portrait-animation', 'img/n_128a.webp');
+            }
+            portraits[p].removeAttribute('src');
+        }
+        if (portraits.length) markup = snapshot.innerHTML;
+    }
+    recordedDataDiv.innerHTML = markup;
+    dtsRefreshLargePortraits(recordedDataDiv);
 
     var previousPageButton = document.createElement('button');
     previousPageButton.textContent = '上一页';
