@@ -6,6 +6,7 @@ require_once GAME_ROOT.'./include/fcg/draft.php';
 
 const FCG_MAX_DECK_SLOTS = 10;
 const FCG_STARTER_DECK_PRICE = 100;
+const FCG_ANIMATED_ART_PRICE = 2000;
 
 function fcg_sql($s) { return "X'".bin2hex((string)$s)."'"; }
 function fcg_html($s) { return htmlspecialchars((string)$s,ENT_QUOTES,'UTF-8'); }
@@ -80,7 +81,7 @@ function fcg_load_account($raw)
 
 function fcg_normalize(&$data)
 {
-	$data+=array('turn_mode'=>'instinct','starter_claimed'=>false,'owned_starters'=>array('ORIG'),'quiz_result'=>'','deck_slots'=>1,'active_deck'=>0);
+	$data+=array('turn_mode'=>'instinct','starter_claimed'=>false,'owned_starters'=>array('ORIG'),'quiz_result'=>'','deck_slots'=>1,'active_deck'=>0,'animated_cards'=>array());
 	if(!in_array($data['turn_mode'],array('instinct','think'),true)) $data['turn_mode']='instinct';
 	$data['deck_slots']=max(1,min(FCG_MAX_DECK_SLOTS,(int)$data['deck_slots']));
 	if(empty($data['decks']) || !is_array($data['decks'])) $data['decks']=array(array('name'=>'主战卡组','cards'=>$data['deck']));
@@ -310,6 +311,16 @@ function fcg_action(&$data, &$user, $input, $now, $in_room, $evo_state = null)
 	switch($action) {
 		case 'tutorial': $data['tutorial']=true; break;
 		case 'deck': case 'deck_slot': fcg_deck_slot($data,$input); break;
+		case 'unlock_card_art':
+			$id=$input['card'] ?? null;
+			if(!is_int($id) || !isset(fcg_cards()[$id])) throw new InvalidArgumentException('请选择有效的卡牌。');
+			if(in_array($id,$data['animated_cards'],true)) break;
+			if(empty($data['collection'][$id])) throw new InvalidArgumentException('请先收藏这张卡，再升级卡图。');
+			if(!is_file(GAME_ROOT.sprintf('img/fcg/cards/%03d.webp',$id))) throw new InvalidArgumentException('这张卡的动态卡图尚未开放。');
+			if($user['credits2']<FCG_ANIMATED_ART_PRICE) throw new InvalidArgumentException('切糕不足，升级动态卡图需要 '.FCG_ANIMATED_ART_PRICE.' 切糕。');
+			$data['animated_cards'][]=$id;
+			$user['credits2']-=FCG_ANIMATED_ART_PRICE;
+			break;
 		case 'set_options':
 			$mode=$input['turn_mode'] ?? null;
 			if(!in_array($mode,array('instinct','think'),true)) throw new InvalidArgumentException('请选择本能模式或思考模式。');
@@ -432,6 +443,7 @@ function fcg_public_state($data, $user, $in_room, $now)
 	}
 	$n=json_decode($user['nicksrev'] ?? '',true);
 	return array('rev'=>$data['rev'],'collection'=>(object)$data['collection'],'available'=>(object)fcg_collection($data),'temp_cards'=>(object)($data['temp_cards']['cards'] ?? array()),'deck'=>$data['deck'],
+		'animated_cards'=>$data['animated_cards'],
 		'turn_mode'=>$data['turn_mode'],'starter_claimed'=>$data['starter_claimed'],'owned_starters'=>$data['owned_starters'],'quiz_result'=>$data['quiz_result'],
 		'deck_slots'=>$data['deck_slots'],'decks'=>$data['decks'],'active_deck'=>$data['active_deck'],
 		'tutorial'=>$data['tutorial'],'embers'=>$data['embers'],'wins'=>(object)$data['wins'],'hard_wins'=>(object)($data['hard_wins'] ?? array()),'played'=>$data['played'],

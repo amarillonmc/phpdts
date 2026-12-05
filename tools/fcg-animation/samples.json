@@ -1,0 +1,203 @@
+[
+  {
+    "id": 5,
+    "fixed": [
+      "钢架、塔尖、门拱、铁链和横桥"
+    ],
+    "moves": [
+      {
+        "part": "穹顶火涡",
+        "kind": "orbit",
+        "mask": [
+          "005/layers.png",
+          [
+            1
+          ]
+        ],
+        "root": [
+          55,
+          9
+        ],
+        "tip": [
+          82,
+          19
+        ],
+        "travel": [
+          1,
+          10
+        ],
+        "plate": "005/hidden-plate.jpg"
+      },
+      {
+        "part": "炉膛火焰",
+        "kind": "flow",
+        "mask": [
+          "005/layers.png",
+          [
+            2
+          ]
+        ],
+        "root": [
+          50,
+          54
+        ],
+        "tip": [
+          50,
+          43
+        ],
+        "travel": [
+          1,
+          -4.3
+        ]
+      },
+      {
+        "part": "横桥上下的熔流",
+        "kind": "flow",
+        "mask": [
+          "005/layers.png",
+          [
+            3,
+            4
+          ]
+        ],
+        "root": [
+          51,
+          54
+        ],
+        "tip": [
+          47,
+          87
+        ],
+        "travel": [
+          -0.8,
+          7.4
+        ],
+        "plate": "005/hidden-plate.jpg"
+      },
+      {
+        "part": "熔池支流",
+        "kind": "flow",
+        "mask": [
+          "005/layers.png",
+          [
+            5
+          ]
+        ],
+        "root": [
+          47,
+          89
+        ],
+        "tip": [
+          66,
+          96
+        ],
+        "travel": [
+          5,
+          1.7
+        ]
+      }
+    ]
+  },
+  {
+    "id": 54,
+    "fixed": [
+      "左侧整座立牌和轮廓光",
+      "木台、栏杆、固定光带",
+      "投影帽徽、脸、尖耳和领结"
+    ],
+    "lock_mask": "054/fixed.png",
+    "moves": [
+      {
+        "part": "远侧垂袖",
+        "kind": "bend",
+        "mask": [
+          "054/layers.png",
+          [
+            3
+          ]
+        ],
+        "root": [
+          84,
+          42
+        ],
+        "tip": [
+          93,
+          59
+        ],
+        "travel": [
+          -2.1,
+          1.2
+        ]
+      },
+      {
+        "part": "左耳后短发",
+        "kind": "bend",
+        "mask": [
+          "054/layers.png",
+          [
+            4
+          ]
+        ],
+        "root": [
+          62,
+          17
+        ],
+        "tip": [
+          61.5,
+          26
+        ],
+        "travel": [
+          -1.3,
+          1
+        ]
+      },
+      {
+        "part": "右耳后分叉发束",
+        "kind": "bend",
+        "mask": [
+          "054/layers.png",
+          [
+            5
+          ]
+        ],
+        "root": [
+          87.7,
+          17
+        ],
+        "tip": [
+          91,
+          30
+        ],
+        "travel": [
+          1.8,
+          1.0
+        ]
+      },
+      {
+        "part": "抬起的近侧衣袖与手掌",
+        "kind": "swing",
+        "mask": [
+          "054/layers.png",
+          [
+            1,
+            2
+          ]
+        ],
+        "root": [
+          63.9,
+          33.5
+        ],
+        "tip": [
+          49,
+          16
+        ],
+        "travel": [
+          3.2,
+          -2.5
+        ],
+        "plate": "054/hidden-plate.jpg",
+        "hologram": true
+      }
+    ]
+  }
+]

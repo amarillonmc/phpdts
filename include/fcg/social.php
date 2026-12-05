@@ -322,6 +322,7 @@ function fcg_social_public($state, $social, $data, $user, $room, $now)
 	if($social['match']) {
 		$m=$social['match']; $side=array_search((int)$user['uid'],$m['uids'],true);
 		fcg_public_timers($m,$side);
+		if($side===1 && isset($m['last_card_side'])) $m['last_card_side']=1-$m['last_card_side'];
 		if($side===1) { $m['sides']=array($m['sides'][1],$m['sides'][0]); $m['names']=array($m['names'][1],$m['names'][0]); $m['stickers']=array($m['stickers'][1] ?? null,$m['stickers'][0] ?? null); if($m['result'] && $m['result']!=='draw') $m['result']=$m['result']==='win'?'loss':'win'; }
 		$m['reward']=$m['result']==='win'?($data['live_reward'] ?? null):null;
 		foreach($m['sides'] as $i=>&$s) fcg_public_side($s,$i===1); unset($s);

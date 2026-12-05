@@ -270,6 +270,10 @@ function fcg_bootstrap($state, $csrf, $shop)
 {
 	global $titles_list;
 	$cards=fcg_cards();
+	foreach(glob(GAME_ROOT.'img/fcg/cards/[0-9][0-9][0-9].webp') ?: array() as $file) {
+		$name=basename($file); $id=(int)$name;
+		if(isset($cards[$id])) $cards[$id]['animated_art']='img/fcg/cards/'.$name;
+	}
 	foreach($cards as &$card) {
 		$card['rules']=fcg_card_rules($card); $card['short_rules']=fcg_card_short_rules($card); $card['glossary']=fcg_card_glossary($card);
 		$combo_min=null; $res_colors=array();
@@ -286,6 +290,6 @@ function fcg_bootstrap($state, $csrf, $shop)
 	$opponents=fcg_opponents(); foreach($opponents as &$o) unset($o['deck']); unset($o);
 	$emotes=array(); foreach(glob(GAME_ROOT.'img/emoticons/*.png') as $file) $emotes[]=basename($file,'.png');
 	return json_encode(array('state'=>$state,'csrf'=>$csrf,'shop'=>$shop,'cards'=>$cards,'opponents'=>array_values($opponents),
-		'quiz_defs'=>fcg_quiz_definitions(),'starter_decks_meta'=>fcg_color_starter_decks(),'bgm'=>fcg_load_bgm_config(),'emotes'=>$emotes,
+		'quiz_defs'=>fcg_quiz_definitions(),'starter_decks_meta'=>fcg_color_starter_decks(),'bgm'=>fcg_load_bgm_config(),'emotes'=>$emotes,'animation_price'=>FCG_ANIMATED_ART_PRICE,
 		'catalog'=>array_values(fcg_catalog()),'draft_tiers'=>fcg_draft_tiers(),'titles'=>(object)$titles_list,'stickers'=>(object)fcg_stickers()),JSON_UNESCAPED_UNICODE|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_THROW_ON_ERROR);
 }

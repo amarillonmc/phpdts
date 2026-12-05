@@ -32,6 +32,44 @@
   }
   const keywords=Object.keys(keywordEntries).sort((a,b)=>a.localeCompare(b,'zh-CN'));
   const available=id=>(state.available||state.collection)[id]||0;
+  const ownsAnimatedArt=id=>(state.animated_cards||[]).includes(Number(id));
+  const failedArt=new Set();
+  let canPlayArt=false;
+  const motionPreference=window.matchMedia('(prefers-reduced-motion: reduce)');
+  function motionSource(id) {
+    const c=boot.cards[id];
+    if(tableMotionReduced() || failedArt.has(c.id) || canPlayArt===false) return c.art;
+    // Leave src unset while probing so the same card is not downloaded in both formats.
+    return canPlayArt ? c.animated_art : null;
+  }
+  function artAttributes(id, ownSide) {
+    const c=boot.cards[id];
+    if(!ownSide || !ownsAnimatedArt(id) || !c.animated_art) return 'src="'+esc(c.art)+'"';
+    const src=motionSource(id);
+    return 'data-fcg-motion="'+Number(id)+'"'+(src?' src="'+esc(src)+'"':'');
+  }
+  function syncMotionImages() {
+    app.querySelectorAll('img[data-fcg-motion]').forEach(img=>{
+      const src=motionSource(Number(img.dataset.fcgMotion));
+      if(src && img.getAttribute('src')!==src) img.setAttribute('src',src);
+    });
+    syncArtControls();
+  }
+  if(boot.cards.some(c=>c.animated_art) && typeof dtsSupportsAnimatedWebp==='function') {
+    canPlayArt=null;
+    dtsSupportsAnimatedWebp().then(ok=>{canPlayArt=ok;syncMotionImages();});
+  }
+  if(motionPreference.addEventListener) motionPreference.addEventListener('change',syncMotionImages);
+  else motionPreference.addListener(syncMotionImages);
+  app.addEventListener('error',event=>{
+    const img=event.target;
+    if(!img.matches?.('img[data-fcg-motion]'))return;
+    const id=Number(img.dataset.fcgMotion);
+    if(img.getAttribute('src')!==boot.cards[id].animated_art)return;
+    event.stopImmediatePropagation();
+    failedArt.add(id);
+    syncMotionImages();
+  },true);
   const num=value=>'<strong class="fcg-num">'+esc(value)+'</strong>';
   const socialPanel=document.createElement('div'); socialPanel.id='fcg-social'; content.before(socialPanel);
   const runPanel=document.createElement('div'); runPanel.id='fcg-run'; content.before(runPanel);
@@ -176,7 +214,10 @@
     } else if(!bgmFade) bgm.volume=bgmVolume;
     if(src&&bgm.paused&&!bgm.ended)bgm.play().catch(()=>{});
   }
-  dialog.addEventListener('close',()=>fcgSyncBgm());
+  dialog.addEventListener('close',()=>{
+    if(!dialog.open && dialogContent.querySelector('.fcg-detail'))dialogContent.replaceChildren();
+    fcgSyncBgm();
+  });
   app.addEventListener('pointerdown',()=>fcgSyncBgm());
   const token = () => Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');
   function send(action, values={}) {
@@ -196,7 +237,7 @@
       const response=await fetch('fcg.php',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:controller.signal});
       const result=await response.json();
       if(!response.ok || result.error) throw new Error(result.error||'暂时无法连接牌桌。');
-      const previousMatch=state.match&&state.match.id;
+      const previousMatch=state.match&&state.match.id, ownedArtBefore=state.animated_cards;
       state=result.state; clockOffset=state.now*1000-Date.now();
       if(state.match&&state.match.id!==previousMatch) {stickerOpen=false;tblExpanded=false;pileLogSide=null;logOpen=false;inspectId=null;}
       if(!dirty) draft=state.decks[editSlot].cards.slice();
@@ -206,8 +247,10 @@
       if(action==='draft_reward') tab='draft';
       if(action==='deck'||(action==='deck_slot'&&values.op!=='rename')||action==='starter_claim') {dirty=false;editSlot=state.active_deck;draft=state.deck.slice();notice('卡组已保存，下局使用这副牌。');}
       if(action==='invite') notice('邀请已发出，请等待对方回应。');
+      const artChanged=JSON.stringify(ownedArtBefore)!==JSON.stringify(state.animated_cards);
       // Do not replace a focused search field/deck editor during background polling.
-      if(action!=='status' || tab==='lobby' || (tab==='draft' && JSON.stringify(state.run)!==lastRun) || (tab==='battle' && JSON.stringify(state.match)!==lastBattle)) render(); else {renderWallet();renderSocial();renderRun();}
+      if(action!=='status' || tab==='lobby' || (tab==='draft' && JSON.stringify(state.run)!==lastRun) || (tab==='battle' && (JSON.stringify(state.match)!==lastBattle||artChanged))) render(); else {renderWallet();renderSocial();renderRun();if(artChanged&&tab==='deck')renderDeckGrid();}
+      syncArtControls();
       fitTable();
       renderSettings();fcgSyncBgm();chatSyncVisible();
       if(action==='buy' || action==='embers' || action==='draft_reward') reward(state.last_reward);
@@ -242,20 +285,37 @@
       actions='<div class="fcg-card-count">远征幻影</div><div class="fcg-card-actions"><button data-action="'+(mode==='draft-upgrade'?'draft-upgrade-preview':mode)+'" data-card="'+id+'" data-slot="'+slot+'" data-run="'+esc(state.run.id)+'" data-layer="'+state.run.layer+'" data-pick="'+state.run.picks.length+'"'+(mode==='draft-remove'?' data-removed="'+state.run.node.removed+'"':'')+' '+(!state.in_room?'disabled':'')+'>'+label+'</button></div>';
     }
     return '<article data-inspect="'+id+'" class="fcg-card '+(c.upgraded?'upgraded ':'')+(c.rare?'rare ':'')+(mode==='deck'&&!owned?'unowned':'')+'" style="--tone:'+colors[c.color][1]+'">'+
-      '<img src="'+esc(c.art)+'" alt="'+esc(c.name)+'" data-action="detail" data-card="'+id+'" data-back="'+(['draft-upgrade','draft-remove'].includes(mode)?mode+'-back':'')+'" tabindex="0" loading="lazy"><span class="fcg-cost'+(cost<c.cost?' fcg-cost-discounted':'')+'" title="'+colors[c.color][0]+'色能量">'+num(cost)+'</span>'+
+      '<img '+artAttributes(id,['deck','hand','sample'].includes(mode))+' alt="'+esc(c.name)+'" data-action="detail" data-card="'+id+'" data-back="'+(['draft-upgrade','draft-remove'].includes(mode)?mode+'-back':'')+'" tabindex="0" loading="lazy"><span class="fcg-cost'+(cost<c.cost?' fcg-cost-discounted':'')+'" title="'+colors[c.color][0]+'色能量">'+num(cost)+'</span>'+
       '<div class="fcg-card-body"><h3>'+esc(c.name)+'</h3><p>'+colors[c.color][0]+' · '+(c.upgraded?'已升级':'未升级')+(c.rare?' · 稀有':'')+'</p>'+
       (c.type==='monster'?'<p>'+cardStats(c)+'</p>':'')+'<p class="fcg-card-rules">'+c.short_rules+'</p></div>'+actions+'<i class="fcg-rarity" aria-hidden="true"></i></article>';
   }
   function glossary(c) {const numbers=s=>esc(s).replace(/\d+(?:\.\d+)?/g,n=>num(n));return '<div class="fcg-glossary"><h3>词条详解</h3>'+c.glossary.map(g=>'<p><b>'+numbers(g.label)+'</b><br>'+numbers(g.text)+'</p>').join('')+'</div>';}
-  function inspect(id) {
+  function inspect(id, ownSide) {
     const node=document.getElementById('fcg-inspector'); if(!node||!boot.cards[id])return;
-    inspectId=id;const c=boot.cards[id];
-    node.innerHTML='<img src="'+esc(c.art)+'" alt="'+esc(c.name)+'"><h3>'+esc(c.name)+'</h3><p><span class="fcg-cost fcg-cost-inline" style="--tone:'+colors[c.color][1]+'" title="'+colors[c.color][0]+'色能量" aria-label="费用 '+c.cost+'，'+colors[c.color][0]+'色能量">'+num(c.cost)+'</span>'+(c.type==='monster'?' · '+cardStats(c):'')+'</p>'+glossary(c);
+    inspectId={id,ownSide};const c=boot.cards[id];
+    node.innerHTML='<img '+artAttributes(id,ownSide)+' alt="'+esc(c.name)+'"><h3>'+esc(c.name)+'</h3><p><span class="fcg-cost fcg-cost-inline" style="--tone:'+colors[c.color][1]+'" title="'+colors[c.color][0]+'色能量" aria-label="费用 '+c.cost+'，'+colors[c.color][0]+'色能量">'+num(c.cost)+'</span>'+(c.type==='monster'?' · '+cardStats(c):'')+'</p>'+glossary(c);
     node.hidden=false;
   }
   function detail(id, heading='', back='') {
     const c=boot.cards[id];
-    modal((heading?'<h2>'+esc(heading)+'</h2>':'')+'<div class="fcg-detail"><img src="'+esc(c.art)+'" alt="'+esc(c.name)+'"><div><p class="fcg-eyebrow">'+seriesName(c)+' · '+colors[c.color][0]+' / '+(c.upgraded?'已升级':'未升级')+(c.rare?' / 稀有':'')+'</p><h2>'+esc(c.name)+'</h2><p><span class="fcg-cost fcg-cost-inline" style="--tone:'+colors[c.color][1]+'" title="'+colors[c.color][0]+'色能量" aria-label="费用 '+c.cost+'，'+colors[c.color][0]+'色能量">'+num(c.cost)+'</span> · '+(c.type==='monster'?cardStats(c):'法术')+'</p><p class="fcg-flavor">'+esc(c.flavor)+'</p><p class="fcg-muted">永久持有 '+(state.collection[id]||0)+' 张'+(state.temp_cards[id]?' · ✨本房借牌 '+state.temp_cards[id]:'')+'</p>'+glossary(c)+'</div></div>'+(back?'<button data-action="'+back+'">'+({'reward-back':'返回开包一览','sample-back':'返回范例手牌','keyword-reference':'返回关键字速查表','draft-upgrade-back':'返回升级选卡','draft-remove-back':'返回移除选卡'}[back])+'</button>':''));
+    const controls=c.animated_art?'<div class="fcg-art-controls" data-card="'+id+'"><button type="button" data-action="preview-art" data-card="'+id+'">预览动态卡图</button><button type="button" data-action="buy-art" data-card="'+id+'"></button><span class="fcg-art-owned"></span><span class="fcg-art-message" role="status"></span></div>':'';
+    modal((heading?'<h2>'+esc(heading)+'</h2>':'')+'<div class="fcg-detail"><img src="'+esc(c.art)+'" alt="'+esc(c.name)+'"><div><p class="fcg-eyebrow">'+seriesName(c)+' · '+colors[c.color][0]+' / '+(c.upgraded?'已升级':'未升级')+(c.rare?' / 稀有':'')+'</p><h2>'+esc(c.name)+'</h2><p><span class="fcg-cost fcg-cost-inline" style="--tone:'+colors[c.color][1]+'" title="'+colors[c.color][0]+'色能量" aria-label="费用 '+c.cost+'，'+colors[c.color][0]+'色能量">'+num(c.cost)+'</span> · '+(c.type==='monster'?cardStats(c):'法术')+'</p><p class="fcg-flavor">'+esc(c.flavor)+'</p><p class="fcg-muted">永久持有 '+(state.collection[id]||0)+' 张'+(state.temp_cards[id]?' · ✨本房借牌 '+state.temp_cards[id]:'')+'</p>'+controls+glossary(c)+'</div></div>'+(back?'<button data-action="'+back+'">'+({'reward-back':'返回开包一览','sample-back':'返回范例手牌','keyword-reference':'返回关键字速查表','draft-upgrade-back':'返回升级选卡','draft-remove-back':'返回移除选卡'}[back])+'</button>':''));
+    syncArtControls();
+  }
+  function syncArtControls() {
+    const controls=dialogContent.querySelector('.fcg-art-controls');
+    if(!dialog.open || !controls)return;
+    const id=Number(controls.dataset.card), unlocked=ownsAnimatedArt(id);
+    const preview=controls.querySelector('[data-action="preview-art"]'), buy=controls.querySelector('[data-action="buy-art"]');
+    const blocked=failedArt.has(id)?'动画暂时无法播放':canPlayArt===false?'此浏览器无法播放动态卡图':tableMotionReduced()?'已启用减少动态':'';
+    const playing=controls.closest('.fcg-detail').querySelector('img').hasAttribute('data-fcg-motion')&&!blocked;
+    preview.disabled=!!blocked || canPlayArt===null;
+    preview.textContent=blocked||(playing?'停止预览':'预览动态卡图');
+    preview.setAttribute('aria-pressed',String(playing));
+    buy.hidden=unlocked || !(state.collection[id]>0);
+    buy.disabled=state.credits<boot.animation_price || controls.dataset.buying==='1';
+    buy.textContent=controls.dataset.buying==='1'?'正在升级…':'升级动态卡图 · '+boot.animation_price+' 切糕';
+    controls.querySelector('.fcg-art-owned').textContent=unlocked?'已解锁动态卡图':!state.collection[id]?'永久持有此卡后可升级动态卡图':state.credits<boot.animation_price?'切糕不足':'';
   }
   function reward(r) {
     if(!r) return;
@@ -352,7 +412,7 @@
   }
   function side(s, name, enemy, sticker) {
     let monster='<span class="fcg-muted">没有驻场帮手</span>';
-    if(s.monster) {const m=s.monster,c=boot.cards[m.id];monster='<div class="fcg-monster" data-inspect="'+m.id+'"><img src="'+esc(c.art)+'" alt="'+esc(c.name)+'" data-action="detail" data-card="'+m.id+'"><div><b>'+esc(c.name)+'</b><br>'+cardStats(m)+(m.frozen?'<br>❄️冻结 '+num(m.frozen):'')+(m.stealth?' · 🌫️潜伏':'')+'</div></div>';}
+    if(s.monster) {const m=s.monster,c=boot.cards[m.id];monster='<div class="fcg-monster" data-inspect="'+m.id+'"><img '+artAttributes(m.id,!enemy)+' alt="'+esc(c.name)+'" data-action="detail" data-card="'+m.id+'"><div><b>'+esc(c.name)+'</b><br>'+cardStats(m)+(m.frozen?'<br>❄️冻结 '+num(m.frozen):'')+(m.stealth?' · 🌫️潜伏':'')+'</div></div>';}
     const age=sticker?(Date.now()+clockOffset)/1000-sticker.at:99;
     const bubble=sticker&&age<2.5&&boot.stickers[sticker.id]?'<img class="fcg-sticker-bubble" data-expires="'+(sticker.at+2.5)+'" style="animation-delay:-'+Math.max(0,age)+'s" src="img/fcg/stickers/'+String(sticker.id).padStart(2,'0')+'.png" alt="'+esc(boot.stickers[sticker.id])+'">':'';
     return '<div class="fcg-side"><div><h3>'+esc(name)+bubble+'</h3><div class="fcg-stats"><span>♥ '+num(Math.max(0,s.hp))+' / '+(s.mhp||200)+'</span><span>攻击 '+num(s.atk)+(s.bonus?'＋'+num(s.bonus):'')+'</span><span>防御 '+num(s.def)+'</span><span>回血 '+num(s.regen)+'</span><span>符盾 '+num(s.barrier||0)+'</span><span>破绽 '+num(s.vuln||0)+'</span><span>牌库 '+num(s.deck_count)+'</span>'+(enemy?'<span>手牌 '+num(s.hand_count)+'</span>':'')+'</div><div class="fcg-hp"><i style="width:'+Math.max(0,Math.min(100,s.hp/(s.mhp||200)*100))+'%"></i></div><div class="fcg-energy">'+Object.keys(colors).map(c=>'<span style="--tone:'+colors[c][1]+'" title="'+colors[c][0]+'能量 / 每回合产能">'+colors[c][0]+' '+num(s.energy[c])+' <small>＋'+num(s.gen[c])+'</small></span>').join('')+'</div></div><div>'+monster+classicField(s)+'</div></div>';
@@ -413,13 +473,13 @@
     const hot=allowed && ((s.sql_inject && c.keywords.some(k=>['连击','余韵','极意','奇迹','囤积'].includes(k))) || (c.combo_min!=null && (s.played_this_turn||0)+1>=c.combo_min) || ((c.res_colors||[]).length && s.last_color && (c.res_colors.includes('ANY')||c.res_colors.includes(s.last_color))));
     const attrs=' data-card="'+id+'" data-slot="'+slot+'" data-turn="'+state.match.turn+'"';
     return '<article class="fcg-card fcg-tbl-handcard '+(c.upgraded?'upgraded ':'')+(c.rare?'rare ':'')+(hot?'fcg-hot ':'')+(allowed?'':'disabled')+'" data-inspect="'+id+'" style="--tone:'+colors[c.color][1]+'" '+(allowed?'data-action="play"'+attrs+' role="button" tabindex="0" aria-label="打出「'+esc(c.name)+'」"':'aria-label="暂时无法打出「'+esc(c.name)+'」，仍可查看详情或弃牌"')+'>'+
-      '<img src="'+esc(c.art)+'" alt="'+esc(c.name)+'" loading="lazy"><span class="fcg-cost'+(cost<c.cost?' fcg-cost-discounted':'')+'" title="'+colors[c.color][0]+'色能量">'+num(cost)+'</span>'+
+      '<img '+artAttributes(id,true)+' alt="'+esc(c.name)+'" loading="lazy"><span class="fcg-cost'+(cost<c.cost?' fcg-cost-discounted':'')+'" title="'+colors[c.color][0]+'色能量">'+num(cost)+'</span>'+
       '<button type="button" class="fcg-tbl-lens" data-action="detail" data-card="'+id+'" aria-label="查看「'+esc(c.name)+'」详情">🔍</button><button type="button" class="fcg-tbl-trash" data-action="discard"'+attrs+(state.match.my_turn_done?' disabled':'')+' title="'+discardHint(c)+'" aria-label="弃掉「'+esc(c.name)+'」">🗑️</button>'+
       '<div class="fcg-card-body"><h3>'+esc(c.name)+'</h3><p>'+colors[c.color][0]+' · '+(c.upgraded?'已升级':'未升级')+(c.rare?' · 稀有':'')+'</p>'+(c.type==='monster'?'<p>'+cardStats(c)+'</p>':'')+'<p class="fcg-card-rules">'+c.short_rules+'</p></div><i class="fcg-rarity" aria-hidden="true"></i></article>';
   }
   function pileCard(id, i, side, inLog=false) {
     const c=boot.cards[id];
-    return '<article class="fcg-tbl-pile-card" data-inspect="'+id+'" style="--tone:'+colors[c.color][1]+';--stack-index:'+i+';'+(!inLog?'z-index:'+(i+1):'')+'"><img src="'+esc(c.art)+'" alt="'+esc(c.name)+'" loading="lazy"><button type="button" class="fcg-tbl-lens" data-action="detail" data-card="'+id+'" aria-label="查看「'+esc(c.name)+'」详情">🔍</button><b>'+esc(c.name)+'</b><p class="fcg-tbl-mini-rules">'+c.short_rules+'</p></article>';
+    return '<article class="fcg-tbl-pile-card" data-inspect="'+id+'" style="--tone:'+colors[c.color][1]+';--stack-index:'+i+';'+(!inLog?'z-index:'+(i+1):'')+'"><img '+artAttributes(id,side===0)+' alt="'+esc(c.name)+'" loading="lazy"><button type="button" class="fcg-tbl-lens" data-action="detail" data-card="'+id+'" aria-label="查看「'+esc(c.name)+'」详情">🔍</button><b>'+esc(c.name)+'</b><p class="fcg-tbl-mini-rules">'+c.short_rules+'</p></article>';
   }
   function tablePile(s, side) {
     const all=s.played_cards||[], list=all.slice(-12);
@@ -452,7 +512,7 @@
     const label=hand?'手牌':'牌库', title=(side===0?'你的':'对手的')+label+'剩余 '+value+' 张';
     return '<div class="fcg-tbl-count-badge'+(side===0?' fcg-tbl-deck':hand?' fcg-tbl-handcount':'')+'"'+(side===1&&!hand?' data-foe-deck':'')+' title="'+esc(title)+'" aria-label="'+esc(title)+'">'+(hand?'<i class="fcg-cardback" aria-hidden="true"></i>':'<span aria-hidden="true">✦</span>')+'<b>'+esc(value)+'</b><small>'+label+'</small></div>';
   }
-  function tableMonster(s) {
+  function tableMonster(s,side) {
     if(!s.monster) return '<div class="fcg-tbl-monster-empty"><span aria-hidden="true">♧</span><small>没有驻场帮手</small></div>';
     const m=s.monster,c=boot.cards[m.id];
     let status='';
@@ -461,7 +521,7 @@
     if(m.regen<0)status+=statBadge('☠️','中毒',m.regen,'每回合因中毒损失 '+(-m.regen)+' 生命','','',null,null,'fcg-tbl-status','regen');
     if(m.barrier)status+=statBadge('🧿','符盾',m.barrier,'抵挡伤害时消耗的符盾','','',null,null,'fcg-tbl-status','barrier');
     if(m.vuln)status+=statBadge('🔬','破绽',m.vuln,'下一次受到攻击时的额外伤害','','',null,null,'fcg-tbl-status','vuln');
-    return (status?'<div class="fcg-tbl-mon-status" aria-label="帮手状态">'+status+'</div>':'')+'<article class="fcg-tbl-monster-card" data-inspect="'+m.id+'" style="--tone:'+colors[c.color][1]+'"><img src="'+esc(c.art)+'" alt="'+esc(c.name)+'"><button type="button" class="fcg-tbl-lens" data-action="detail" data-card="'+m.id+'" aria-label="查看「'+esc(c.name)+'」详情">🔍</button><span class="fcg-tbl-mon-hp" title="帮手生命">♥ '+m.hp+'</span><span class="fcg-tbl-mon-atk" title="帮手攻击" aria-label="帮手攻击 '+m.atk+'"><i aria-hidden="true">⚔</i><b>'+m.atk+'</b></span><span class="fcg-tbl-mon-def" title="帮手防御" aria-label="帮手防御 '+m.def+'"><i aria-hidden="true">🛡</i><b>'+m.def+'</b></span><div><h3>'+esc(c.name)+'</h3><p class="fcg-tbl-mini-rules">'+c.short_rules+'</p></div></article>';
+    return (status?'<div class="fcg-tbl-mon-status" aria-label="帮手状态">'+status+'</div>':'')+'<article class="fcg-tbl-monster-card" data-inspect="'+m.id+'" style="--tone:'+colors[c.color][1]+'"><img '+artAttributes(m.id,side===0)+' alt="'+esc(c.name)+'"><button type="button" class="fcg-tbl-lens" data-action="detail" data-card="'+m.id+'" aria-label="查看「'+esc(c.name)+'」详情">🔍</button><span class="fcg-tbl-mon-hp" title="帮手生命">♥ '+m.hp+'</span><span class="fcg-tbl-mon-atk" title="帮手攻击" aria-label="帮手攻击 '+m.atk+'"><i aria-hidden="true">⚔</i><b>'+m.atk+'</b></span><span class="fcg-tbl-mon-def" title="帮手防御" aria-label="帮手防御 '+m.def+'"><i aria-hidden="true">🛡</i><b>'+m.def+'</b></span><div><h3>'+esc(c.name)+'</h3><p class="fcg-tbl-mini-rules">'+c.short_rules+'</p></div></article>';
   }
   function classicField(s) {
     const f=s.field;if(!f)return '<p class="fcg-muted">🏛️ 没有场地／伏击</p>';
@@ -474,7 +534,7 @@
     if(f.hidden)return start+'<article class="fcg-tbl-monster-card fcg-tbl-trap-back"><span>✦</span><div><h3>盖伏卡</h3><p class="fcg-tbl-mini-rules">🪤 满足条件时自动翻开</p></div></article></section>';
     const c=boot.cards[f.id], icon=f.kind==='countdown'?'⏳':f.kind==='trap'?'🪤':'🏛️';
     const label=f.kind==='countdown'?'倒数 '+f.turns+' 回合':f.kind==='trap'?'伏击待命':'场地常驻';
-    return start+'<div class="fcg-tbl-mon-status">'+statBadge(icon,label,f.kind==='countdown'?f.turns:f.kind==='trap'?'伏':'驻',label,'',colors[c.color][1],null,null,'fcg-tbl-status',f.kind)+'</div><article class="fcg-tbl-monster-card'+(f.kind==='trap'?' fcg-tbl-trap-own':'')+'" data-inspect="'+f.id+'" style="--tone:'+colors[c.color][1]+'"><img src="'+esc(c.art)+'" alt="'+esc(c.name)+'"><button type="button" class="fcg-tbl-lens" data-action="detail" data-card="'+f.id+'" aria-label="查看场地区卡牌详情">🔍</button><div><h3>'+esc(c.name)+'</h3><p class="fcg-tbl-mini-rules">'+c.short_rules+'</p></div></article></section>';
+    return start+'<div class="fcg-tbl-mon-status">'+statBadge(icon,label,f.kind==='countdown'?f.turns:f.kind==='trap'?'伏':'驻',label,'',colors[c.color][1],null,null,'fcg-tbl-status',f.kind)+'</div><article class="fcg-tbl-monster-card'+(f.kind==='trap'?' fcg-tbl-trap-own':'')+'" data-inspect="'+f.id+'" style="--tone:'+colors[c.color][1]+'"><img '+artAttributes(f.id,side===0)+' alt="'+esc(c.name)+'"><button type="button" class="fcg-tbl-lens" data-action="detail" data-card="'+f.id+'" aria-label="查看场地区卡牌详情">🔍</button><div><h3>'+esc(c.name)+'</h3><p class="fcg-tbl-mini-rules">'+c.short_rules+'</p></div></article></section>';
   }
   function tableRects() {
     const rect=selector=>content.querySelector(selector)?.getBoundingClientRect();
@@ -497,12 +557,17 @@
     tableFxTimers.add(timer);
   }
   function tableMotionReduced() {
-    return !!state.ui?.reduced_motion||window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    return !!state.ui?.reduced_motion||motionPreference.matches;
   }
-  function flyCard(id, from, to, played=false, reveal=false) {
+  function flyCard(id, side, from, to, played=false, reveal=false) {
     if(!from||!to||tableMotionReduced())return;
     const c=boot.cards[id], flip=reveal||(played&&c.cost>=8), duration=flip?450:260;
-    const node=document.createElement('img');node.src=c.art;node.className='fcg-tbl-card-flight'+(flip?' fcg-tbl-card-flip':'');
+    const node=document.createElement('img');
+    if(side===0 && ownsAnimatedArt(id) && c.animated_art) {
+      node.dataset.fcgMotion=id;
+      const src=motionSource(id);if(src)node.src=src;
+    } else node.src=c.art;
+    node.className='fcg-tbl-card-flight'+(flip?' fcg-tbl-card-flip':'');
     node.style.cssText='left:'+from.left+'px;top:'+from.top+'px;width:'+Math.min(128,from.width)+'px;border-color:'+colors[c.color][1];
     tableEffect(node,duration+30);
     const dx=to.left+to.width/2-from.left-Math.min(128,from.width)/2,dy=to.top-from.top;
@@ -549,14 +614,14 @@
       additions[i]=pile;
       pile.forEach(id=>{
         if(a.field && (a.field.id===id || a.field.hidden&&boot.cards[id].keywords.includes('伏击'))) {
-          flyCard(id,old.field,now.pile,true,true);return;
+          flyCard(id,i,old.field,now.pile,true,true);return;
         }
         if(boot.cards[id].type==='monster')return;
         const at=removed.findIndex(c=>c.id===id), source=at>=0?removed.splice(at,1)[0].rect:old.portrait;
-        flyCard(id,source,now.pile,true);
+        flyCard(id,i,source,now.pile,true);
       });
       if(b.field && (!a.field || a.field.id!==b.field.id || a.field.hidden!==b.field.hidden)) {
-        if(!b.field.hidden)flyCard(b.field.id,removed.find(c=>c.id===b.field.id)?.rect||old.portrait,now.field,true);
+        if(!b.field.hidden)flyCard(b.field.id,i,removed.find(c=>c.id===b.field.id)?.rect||old.portrait,now.field,true);
         else if(old.portrait&&now.field&&!tableMotionReduced()) {
           const node=document.createElement('span');node.className='fcg-tbl-hidden-flight';node.textContent='✦';
           node.style.cssText='left:'+old.portrait.left+'px;top:'+old.portrait.top+'px';tableEffect(node,300);
@@ -565,14 +630,14 @@
       }
       if(b.monster!==undefined&&b.monster!==a.monster) {
         const source=removed.find(c=>c.id===b.monster)?.rect||old.portrait;
-        flyCard(b.monster,source,now.monster,true);
+        flyCard(b.monster,i,source,now.monster,true);
       }
-      if(a.monster!==undefined&&b.monster!==a.monster&&pile.includes(a.monster))flyCard(a.monster,old.monster,now.pile);
+      if(a.monster!==undefined&&b.monster!==a.monster&&pile.includes(a.monster))flyCard(a.monster,i,old.monster,now.pile);
       if(b.deck_count<a.deck_count) {
         if(i===0) {
           const retained=counts(a.hand), drawn=[];
           b.hand.forEach((id,slot)=>{if(retained[id])retained[id]--;else drawn.push({id,slot});});
-          drawn.slice(-(a.deck_count-b.deck_count)).forEach(c=>flyCard(c.id,old.deck,now.hand[c.slot]?.rect));
+          drawn.slice(-(a.deck_count-b.deck_count)).forEach(c=>flyCard(c.id,i,old.deck,now.hand[c.slot]?.rect));
         } else if(b.hand_count>a.hand_count) {
           // 敌方手牌保密，只移动牌背，不猜测卡号。
           if(!tableMotionReduced()&&old.deck&&now.portrait) {
@@ -606,12 +671,12 @@
     if(!m) return battleClassic();
     const self=m.sides[0], foe=m.sides[1];
     const challenge=(m.hard?'<p class="fcg-challenge-label">🔥 认真模式 (HARD)</p>':'')+(m.ai_color?'<div class="fcg-tbl-ai"><strong>'+colors[m.ai_color][0]+'色推演 · 第 '+esc(m.ai_gen)+' 世代</strong><p>'+esc(m.ai_change)+'</p></div>':'');
-    const hud='<div class="fcg-tbl-hud">'+challenge+'<div class="fcg-tbl-tools">'+(m.last_card!=null?'<button class="fcg-last-card fcg-tbl-last" data-inspect="'+m.last_card+'" data-action="detail" data-card="'+m.last_card+'"><img src="'+esc(boot.cards[m.last_card].art)+'" alt=""><span>上一张<br><b>'+esc(boot.cards[m.last_card].name)+'</b></span></button>':'')+'<button type="button" data-action="log" aria-controls="fcg-log-panel" aria-expanded="false">📜 牌桌记事</button></div><p class="fcg-tbl-hint">'+turnHint(m)+'</p></div>';
+    const hud='<div class="fcg-tbl-hud">'+challenge+'<div class="fcg-tbl-tools">'+(m.last_card!=null?'<button class="fcg-last-card fcg-tbl-last" data-inspect="'+m.last_card+'" data-action="detail" data-card="'+m.last_card+'"><img '+artAttributes(m.last_card,m.last_card_side===0)+' alt=""><span>上一张<br><b>'+esc(boot.cards[m.last_card].name)+'</b></span></button>':'')+'<button type="button" data-action="log" aria-controls="fcg-log-panel" aria-expanded="false">📜 牌桌记事</button></div><p class="fcg-tbl-hint">'+turnHint(m)+'</p></div>';
     const inspector='<aside id="fcg-inspector" class="fcg-tbl-inspector" hidden></aside>';
     if(m.result) return battleResult(m)+'<div class="fcg-tbl-result-tools">'+hud+'</div>'+inspector;
-    return '<div class="fcg-tbl-stage" id="fcg-tbl-stage"><div class="fcg-tbl-row1">'+hud+'<div class="fcg-tbl-foe"><div class="fcg-tbl-foe-info" data-side="1">'+tableStats(m,1)+'</div><div class="fcg-tbl-monster-zone" data-side="1">'+tableMonster(foe)+'</div></div></div>'+
+    return '<div class="fcg-tbl-stage" id="fcg-tbl-stage"><div class="fcg-tbl-row1">'+hud+'<div class="fcg-tbl-foe"><div class="fcg-tbl-foe-info" data-side="1">'+tableStats(m,1)+'</div><div class="fcg-tbl-monster-zone" data-side="1">'+tableMonster(foe,1)+'</div></div></div>'+
       '<div class="fcg-tbl-row2">'+tableField(self,0)+tablePile(self,0)+tablePile(foe,1)+tableField(foe,1)+'</div><div class="fcg-tbl-turn"><span class="fcg-tbl-hourglass" aria-hidden="true">⏳</span><strong>第 '+m.turn+' 回合</strong><span id="fcg-seconds">—</span><div class="fcg-timer"><i id="fcg-timer-bar"></i></div>'+turnControls(m)+'</div>'+
-      '<div class="fcg-tbl-row3"><div class="fcg-tbl-monster-zone" data-side="0">'+tableMonster(self)+'</div><div class="fcg-tbl-self-info" data-side="0">'+tableStats(m,0)+
+      '<div class="fcg-tbl-row3"><div class="fcg-tbl-monster-zone" data-side="0">'+tableMonster(self,0)+'</div><div class="fcg-tbl-self-info" data-side="0">'+tableStats(m,0)+
       '<div class="fcg-tbl-controls"><button data-action="destroy" '+(!self.monster||m.my_turn_done?'disabled':'')+'>解散帮手</button><button data-action="surrender">认输</button><div class="fcg-sticker-control"><button data-action="sticker-menu" aria-expanded="false">😊 表情</button></div></div>'+tablePortrait(m,0)+'</div>'+
       '<div class="fcg-tbl-hand" aria-label="你的手牌">'+(self.hand.length?self.hand.map((id,i)=>cardTblHand(id,i)).join(''):'<p class="fcg-tbl-empty-hand">等待下一张记忆</p>')+'</div>'+tableCount(self.deck_count,0)+'</div></div>'+inspector;
   }
@@ -631,7 +696,7 @@
     if(m.ai_color) html+='<div class="fcg-note"><strong>'+colors[m.ai_color][0]+'色推演 · 第 '+esc(m.ai_gen)+' 世代</strong><p>'+esc(m.ai_change)+'</p></div>';
     html+='<div class="fcg-match-status"><strong>第 '+num(m.turn)+' 回合</strong><div class="fcg-timer"><i id="fcg-timer-bar"></i></div><span id="fcg-seconds">—</span>'+turnControls(m)+'</div><div class="fcg-duel">'+side(m.sides[0],m.names?m.names[0]:'你的牌桌',false,stickers[0])+side(m.sides[1],m.names?m.names[1]:boot.opponents[m.opponent].name,true,stickers[1])+'</div>';
     if(!m.result) html+='<div class="fcg-hand">'+m.sides[0].hand.map((id,i)=>card(id,'hand',i)).join('')+'</div><div class="fcg-stats"><button data-action="destroy" '+(!m.sides[0].monster||m.my_turn_done?'disabled':'')+'>解散帮手</button><button data-action="surrender">认输</button><div class="fcg-sticker-control"><button data-action="sticker-menu" aria-expanded="false">😊 表情</button></div><span>'+turnHint(m)+'</span></div>';
-    if(m.last_card!=null)html+='<button class="fcg-last-card" data-inspect="'+m.last_card+'" data-action="detail" data-card="'+m.last_card+'">上一张：'+esc(boot.cards[m.last_card].name)+'</button>';
+    if(m.last_card!=null)html+='<button class="fcg-last-card" data-own-art="'+(m.last_card_side===0)+'" data-inspect="'+m.last_card+'" data-action="detail" data-card="'+m.last_card+'">上一张：'+esc(boot.cards[m.last_card].name)+'</button>';
     return '<div class="fcg-battle-layout"><div>'+html+'<h3 style="margin-top:18px">牌桌记事</h3><div class="fcg-log" id="fcg-log">'+m.log.map(line=>'<p>'+esc(line)+'</p>').join('')+'</div></div><aside id="fcg-inspector" class="fcg-inspector"><p>划过卡图，检视记忆与词条。</p></aside></div>';
   }
   function renderDeckGrid() {
@@ -666,7 +731,7 @@
     showSample();
   }
   function showSample() {
-    modal('<h2>范例起手 · 3 张</h2><p>按当前构筑的投入张数随机抽取；未保存的改动也会使用。仅供试抽，不消耗卡片，也不影响牌局。</p><div class="fcg-sample-hand">'+sampleHand.map(id=>card(id,'preview')).join('')+'</div><div class="fcg-dialog-actions"><button data-action="sample-hand">再抽一手</button><button class="fcg-dialog-close">返回组卡</button></div>');
+    modal('<h2>范例起手 · 3 张</h2><p>按当前构筑的投入张数随机抽取；未保存的改动也会使用。仅供试抽，不消耗卡片，也不影响牌局。</p><div class="fcg-sample-hand">'+sampleHand.map(id=>card(id,'sample')).join('')+'</div><div class="fcg-dialog-actions"><button data-action="sample-hand">再抽一手</button><button class="fcg-dialog-close">返回组卡</button></div>');
   }
   function deckSlots() {
     const item=boot.catalog.find(i=>i.reward_type==='custom'&&JSON.parse(i.reward_payload).kind==='deck_slot');
@@ -728,7 +793,7 @@
     content.innerHTML=({lobby,battle:()=>uiMode==='table'?battleTable():battleClassic(),deck,shop,draft:expedition}[tab]||lobby)();
     const hand=content.querySelector('.fcg-tbl-hand');if(hand)hand.scrollLeft=handScroll;
     if(tab==='deck') {content.querySelector('h2').insertAdjacentHTML('afterend',deckSlots());renderDeckGrid();}
-    if(tab==='battle'&&inspectId!==null&&!inTblBattle)inspect(inspectId);
+    if(tab==='battle'&&inspectId!==null&&!inTblBattle)inspect(inspectId.id,inspectId.ownSide);
     renderSettings(); renderPileLog(); renderLogPanel();
     renderStickers();
     const log=document.getElementById('fcg-log'); if(log) log.scrollTop=log.scrollHeight;
@@ -805,6 +870,27 @@
     if(a==='log') {logOpen=!logOpen;renderLogPanel();return;}
     if(a==='log-close') {logOpen=false;renderLogPanel();return;}
     if(a==='detail') {detail(id,'',el.dataset.back||(el.closest('.fcg-reward-grid')?'reward-back':el.closest('.fcg-sample-hand')?'sample-back':el.closest('.fcg-keyword-table')?'keyword-reference':''));return;}
+    if(a==='preview-art') {
+      const img=el.closest('.fcg-detail').querySelector('img');
+      if(img.hasAttribute('data-fcg-motion')) {
+        delete img.dataset.fcgMotion;
+        img.src=boot.cards[id].art;
+      } else img.dataset.fcgMotion=id;
+      syncMotionImages();
+      return;
+    }
+    if(a==='buy-art') {
+      if(!window.confirm('花费 '+boot.animation_price+' 切糕，永久解锁「'+boot.cards[id].name+'」的动态卡图？'))return;
+      const controls=el.closest('.fcg-art-controls'), message=controls.querySelector('.fcg-art-message');
+      controls.dataset.buying='1';
+      message.textContent='';
+      syncArtControls();
+      const ok=await send('unlock_card_art',{card:id});
+      delete controls.dataset.buying;
+      message.textContent=ok?'':document.getElementById('fcg-notice').textContent;
+      syncArtControls();
+      return;
+    }
     if(a==='reward-back') {reward(rewardView);return;}
     if(a==='draft-enter') {await send('draft_enter');return;}
     if(a==='draft-resume') {tab=state.run&&state.run.stage==='battle'&&state.match&&state.match.draft&&!state.match.result?'battle':'draft';render();if(state.run&&state.run.stage==='over')draftEnd();return;}
@@ -890,8 +976,12 @@
     deckPage=1;renderDeckGrid();
   });
   render();
-  app.addEventListener('mouseover',event=>{const el=event.target.closest('[data-inspect]');if(el)inspect(Number(el.dataset.inspect));});
-  app.addEventListener('focusin',event=>{const el=event.target.closest('[data-inspect]');if(el)inspect(Number(el.dataset.inspect));});
+  function inspectCard(event) {
+    const el=event.target.closest('[data-inspect]');
+    if(el)inspect(Number(el.dataset.inspect),el.dataset.ownArt==='true'||!!el.querySelector('img[data-fcg-motion]'));
+  }
+  app.addEventListener('mouseover',inspectCard);
+  app.addEventListener('focusin',inspectCard);
   app.addEventListener('mouseout',event=>{
     if(!app.classList.contains('fcg-tbl-battle'))return;
     const from=event.target.closest('[data-inspect]'), to=event.relatedTarget instanceof Element?event.relatedTarget.closest('[data-inspect]'):null;

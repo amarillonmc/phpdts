@@ -46,6 +46,38 @@ try {
     $db->query("INSERT INTO {$gtablepre}users (uid,username,password,credits2,nicksrev,roomid,groupid) VALUES (1,".fcg_sql($cuser).','.fcg_sql($cpass).",1000,'{\"nicks\":[0]}',0,1)");
     $s=fcg_request(array('action'=>'status'),1000);
     $boot=json_decode(fcg_bootstrap($s,'test-csrf',false),true);
+    $db->query("INSERT INTO {$gtablepre}users (uid,username,password,credits2,nicksrev,roomid,groupid) VALUES (5,'fcg-peer5',".fcg_sql($cpass).",2000,'',0,1)");
+    $buyer=dbuser(5,array('action'=>'status'),1000);
+    dbcheck($buyer['animated_cards']===array() && $boot['animation_price']===2000,'new account starts without animated art');
+    $unlock=dbaction($buyer,'unlock_card_art',array('card'=>0));
+    dbreject(5,dbaction($buyer,'unlock_card_art',array('card'=>'0')),'string card id accepted',1000);
+    if(isset($boot['cards'][0]['animated_art'])) {
+        $old=$db->fetch_array($db->query("SELECT * FROM {$gtablepre}users WHERE uid=5"));
+        $user=$old; $data=fcg_load_account($old['fcgdata']);
+        fcg_action($data,$user,$unlock,1000,false);
+        $db->query("UPDATE {$gtablepre}users SET credits2=1999 WHERE uid=5");
+        dbcheck(!fcg_account_save($old,$user,$data),'concurrent spend blocks both debit and animated art');
+        dbreject(5,$unlock,'insufficient credits accepted for animated art',1000);
+        $buyer=dbuser(5,array('action'=>'status'),1000);
+        dbcheck($buyer['credits']===1999 && !$buyer['animated_cards'],'insufficient funds leave art locked');
+        $db->query("UPDATE {$gtablepre}users SET credits2=2000 WHERE uid=5");
+        $unlock=dbaction($buyer,'unlock_card_art',array('card'=>0));
+        $buyer=dbuser(5,$unlock,1000);
+        dbcheck($buyer['animated_cards']===array(0) && $buyer['credits']===0,'exact balance purchases card 0 once');
+        dbcheck(!fcg_account_save($old,$user,$data),'late account write cannot replace the purchase');
+        $again=dbuser(5,$unlock,1000);
+        dbcheck($again['rev']===$buyer['rev'] && $again['credits']===0,'replaying the same purchase token is free');
+        $buyer=dbuser(5,dbaction($again,'unlock_card_art',array('card'=>0)),1000);
+        $buyer=dbuser(5,array('action'=>'status'),1000);
+        dbcheck($buyer['credits']===0 && $buyer['animated_cards']===array(0),'new purchase token and reload preserve a single unlock');
+    } else {
+        dbreject(5,$unlock,'missing animated asset sold',1000);
+        $buyer=dbuser(5,array('action'=>'status'),1000);
+        dbcheck($buyer['credits']===2000 && !$buyer['animated_cards'],'missing asset never debits the account');
+    }
+    $cuser='fcg-test';
+    $other=$db->fetch_array($db->query("SELECT fcgdata FROM {$gtablepre}users WHERE uid=1"));
+    dbcheck(!fcg_load_account($other['fcgdata'])['animated_cards'],'art belongs only to the buyer');
     dbcheck($boot['draft_tiers']===fcg_draft_tiers(),'browser receives server entry and reward tiers');
     dbcheck(count($s['deck'])>=25 && $s['rev']===1,'first visit initializes durable collection');
     $input=dbaction($s,'buy',array('item'=>2,'price'=>10)); $s=fcg_request($input,1000); $once=$s;

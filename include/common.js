@@ -17,6 +17,17 @@ function closeDialog(id){
 
 // 同一页只检测一次动态 WebP。预览和战斗都先选择格式，再发图片请求。
 var dtsAnimatedWebpTest;
+function dtsSupportsAnimatedWebp() {
+	if(!dtsAnimatedWebpTest) {
+		dtsAnimatedWebpTest = new Promise(function(resolve) {
+			var probe = new Image();
+			probe.onload = function() { resolve(probe.width > 0 && probe.height > 0); };
+			probe.onerror = function() { resolve(false); };
+			probe.src = 'data:image/webp;base64,UklGRlIAAABXRUJQVlA4WAoAAAASAAAAAAAAAAAAQU5JTQYAAAD/////AABBTk1GJgAAAAAAAAAAAAAAAAAAAGQAAABWUDhMDQAAAC8AAAAQBxAREYiI/gcA';
+		});
+	}
+	return dtsAnimatedWebpTest;
+}
 function dtsLoadLargePortrait(img) {
 	if(!img) return;
 	var still = img.getAttribute('data-portrait-static');
@@ -31,15 +42,7 @@ function dtsLoadLargePortrait(img) {
 		selectSource(false);
 		return;
 	}
-	if(!dtsAnimatedWebpTest) {
-		dtsAnimatedWebpTest = new Promise(function(resolve) {
-			var probe = new Image();
-			probe.onload = function() { resolve(probe.width > 0 && probe.height > 0); };
-			probe.onerror = function() { resolve(false); };
-			probe.src = 'data:image/webp;base64,UklGRlIAAABXRUJQVlA4WAoAAAASAAAAAAAAAAAAQU5JTQYAAAD/////AABBTk1GJgAAAAAAAAAAAAAAAAAAAGQAAABWUDhMDQAAAC8AAAAQBxAREYiI/gcA';
-		});
-	}
-	dtsAnimatedWebpTest.then(selectSource);
+	dtsSupportsAnimatedWebp().then(selectSource);
 }
 
 function dtsPreviewLargePortrait(event) {

@@ -355,7 +355,7 @@ function fcg_check_trap(&$m, $defender_side, $trigger, $context = 0)
 {
 	$d=&$m['sides'][$defender_side]; $a=&$m['sides'][1-$defender_side]; $f=$d['field'] ?? null;
 	if(!$f || $f['kind']!=='trap' || $f['trigger']!==$trigger) return false;
-	$d['field']=null; $d['played_cards'][]=$f['id']; $m['last_card']=$f['id'];
+	$d['field']=null; $d['played_cards'][]=$f['id']; $m['last_card']=$f['id']; $m['last_card_side']=$defender_side;
 	fcg_log($m,fcg_side_name($m,$defender_side).'翻开了伏击卡「'.fcg_cards()[$f['id']]['name'].'」！');
 	$v=explode('_',$f['op']);
 	switch($trigger) {
@@ -689,7 +689,7 @@ function fcg_play(&$m, $side, $slot)
 	}
 	// 先记录已公开的出牌，之后翻开的伏击卡才是最新公开牌。
 	fcg_log($m,fcg_side_name($m,$side).($trap?'在场地区盖放了一张伏击卡。':'打出了「'.$card['name'].'」。'));
-	if(!$trap) $m['last_card']=$card['id'];
+	if(!$trap) { $m['last_card']=$card['id']; $m['last_card_side']=$side; }
 	if($card['type']==='monster') {
 		fcg_summon($m,$side,$card);
 	} else {
@@ -758,7 +758,7 @@ function fcg_field_turn(&$m, $side)
 	$op=$f['op'];
 	if($f['kind']==='countdown') {
 		if(--$s['field']['turns']>0) return;
-		$s['field']=null; $s['played_cards'][]=$f['id']; $m['last_card']=$f['id'];
+		$s['field']=null; $s['played_cards'][]=$f['id']; $m['last_card']=$f['id']; $m['last_card_side']=$side;
 		fcg_log($m,'「'.fcg_cards()[$f['id']]['name'].'」的倒数归零！');
 		if(preg_match('/^nuke_(\d+)_(\d+)$/',$op,$p)) {
 			fcg_hurt($enemy,(int)$p[1]); fcg_hurt($s,(int)$p[2]);

@@ -9,6 +9,15 @@ function fcg_test_throws($fn,$message) { try { $fn(); } catch(InvalidArgumentExc
 function fcg_test_match() { $m=fcg_new_match(fcg_starter_deck(),0,100); $m['ai_at']=PHP_INT_MAX; return $m; }
 
 $cards=fcg_cards();
+$art_data=fcg_new_account();
+unset($art_data['animated_cards']);
+$art_data=fcg_load_account(fcg_json($art_data));
+fcg_test($art_data['animated_cards']===array(),'legacy card albums have no initial art upgrades');
+$art_user=array('credits2'=>2000);
+$art_data['temp_cards']=array('cards'=>array(309=>1));
+fcg_test_throws(function()use(&$art_data,&$art_user){fcg_action($art_data,$art_user,array('action'=>'unlock_card_art','card'=>309),100,true);},'loaned cards do not confer permanent art ownership');
+fcg_test_throws(function()use(&$art_data,&$art_user){fcg_action($art_data,$art_user,array('action'=>'unlock_card_art','card'=>310),100,true);},'unknown card cannot be upgraded');
+fcg_test($art_user['credits2']===2000 && $art_data['animated_cards']===array(),'rejected upgrades leave balance and album intact');
 fcg_test(fcg_player_avatar(1,'m')==='img/m_1.gif','default account portrait');
 fcg_test(fcg_player_avatar('n_1.gif','f')==='img/n_1.gif','custom portrait takes precedence over gender prefix');
 fcg_test(fcg_player_avatar(1,'m','ACBRA_2009')==='./gamedata/ruleset/ACBRA_2009/img/m_1.gif','ruleset portrait takes precedence');
@@ -625,6 +634,7 @@ fcg_test($m['sides'][0]['regen']===1 && $m['sides'][1]['regen']===-2 && $m['side
 $m=fcg_test_ready(array(236));fcg_play($m,0,0);fcg_field_turn($m,0);$m=json_decode(fcg_json($m),true);fcg_field_turn($m,0);
 fcg_test($m['sides'][0]['field']['turns']===1 && $m['sides'][1]['hp']===200,'countdown persists without early blast');fcg_field_turn($m,0);fcg_field_turn($m,0);
 fcg_test($m['sides'][1]['hp']==176 && $m['sides'][0]['hp']==192 && $m['sides'][0]['played_cards']===array(236),'nuke resolves once and leaves field');
+fcg_test($m['last_card']===236 && $m['last_card_side']===0,'revealed countdown art belongs to its controller');
 $m=fcg_test_ready(array(248));fcg_play($m,0,0);fcg_packet($m['sides'][1],$m['sides'][0],11,0,false);
 fcg_test($m['sides'][0]['hp']==194,'eight zones halves direct attack rounding up');fcg_field_turn($m,0);fcg_field_turn($m,0);
 fcg_test($m['sides'][1]['hp']==184 && count($m['sides'][0]['hand'])===2,'eight zones counts both total generation');
@@ -639,6 +649,7 @@ foreach(array(234,238,240,246,250) as $id) {
 }
 $m=fcg_test_ready(array(234));fcg_play($m,0,0);fcg_summon($m,1,$cards[24]);
 fcg_test(!$m['sides'][0]['field'] && $m['sides'][0]['played_cards']===array(234) && !$m['sides'][1]['monster'] && $m['last_card']===234,'mine reveals and kills summoned unit');
+fcg_test($m['last_card_side']===0,'revealed mine records its controller, not the summoner');
 $m=fcg_test_ready(array(238));fcg_play($m,0,0);$m['sides'][1]['hand']=array(0,0,26);fcg_play($m,1,0);fcg_play($m,1,0);
 fcg_test($m['sides'][0]['field']!==null,'combo trap ignores unlimited cards');fcg_play($m,1,0);fcg_test(!$m['sides'][0]['field'] && $m['sides'][1]['hp']==188,'combo trap triggers on subsequent non-energy card');
 $m=fcg_test_ready(array(241));fcg_play($m,0,0);$m['sides'][1]['hand']=array(260);$m['sides'][1]['free'][0]=true;fcg_play($m,1,0);
@@ -696,6 +707,12 @@ foreach(array(11,12) as $uid) {
 	$public=fcg_social_public(array(),array('match'=>json_decode(fcg_json($m),true),'vars'=>array(),'mirrors'=>array()),fcg_new_account(),array('uid'=>$uid),null,100)['match'];
 	fcg_test($public['sides'][0]['field']['id']===($uid===11?234:241) && $public['sides'][1]['field']===array('kind'=>'trap','hidden'=>true),'PvP owner sees own trap only: '.$uid);
 	fcg_test(!isset($public['decks']) && !isset($public['sides'][1]['hand']) && !isset($public['sides'][1]['surge']) && $public['sides'][1]['played_cards']===array(),'PvP hidden trap survives serialization and perspective swap: '.$uid);
+}
+$m['sides'][1]['hand']=array(0);
+fcg_play($m,1,0);
+foreach(array(11,12) as $uid) {
+	$public=fcg_social_public(array(),array('match'=>$m,'vars'=>array(),'mirrors'=>array()),fcg_new_account(),array('uid'=>$uid),null,100)['match'];
+	fcg_test($public['last_card']===0 && $public['last_card_side']===($uid===11?1:0),'last public card ownership follows viewer: '.$uid);
 }
 
 // Bootstrap only needs a catalog read here; no live database or account is touched.
