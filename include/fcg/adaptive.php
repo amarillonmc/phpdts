@@ -59,7 +59,7 @@ function fcg_evo_effect_value($ops, $card)
 		'code_fu_search'=>12,'mystery_upgraded_zero_cost'=>10,'mirror_balance_stats'=>8,'steal_monster_atk_to_self'=>5,
 		'shuffle_stats'=>1,'clean_self_poison_on_death'=>3,'ephemeral'=>-5,'weak_to_red'=>-4,'aura_deadheal'=>7);
 	foreach(fcg_tokens($ops) as $token) {
-		if(preg_match('/^relay\(([WRYGB]),\s*(\d+),\s*(.*)\)$/s',$token,$p)) {
+		if(preg_match('/^relay\((ALL|[WRYGB]),\s*(\d+),\s*(.*)\)$/s',$token,$p)) {
 			if($p[1]===$card['color']) $value+=fcg_evo_effect_value($p[3],$card)*0.75;
 			continue;
 		}
@@ -149,6 +149,18 @@ function fcg_evo_effect_value($ops, $card)
 			case 'on_summon_energy': if(in_array($v[0],array($card['color'],'ALL'),true)) $value+=$b*1.2; break;
 			case 'on_summon_gain_atk': $value+=$n*1.6; break;
 			case 'on_summon_poison_both': $value+=$n*0.5; break;
+			case 'tick_countdown': $value+=8; break;
+			case 'lock_miracle': $value+=4; break;
+			case 'set_wotosi_trap_if_empty': $value+=10+$n*2; break;
+			case 'death_booby_trap': $value+=9+$n*2; break;
+			case 'miracle_ga01': $value+=10+$n*2; break;
+			case 'miracle_elevator': $value+=12+$n*3; break;
+			case 'hoard_extract': $value+=($n+$b)*2; break;
+			case 'conscience_burst': $value+=9+$n*2; break;
+			case 'aura_build_mend': case 'aura_jojo_grow': case 'aura_nine_lives': case 'aura_barrier_battery': $value+=$n*4; break;
+			case 'on_summon_disarm': case 'on_summon_vuln': $value+=$n*0.9; break;
+			case 'on_summon_evade': $value+=4; break;
+			case 'freeze_on_summon': $value+=min(5,$n)*1.4; break;
 		}
 	}
 	return $value;
@@ -174,7 +186,7 @@ function fcg_evo_card_score($state, $id, $draw_bonus = false)
 	// 只有单色可触发的抽牌收益享受缺牌补正。
 	$ops=$card['ops'];
 	foreach(fcg_tokens($ops) as $token) {
-		if((preg_match('/^resonance\(([WRYGB]),/',$token,$p) || preg_match('/^relay\(([WRYGB]),/',$token,$p)) && $p[1]!==$card['color']) {
+		if((preg_match('/^resonance\(([WRYGB]),/',$token,$p) || preg_match('/^relay\((ALL|[WRYGB]),/',$token,$p)) && $p[1]!==$card['color']) {
 			$ops=str_replace($token,'',$ops);
 		}
 	}

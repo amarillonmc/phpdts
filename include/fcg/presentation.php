@@ -29,7 +29,11 @@ function fcg_field_rules($op)
 		'mirror_backfire_1'=>'下一次至少 10 点的直接攻击伤害降为 1，将原伤害反打给攻击者',
 		'mirror_backfire_2'=>'下一次至少 10 点的直接攻击伤害降为 1，将原伤害加 6 反打给攻击者',
 		'funnel_trap_1'=>'敌方下次召唤或本回合第 2 张非能量出牌后，牌手受 10 点直伤，帮手冻结 2 回合',
-		'funnel_trap_2'=>'敌方下次召唤或本回合第 2 张非能量出牌后，牌手受 14 点直伤，帮手冻结 2 回合'
+		'funnel_trap_2'=>'敌方下次召唤或本回合第 2 张非能量出牌后，牌手受 14 点直伤，帮手冻结 2 回合',
+		'wotosi_trap_1'=>'敌方打出原始费用至少 4 的牌后，受到 12 点直伤，并获得 4 点破绽',
+		'wotosi_trap_2'=>'敌方打出原始费用至少 4 的牌后，受到 16 点直伤，并获得 6 点破绽',
+		'baycity_park_1'=>'每回合末自动为当前存量最少的颜色补充 2 点能量，牌手防御 +1',
+		'baycity_park_2'=>'每回合末自动为当前存量最少的颜色补充 3 点能量，牌手防御 +1、恢复 2 生命'
 	);
 	return $rules[$op];
 }
@@ -39,9 +43,10 @@ function fcg_card_rules($card)
 	$colors=array('W'=>'白','R'=>'红','Y'=>'黄','G'=>'绿','B'=>'蓝','ALL'=>'五色');
 	$labels=array('atk'=>'攻击','def'=>'防御','gen_max'=>'最高颜色产能'); $out=array();
 	foreach(fcg_tokens($card['ops']) as $op) {
-		if(preg_match('/^relay\(([WRYGB]),\s*(\d+),\s*(.*)\)$/s',$op,$p)) {
+		if(preg_match('/^relay\((ALL|[WRYGB]),\s*(\d+),\s*(.*)\)$/s',$op,$p)) {
 			$sub=$card; $sub['ops']=trim($p[3]);
-			$out[]='转接：打出时若'.$colors[$p[1]].'能量至少 '.$p[2].'，自动先扣除 '.$p[2].' 点'.$colors[$p[1]].'能量并追加（破甲、加攻防、符盾与强化优先于同卡进击／盾击结算）：'.preg_replace('/。$/u','',fcg_card_rules($sub)); continue;
+			$cond=$p[1]==='ALL' ? '五色能量均至少 '.$p[2].'，自动先各扣除 '.$p[2].' 点五色能量' : $colors[$p[1]].'能量至少 '.$p[2].'，自动先扣除 '.$p[2].' 点'.$colors[$p[1]].'能量';
+			$out[]='转接：打出时若'.$cond.'并追加（破甲、加攻防、符盾与强化优先于同卡进击／盾击结算）：'.preg_replace('/。$/u','',fcg_card_rules($sub)); continue;
 		}
 		if(preg_match('/^countdown\((\d+),\s*(.*)\)$/s',$op,$p)) {
 			$sub=$card; $sub['ops']=trim($p[2]);
@@ -192,6 +197,41 @@ function fcg_card_rules($card)
 				$out[]='奇迹：恢复 '.($up?8:6).' 生命、五色能量 +1；大成功额外自身攻防各 +'.$d.' 并无害拆除敌方场地区（入堆）；概率 50%，自身生命低于敌方或有出千光环时必定大成功'; break;
 			case 'set_funnel_trap_if_empty':
 				$out[]='若己方场地区为空，则暗牌盖放浮游炮伏击：'.fcg_field_rules('funnel_trap_'.(int)$n); break;
+			case 'lock_miracle':
+				$out[]='锁定本卡的【奇迹】效果必然达成大成功'; break;
+			case 'tick_countdown':
+				$out[]='若己方场地区正在【倒数】，立即将其推进 1 回合（归零则立刻引爆）；否则改为抽 1 张牌、红能量 +'.$n; break;
+			case 'set_wotosi_trap_if_empty':
+				$out[]='若己方场地区为空，则暗牌盖放「我头四」伏击：'.fcg_field_rules('wotosi_trap_'.(int)$n).'；已有场地时改为穿透直伤 '.((int)$n>=2?3:2); break;
+			case 'death_booby_trap':
+				$out[]='亡语：若己方场地区为空则盖放诡雷伏击：'.fcg_field_rules($n==='2'?'booby_16_5':'booby_12_3').'；已有场地时改为造成 '.($n==='2'?7:5).' 点直伤'; break;
+			case 'miracle_ga01':
+				$up=$n>=2;
+				$out[]='奇迹：自身失去 3 生命，对敌方造成 '.($up?8:6).' 点穿透直伤；大成功额外自身攻击 +2 并使敌方碎甲 '.($up?3:2).'；概率 50%，自身生命低于敌方、出千光环或锁定大成功时必定达成'; break;
+			case 'miracle_elevator':
+				$up=$n>=2;
+				$out[]='奇迹：为当前存量最少颜色补充 '.($up?3:2).' 点能量并获得 '.($up?5:4).' 符盾；大成功额外抽 1 张牌并使当前手牌费用 −1；概率 50%，自身生命低于敌方、出千光环或锁定大成功时必定达成'; break;
+			case 'hoard_extract':
+				$out[]='囤积：每张当前手牌提供 '.$n.' 符盾、'.$n2.' 生命'; break;
+			case 'conscience_burst':
+				$up=$n>=2;
+				$out[]='造成等于敌方当前攻击与敌负回血绝对值 '.($up?'3 倍':'2 倍').' 之和的直伤（最高 '.($up?22:16).' 点）'; break;
+			case 'aura_build_mend':
+				$out[]='在场且未冻结时，每当己方触发【重构】或异色【转接】，获得 '.$n.' 符盾并恢复 '.$n.' 生命'; break;
+			case 'aura_jojo_grow':
+				$out[]='在场且未冻结时，每当己方打出本回合第 2 张及以后非能量牌或触发异色【转接】，本帮手攻击 +'.$n.((int)$n>=2?'、生命与上限 +1':''); break;
+			case 'aura_nine_lives':
+				$out[]='在场且未冻结时，当己方帮手触发重生或阵亡退场时，恢复牌手 '.((int)$n>=2?6:4).' 生命，白与绿能量各 +'.$n; break;
+			case 'aura_barrier_battery':
+				$out[]='在场且未冻结且回合末仍持有符盾时，补充 '.((int)$n>=2?3:2).' 符盾，蓝能量 +2、白能量 +'.((int)$n>=2?2:1); break;
+			case 'on_summon_disarm':
+				$out[]='登场时清空敌方本回合临时攻击加成，本回合牌手攻击降低 '.$n; break;
+			case 'on_summon_evade':
+				$out[]='登场时获得本回合下一次直接攻击伤害降为 1'; break;
+			case 'on_summon_vuln':
+				$out[]='登场时使敌方牌手下次承受攻击包时额外受伤 '.$n; break;
+			case 'freeze_on_summon':
+				$out[]='登场时冻结敌方帮手 '.$n.' 回合'; break;
 			case 'wish_summon':
 				$out[]='许愿召唤：解放己方当前帮手（不触发亡语与重生），从牌库召唤费用不超过原帮手且最高的 1 张帮手并使其回合末退场；无法满足时改为直接执行本卡重构效果'; break;
 			case 'hone_skip_attack': $out[]='在场且未冻结时，跳过本回合己方牌手期末自动攻击，改为使自身永久攻击 +'.$n; break;
@@ -215,11 +255,11 @@ function fcg_card_rules($card)
 function fcg_short_token($op, $card)
 {
 	$colors=array('W'=>'⚪','R'=>'🔴','Y'=>'🟡','G'=>'🟢','B'=>'🔵','ALL'=>'五色','ANY'=>'任意');
-	if(preg_match('/^relay\(([WRYGB]),\s*(\d+),\s*(.*)\)$/s',$op,$p)) return '🔌转接 '.$colors[$p[1]].$p[2].'：'.implode(' · ',array_map(function($sub)use($card){return fcg_short_token($sub,$card);},fcg_tokens($p[3])));
+	if(preg_match('/^relay\((ALL|[WRYGB]),\s*(\d+),\s*(.*)\)$/s',$op,$p)) return '🔌转接 '.$colors[$p[1]].$p[2].'：'.implode(' · ',array_map(function($sub)use($card){return fcg_short_token($sub,$card);},fcg_tokens($p[3])));
 	if(preg_match('/^countdown\((\d+),\s*(.*)\)$/s',$op,$p)) return '🚨倒数 '.$p[1].'：'.implode(' · ',array_map(function($sub)use($card){return fcg_short_token($sub,$card);},fcg_tokens($p[2])));
 	if(preg_match('/^(gamble|refactor)\((.*)\)$/',$op,$p)) return ($p[1]==='gamble'?'🔥孤注':'♻️重构').'：'.implode(' · ',array_map(function($sub)use($card){return fcg_short_token($sub,$card);},fcg_tokens($p[2])));
 	if(preg_match('/^mastery\(([WRYGB]),\s*(\d+),\s*(.*)\)$/',$op,$p)) return '🌟'.$colors[$p[1]].'极意 '.$p[2].'：'.implode(' · ',array_map(function($sub)use($card){return fcg_short_token($sub,$card);},fcg_tokens($p[3])));
-	if(preg_match('/^(combo|resonance)\(([^,]+),\s*(.*)\)$/',$op,$p)) return ($p[1]==='combo'?'🔗连击 '.$p[2]:'🎨余韵 '.($colors[$p[2]] ?? $p[2])).'：'.fcg_short_token($p[3],$card);
+	if(preg_match('/^(combo|resonance)\(([^,]+),\s*(.*)\)$/',$op,$p)) return ($p[1]==='combo'?'🔗连击 '.$p[2]:'🎨余韵 '.($colors[$p[2]] ?? $p[2])).'：'.implode(' · ',array_map(function($sub)use($card){return fcg_short_token($sub,$card);},fcg_tokens($p[3])));
 	if(preg_match('/^combo_(\d+)_(.*)$/',$op,$p)) return '🔗连击 '.$p[1].'：'.fcg_short_token(preg_replace('/^pierce\(/','pierce_enemy(',$p[2]),$card);
 	if(strpos($op,'scale_by(')===0) return '📐增幅';
 	preg_match('/^(\w+)(?:\((.*)\))?$/',$op,$p); $key=$p[1];
@@ -233,8 +273,23 @@ function fcg_short_token($op, $card)
 		'surge_hand'=>'⚡涌动','surge_match'=>'⚡全局涌动','clear_enemy_field'=>'🌪️拆场','armor_press'=>'🪨盾压',
 		'miracle_box'=>'🎲奇迹：妙妙箱','miracle_gem'=>'🎲奇迹：赌玉','sql_inject'=>'💉注入：条件全满足',
 		'programmer_husband'=>'🍎逻辑短路：设为1','aura_cheat_miracle'=>'⛩️光环：出千',
-		'aura_deadheal'=>'⛩️光环：死疗','wish_summon'=>'🍱许愿召唤');
+		'aura_deadheal'=>'⛩️光环：死疗','wish_summon'=>'🍱许愿召唤','lock_miracle'=>'🎯奇迹必成');
 	if(isset($labels[$key])) return $labels[$key];
+	if($key==='tick_countdown') return '⏩催熟倒数 '.$n;
+	if($key==='set_wotosi_trap_if_empty') return '🪤伏击：头四 '.($n==='2'?16:12);
+	if($key==='death_booby_trap') return '💀亡语：诡雷 '.($n==='2'?16:12);
+	if($key==='miracle_ga01') return '🎲奇迹：爆弹 '.($n==='2'?8:6);
+	if($key==='miracle_elevator') return '🎲奇迹：电梯 '.($n==='2'?3:2);
+	if($key==='hoard_extract') return '🐹囤积：盾'.$n.'／血'.$n2;
+	if($key==='conscience_burst') return '⚖️良心拷问 ×'.($n==='2'?3:2);
+	if($key==='aura_build_mend') return '⛩️光环：筑城 '.$n;
+	if($key==='aura_jojo_grow') return '⛩️光环：探险 '.$n;
+	if($key==='aura_nine_lives') return '⛩️光环：九命 '.$n;
+	if($key==='aura_barrier_battery') return '⛩️光环：蓄盾 '.$n;
+	if($key==='on_summon_disarm') return '📣登场：锁臂 '.$n;
+	if($key==='on_summon_evade') return '📣登场：偏斜';
+	if($key==='on_summon_vuln') return '📣登场：破绽 '.$n;
+	if($key==='freeze_on_summon') return '📣登场：冻结 '.$n;
 	if($key==='search_kw' || $key==='on_summon_search') {
 		$kw_short=array('strike'=>'进击','trap'=>'伏击','shield_slam'=>'盾击')[$n] ?? $n;
 		return ($key==='on_summon_search'?'📣检索':'🔍检索：').$kw_short.' '.$n2;
@@ -254,7 +309,7 @@ function fcg_short_token($op, $card)
 	if($key==='shield_slam') return '🛡️盾击 '.((int)$n*10).'%';
 	if($key==='bonus_amp') return '📈临时增幅 '.((int)$n*10).'%';
 	if($key==='strike_boost') return '🔧进击强化 '.((int)$n*10).'%';
-	if($key==='field_domain') return '🏛️场地：'.array('heal_both_4_clean_freeze'=>'圣所','heal_both_6_def_1_clean_freeze'=>'圣所','valhalla_2'=>'英灵','valhalla_3'=>'英灵','peep_room_1'=>'蹲站','peep_room_2'=>'蹲站','viridian_1'=>'常磐','viridian_2'=>'常磐','digital_life_1'=>'数字生命','digital_life_2'=>'数字生命')[$n];
+	if($key==='field_domain') return '🏛️场地：'.array('heal_both_4_clean_freeze'=>'圣所','heal_both_6_def_1_clean_freeze'=>'圣所','valhalla_2'=>'英灵','valhalla_3'=>'英灵','peep_room_1'=>'蹲站','peep_room_2'=>'蹲站','viridian_1'=>'常磐','viridian_2'=>'常磐','digital_life_1'=>'数字生命','digital_life_2'=>'数字生命','baycity_park_1'=>'湾城','baycity_park_2'=>'湾城')[$n];
 	if($key==='field_countdown') return '🚨倒数 '.$n.'：'.(strpos($n2,'nuke_')===0?'核爆':'八禁');
 	if($key==='trap_set') return '🪤伏击：'.array('on_enemy_summon'=>'阔剑','on_enemy_combo2'=>'诡雷','on_enemy_big_card'=>'脉冲','on_enemy_heal_or_energy'=>'毒饵','on_enemy_heavy_hit'=>'反噬')[$n];
 	if($key==='mastery_mon') return '🌟'.$colors[$n].'极意 '.$n2.'：+'.$n3.'/+'.$v[3].'/+'.$v[4];
@@ -302,15 +357,17 @@ function fcg_token_keywords($op, $card)
 	if($out[0]==='恢复敌方') $out[0]='恢复';
 	if($out[0]==='越线进击') $out[]='进击';
 	if(strpos($op,'aura_')===0) $out[]='光环';
-	if(strpos($op,'on_summon_')===0) $out[]='登场';
+	if(strpos($op,'on_summon_')===0 || strpos($op,'freeze_on_summon(')===0) $out[]='登场';
 	if(preg_match('/光环：([\p{Han}]+)/u',$short,$aura)) $out[]=$aura[1];
-	if(preg_match('/^relay\([WRYGB],\s*\d+,\s*(.*)\)$/s',$op,$p) || preg_match('/^countdown\(\d+,\s*(.*)\)$/s',$op,$p)) {
+	if(preg_match('/^relay\((?:ALL|[WRYGB]),\s*\d+,\s*(.*)\)$/s',$op,$p) || preg_match('/^countdown\(\d+,\s*(.*)\)$/s',$op,$p)) {
 		foreach(fcg_tokens($p[1]) as $sub) $out=array_merge($out,fcg_token_keywords($sub,$card));
 	}
 	if(preg_match('/^(gamble|refactor)\((.*)\)$/',$op,$p) || preg_match('/^(mastery)\([WRYGB],\s*\d+,\s*(.*)\)$/',$op,$p)) {
 		foreach(fcg_tokens($p[2]) as $sub) $out=array_merge($out,fcg_token_keywords($sub,$card));
 	}
-	if(preg_match('/^(combo|resonance)\(([^,]+),\s*(.*)\)$/',$op,$condition)) $out=array_merge($out,fcg_token_keywords($condition[3],$card));
+	if(preg_match('/^(combo|resonance)\(([^,]+),\s*(.*)\)$/',$op,$condition)) {
+		foreach(fcg_tokens($condition[3]) as $sub) $out=array_merge($out,fcg_token_keywords($sub,$card));
+	}
 	elseif(preg_match('/^combo_(\d+)_(.*)$/',$op,$condition)) $out=array_merge($out,fcg_token_keywords(preg_replace('/^pierce\(/','pierce_enemy(',$condition[2]),$card));
 	return array_values(array_unique($out));
 }

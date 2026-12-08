@@ -32,22 +32,24 @@ try {
         $payload=json_decode($catalog[$id]['reward_payload'],true);
         dbcheck($payload['series']==='vol3' && count(fcg_pack_pool($payload))===$count,'Vol.3 seed has correct pack population');
     }
-    foreach(array(47=>40,48=>40,49=>20) as $id=>$count) {
+    foreach(array(47=>40,48=>40,49=>20,50=>40,51=>40,52=>20) as $id=>$count) {
         $payload=json_decode($catalog[$id]['reward_payload'],true);
-        dbcheck($payload['series']==='vol4' && count(fcg_pack_pool($payload))===$count,'Vol.4 seed has correct pack population');
+        dbcheck(in_array($payload['series'],array('vol4','vol5'),true) && count(fcg_pack_pool($payload))===$count,'Vol.4/5 seed has correct pack population: '.$id);
     }
     // Simulate an existing Vol.2/Vol.3 installation within these disposable test tables.
-    $db->query("DELETE FROM {$gtablepre}shop_items WHERE item_id IN (43,44,45,47,48,49)");
+    $db->query("DELETE FROM {$gtablepre}shop_items WHERE item_id IN (43,44,45,47,48,49,50,51,52)");
     fcg_ensure_social_storage();
     $vol3=array();foreach(fcg_catalog(true) as $id=>$row) if((json_decode($row['reward_payload'],true)['series'] ?? '')==='vol3') $vol3[$id]=$row;
     dbcheck(count($vol3)===3,'existing installation receives all Vol.3 packs');
     $vol4=array();foreach(fcg_catalog(true) as $id=>$row) if((json_decode($row['reward_payload'],true)['series'] ?? '')==='vol4') $vol4[$id]=$row;
     dbcheck(count($vol4)===3,'existing installation receives all Vol.4 packs');
+    $vol5=array();foreach(fcg_catalog(true) as $id=>$row) if((json_decode($row['reward_payload'],true)['series'] ?? '')==='vol5') $vol5[$id]=$row;
+    dbcheck(count($vol5)===3,'existing installation receives all Vol.5 packs');
     $custom_id=(int)key($vol4);
     $db->query("UPDATE {$gtablepre}shop_items SET price_credits2=17,enabled=0 WHERE item_id=$custom_id");
     fcg_ensure_social_storage();fcg_ensure_social_storage();
     $vol4=array();foreach(fcg_catalog(true) as $id=>$row) if((json_decode($row['reward_payload'],true)['series'] ?? '')==='vol4') $vol4[$id]=$row;
-    dbcheck(count($vol4)===3 && (int)$vol4[$custom_id]['price_credits2']===17 && (int)$vol4[$custom_id]['enabled']===0,'Vol.4 upgrade is idempotent and preserves admin price and visibility');
+    dbcheck(count($vol4)===3 && (int)$vol4[$custom_id]['price_credits2']===17 && (int)$vol4[$custom_id]['enabled']===0,'Vol.4/5 upgrade is idempotent and preserves admin price and visibility');
     $db->query("INSERT INTO {$gtablepre}game (groomid,gruleset,gamevars) VALUES (0,'','{}'),(1,'FCG','{}')");
     $db->query("INSERT INTO {$gtablepre}users (uid,username,password,credits2,nicksrev,roomid,groupid) VALUES (1,".fcg_sql($cuser).','.fcg_sql($cpass).",1000,'{\"nicks\":[0]}',0,1)");
     $s=fcg_request(array('action'=>'status'),1000);

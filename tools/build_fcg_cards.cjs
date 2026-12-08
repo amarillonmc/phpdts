@@ -1,12 +1,16 @@
 // Rebuild the authored card data and art job list from the approved consultation document.
 // Usage:
-//   node tools/build_fcg_cards.cjs <Vol.1 doc> <ref-dir> [Vol.2 doc] [Vol.3 doc] [Vol.4 doc]
+//   node tools/build_fcg_cards.cjs <Vol.1 doc> <ref-dir> [Vol.2 doc] [Vol.3 doc] [Vol.4 doc] [Vol.5 doc]
 //   node tools/build_fcg_cards.cjs --append-vol4 <Vol.4 doc> <ref-dir>
+//   node tools/build_fcg_cards.cjs --append-vol5 <Vol.5 doc> <ref-dir>
 const fs = require('fs');
 const path = require('path');
-const appendVol4 = process.argv[2] === '--append-vol4';
-const refRoot = appendVol4 ? process.argv[4] : process.argv[3];
-const sourceFiles = appendVol4 ? [process.argv[3]] : [process.argv[2], process.argv[4], process.argv[5], process.argv[6]].filter(Boolean);
+const modeFlag = process.argv[2];
+const appendVol4 = modeFlag === '--append-vol4';
+const appendVol5 = modeFlag === '--append-vol5';
+const appendMode = appendVol4 || appendVol5;
+const refRoot = appendMode ? process.argv[4] : process.argv[3];
+const sourceFiles = appendMode ? [process.argv[3]] : [process.argv[2], process.argv[4], process.argv[5], process.argv[6], process.argv[7]].filter(Boolean);
 const source = sourceFiles.map(file=>fs.readFileSync(file, 'utf8')).join('\n');
 const root = path.resolve(__dirname, '..');
 const cardsPhpPath = path.join(root, 'gamedata/ruleset/FCG/cards.php');
@@ -40,7 +44,7 @@ for (const line of source.split(/\r?\n/)) {
     const id = (pair-1)*2+up, costs=clean(c[4]).match(/(\d+)E/g);
     const stats=variant(c[4],up).match(/(\d+)\/(\d+)\/(\d+)/);
     const card={id,pair,name:names[up],color:color[c[1]],type:c[2].includes('Monster')?'monster':'spell',rare:c[2].includes('Rare'),upgraded:!!up,cost:Number(costs[Math.min(up,costs.length-1)].replace('E','')),atk:stats?+stats[1]:0,def:stats?+stats[2]:0,hp:stats?+stats[3]:0,ops:variant(c[5],up,true),flavor:flavors[up]||flavors[0],unlimited:pair<=12,art:'img/fcg/cards/'+String(id).padStart(3,'0')+'.png'};
-    card.series=pair<=75?'vol1':pair<=115?'vol2':pair<=155?'vol3':'vol4';
+    card.series=pair<=75?'vol1':pair<=115?'vol2':pair<=155?'vol3':pair<=195?'vol4':'vol5';
     card.ops=card.ops.split(/\n【|\n💘/)[0].trim();
     cards.push(card);
     const jobRefs = pair>=156 && up===0 ? [] : refs;
@@ -50,12 +54,16 @@ for (const line of source.split(/\r?\n/)) {
     jobs.push({id,name:card.name,path:card.art,refs:jobRefs,prompt:cleanPromptBody(prompts[up+1])+suffix});
   }
 }
-const expected=appendVol4?80:(process.argv[6]?390:process.argv[5]?310:process.argv[4]?230:150);
+const expected=appendMode?80:(process.argv[7]?470:process.argv[6]?390:process.argv[5]?310:process.argv[4]?230:150);
 if(cards.length!==expected || new Set(cards.map(c=>c.id)).size!==expected) throw new Error('Expected all '+expected+' distinct cards, got '+cards.length);
-// Keep any manually rebalanced Vol.1-3 cards already in cards.php rather than overwriting from older design docs.
+// Keep any manually rebalanced Vol.1-3 cards (and Vol.4 when appending Vol.5) already in cards.php rather than overwriting from older design docs.
 const existing = readExistingCards();
 let finalCards = cards;
-if (appendVol4) {
+if (appendVol5) {
+  const baseCards = existing.filter(c=>c.id<390);
+  if (baseCards.length!==390) throw new Error('Expected 390 existing cards before appending Vol.5, got '+baseCards.length);
+  finalCards = [...baseCards, ...cards].sort((a,b)=>a.id-b.id);
+} else if (appendVol4) {
   const baseCards = existing.filter(c=>c.id<310);
   if (baseCards.length!==310) throw new Error('Expected 310 existing base cards before appending Vol.4');
   finalCards = [...baseCards, ...cards].sort((a,b)=>a.id-b.id);
@@ -73,8 +81,8 @@ fs.mkdirSync(path.join(root,'gamedata/ruleset/FCG'),{recursive:true});
 fs.mkdirSync(path.join(root,'img/fcg/cards'),{recursive:true});
 fs.mkdirSync(path.join(root,'doc/fcg'),{recursive:true});
 fs.writeFileSync(cardsPhpPath,"<?php\nif(!defined('IN_GAME')) exit('Access Denied');\nreturn json_decode(<<<'FCG_CARDS'\n"+JSON.stringify(finalCards,null,2)+"\nFCG_CARDS\n, true);\n");
-for(const series of ['vol1','vol2','vol3','vol4']) {
-  const list=jobs.filter(j=>series==='vol1'?j.id<150:series==='vol2'?j.id>=150&&j.id<230:series==='vol3'?j.id>=230&&j.id<310:j.id>=310);
+for(const series of ['vol1','vol2','vol3','vol4','vol5']) {
+  const list=jobs.filter(j=>series==='vol1'?j.id<150:series==='vol2'?j.id>=150&&j.id<230:series==='vol3'?j.id>=230&&j.id<310:series==='vol4'?j.id>=310&&j.id<390:j.id>=390);
   if(list.length) fs.writeFileSync(path.join(root,'doc/fcg/'+(series==='vol1'?'':series+'-')+'art-jobs.json'),JSON.stringify(list,null,2)+'\n');
 }
 const styleRef = path.join(root, 'img/fcg/fireseeds/01.png');
@@ -86,11 +94,11 @@ const portraits = source.split(/\r?\n/).filter(line=>/^\| \d{2} \|/.test(line)).
   return {id,name:clean(c[1]),path:'img/fcg/fireseeds/'+String(id).padStart(2,'0')+'.png',refs,
     prompt:clean(c[4]).replace('"WARNING" paper slips','warning-symbol paper slips')+' Single full-body small chibi Fireseed portrait, square composition, dark virtual background. First reference is the small Fireseed body and art style; second reference supplies the character hair, eyes, ear/eye details and identity adapted into the new outfit, not adult proportions. No readable text, letters, numbers, border, UI or watermark.'};
 });
-const expectedPortraits = appendVol4?4:(process.argv[6]?24:process.argv[5]?20:process.argv[4]?16:12);
+const expectedPortraits = appendMode?4:(process.argv[7]?28:process.argv[6]?24:process.argv[5]?20:process.argv[4]?16:12);
 if(portraits.length!==expectedPortraits) throw new Error('Unexpected Fireseed portrait count: '+portraits.length);
 fs.mkdirSync(path.join(root,'img/fcg/fireseeds'),{recursive:true});
-for(const series of ['vol1','vol2','vol3','vol4']) {
-  const list=portraits.filter(j=>series==='vol1'?j.id<=12:series==='vol2'?j.id>12&&j.id<=16:series==='vol3'?j.id>=18&&j.id<=21:j.id>=22);
+for(const series of ['vol1','vol2','vol3','vol4','vol5']) {
+  const list=portraits.filter(j=>series==='vol1'?j.id<=12:series==='vol2'?j.id>12&&j.id<=16:series==='vol3'?j.id>=18&&j.id<=21:series==='vol4'?j.id>=22&&j.id<=25:j.id>=26);
   if(list.length) fs.writeFileSync(path.join(root,'doc/fcg/'+(series==='vol1'?'':series+'-')+'portrait-jobs.json'),JSON.stringify(list,null,2)+'\n');
 }
 console.log('Cards',finalCards.length,'Rare',finalCards.filter(c=>c.rare).length,'Colors',counts(finalCards));

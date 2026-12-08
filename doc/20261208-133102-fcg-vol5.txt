@@ -1,0 +1,48 @@
+2026-12-08 FCG Vol.5「异色转接」全量代码、配置与美术资源实装变更记录
+
+一、改了什么
+1. 卡牌配置与构建工具：
+   - tools/build_fcg_cards.cjs：新增 --append-vol5 增量追加模式及五卷系列划分（vol1..vol5），在完整保留已有 0..389 张卡（含 Vol.4）数值的前提下追加 Vol.5 共 40 对 / 80 张卡牌（ID 390..469；全库 470 张、五色严格各 94 张、Rare 共 132 张），并产出生图任务清单 doc/fcg/vol5-art-jobs.json（80 项，ID 390..469）与 doc/fcg/vol5-portrait-jobs.json（4 项，ID 26..29）。
+   - gamedata/ruleset/FCG/cards.php：写入 Vol.5 全量 80 张卡牌数据与系列标记 vol5（零新卡面词条，覆盖五色转接、既有前四卷关键词深度合流及 #203 升级版「真相之门」横置倒数 99 梗）。
+   - gamedata/ruleset/FCG/npc_decks.php：新增 Vol.5 收官拟态种火对手 30..33（✦谐律的燧火、✦筑梦的炬火、✦回响的熔火、✦叩门的霞火）各自对应的 32 张 HARD 认真模式构筑。
+2. 战斗引擎、说明文案与自适应 AI：
+   - include/fcg/engine.php：
+     * 扩展 fcg_find_relay()、fcg_can_pay_relay()、fcg_play()、mirror_last_spell 与 fcg_ai()，支持 relay(ALL, N, sub_ops) 五色门槛校验与原子扣除（覆唱亦按施放方自身五色池重判扣费）；
+     * 新增场地/伏击逻辑：baycity_park_1/2（通过 fcg_lowest_energy_color() 自动补充当前存量最少颜色能量并加防/回血）与 wotosi_trap_1/2（对敌 ≥4 费出牌造成直伤与破绽）；
+     * 新增法术算子：tick_countdown（立即推进己方倒数 1 回合或兜底抽牌回红能）、lock_miracle（接入既有及新增奇迹效果并保证同卡必中且单发后清零，不乘算上限）、set_wotosi_trap_if_empty、miracle_ga01、miracle_elevator、hoard_extract、conscience_burst（接入 fcg_is_direct_dmg_spell）；
+     * 实装 4 位帮手光环/亡语与登场尾缀：fcg_trigger_build_mend()（#197 筑城火种在重构或异色转接时获符盾并回血）、aura_jojo_grow（#212 乔乔在连击/异色转接先涨攻再破隐追击）、aura_nine_lives（#220 百命猫在己方帮手重生及退场时均回血补白绿能）、aura_barrier_battery（#228 一一五有符盾时回合末续盾补蓝白能）、death_booby_trap（#213 猫派怪盗瞬身亡语盖放诡雷或兜底直伤），以及 on_summon_disarm/evade/vuln、freeze_on_summon；
+     * 在 fcg_opponents() 末尾新增对手 #30..#33（Lv 7/7/8/8、HP 120/120/125/130，均支持 Lv+2/HP+25 HARD 挑战，不重不漏平分 40 对新卡）。
+   - include/fcg/presentation.php：补充 fcg_field_rules()、fcg_card_rules()、fcg_short_token()、fcg_token_keywords() 对 relay(ALL, ...) 与全部 Vol.5 新增算子的中文说明及关键词检索支持，并修正正则捕获组索引与 freeze_on_summon(N) 登场关键词匹配。
+   - include/fcg/adaptive.php：扩展 relay 正则识别 (ALL|[WRYGB])，继续把异色/五色转接剥离于单色构筑先验之外，并补全 Vol.5 新算子静态估值分支。
+3. 轮抽、卡包商店、社交、后台与前端：
+   - include/fcg/draft.php：Layer 5 最终对手池从 range(17,29) 扩充至 range(17,33)。
+   - include/fcg/account.php：fcg_pack_pool() 允许 'vol5' 系列过滤。
+   - gamedata/fcg_shop.php：新增卡包 ID 50（转接表象包 Vol.5，10 切糕）、51（转接深潜包 Vol.5，60 切糕）、52（合流残响包 Vol.5 稀有，150 切糕）。
+   - include/fcg/social.php：fcg_ensure_social_storage() 自动为已安装站点补种 'vol5' 商品目录。
+   - include/admin/shopmng.php：$shop_series 新增 'vol5' => 'Vol.5 · 异色转接'。
+   - include/fcg/fcg.js：补充 vol5 系列标签、卡册系列下拉、大厅对手分组 [30,34,'异色转接 · Vol.5']，并扩展 relayReady()/relayBadge() 安全处理 c.relay.color === 'ALL'（防止访问 colors['ALL'] 报错）。
+4. 测试与文档归档：
+   - gamedata/tests/fcg_test.php：更新总卡数 470、每色 94、非稀有表象/深潜池 169、对手 34 / HARD 28、轮抽 Layer 5 池 range(17,33) 等全局断言，并新增 Vol.5 专项机制测试（#203 真相之门 ALL7 原子扣费与倒数 2 延迟引爆、#199 覆唱 ALL 重判、#207 帧间电梯催熟与空发兜底、#211/#231 锁定大成功、#217 湾城公园、#214 我头四伏击、#197/#212/#213/#220/#228 光环亡语、#223×#235 注入囤积与 #224 良心拷问）。
+   - gamedata/tests/fcg_database_test.php：补充 Vol.5 商店卡包 50..52 卡池与升级补种幂等断言。
+   - 同步归档定稿文案至 doc/design/fcg_vol5_cardpool_and_artprompts.md 及企划工作区 knowledge/05-游戏系统与模式设定/FCG-Phase5-Vol5-CrossRelay-HANDOFF.md、FCG-Vol5-CardPool-And-ArtPrompts.md。
+5. 美术资源生成与规格裁切：
+   - 按 doc/fcg/vol5-portrait-jobs.json 与 doc/fcg/vol5-art-jobs.json 使用 image-generator（gemini-3.1-flash-image）完成全部 84 张美术出图并居中裁切为 451x451 RGB PNG：
+     * img/fcg/fireseeds/26..29.png（4 张 Vol.5 拟态种火立绘）；
+     * img/fcg/cards/390..469.png（80 张 Vol.5 全量卡面，含 12 张角色升级卡参照人设原画生成并移除原画背景二维码/二进制数字/袖标字样）。
+
+二、为什么
+- 完成 FCG 正式上线前最后一个扩充包「异色转接」的全量卡池与机制实装，在不新增卡面词条的前提下，把 Vol.1–Vol.4 的低存量旧机制与双色/五色转接、重构电池深度打通，使全库收束至 235 对 / 470 张（五色各 47 对 / 94 张）。
+
+三、如何验证（命令行环境 / PHP 7.4.33）
+- php -d short_open_tag=1 -l 对全部 12 个新增/改动 PHP 文件执行语法检查，全部 0 报错（No syntax errors detected）。
+- node --check include/fcg/fcg.js 与 node --check tools/build_fcg_cards.cjs 均通过（退出码 0）。
+- php -d short_open_tag=1 -d extension_dir=ext -d extension=mbstring -r "define('IN_GAME', true); require 'gamedata/tests/fcg_test.php';" -> FCG: 6541 checks passed.（退出码 0；含 84 张 Vol.5 立绘/卡图全部落盘后的完整校验）。
+- PowerShell System.Drawing.Image 批量巡检 img/fcg/fireseeds/26..29.png（4 张）与 img/fcg/cards/390..469.png（80 张）：Checked: 84, Bad: 0，全部存在且尺寸严格为 451x451 PNG；并人工视觉抽检全 4 张种火立绘与 393/400/401/403/404/405/406/407/419/421/423/426/427/435/437/439/447/453/455/463/467/469 等重点角色及捏他卡，画面均无可读文字/边框或结构缺陷。
+- php -d short_open_tag=1 -d extension_dir=ext -d extension=mbstring -r "define('IN_GAME', true); require 'gamedata/tests/fcg_skills_test.php';" -> All club23 tests passed. FCG skills: 40 checks passed.（退出码 0）。
+- 检查 cards.php 系列计数：vol1=150, vol2=80, vol3=80, vol4=80, vol5=80（合计 470 张，原有 0..389 完整保留）。
+
+四、已知限制
+1. 本次 CLI 会话未连接真实 MySQL 执行 gamedata/tests/fcg_database_test.php --local-db，也未在真实浏览器对局中执行前后端 UI 与商城购买联调。
+
+English Summary:
+Completed full implementation and artwork generation for FCG Vol.5 ("异色转接", Pairs #196..#235, IDs 390..469, bringing total card pool to 470 / 94 per color): expanded `tools/build_fcg_cards.cjs` (`--append-vol5`), added `relay(ALL, N)` 5-color support, new ops (`tick_countdown`, `lock_miracle`, `baycity_park`, `wotosi_trap`, `miracle_ga01`, `miracle_elevator`, `hoard_extract`, `conscience_burst`), 4 helper auras/deathrattles, opponents #30..#33 with 32-card HARD decks, Draft Layer 5, shop packs 50..52, `fcg.js` UI support for `ALL` relays, all 84 `451x451` PNG artworks (`img/fcg/fireseeds/26..29.png` and `img/fcg/cards/390..469.png`) verified with `Checked: 84, Bad: 0`, and regression tests passing (`fcg_test.php`: 6541 checks passed; `fcg_skills_test.php`: 40 checks passed on PHP 7.4.33). Live MySQL (`--local-db`) and browser playtesting remain unexecuted in this CLI session.
