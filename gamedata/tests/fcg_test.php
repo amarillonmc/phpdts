@@ -37,7 +37,7 @@ foreach(array('m','f') as $gender) fcg_test(count(get_iconlist())===43,'enabled 
 $db->rule='FCG';$groomid=0;
 fcg_test(count(get_iconlist())===21,'main-room profile still offers default avatar range');
 unset($db,$iconlimit,$icon,$gender,$groomid,$gtablepre);
-fcg_test(count($cards)===310,'310 independent card IDs');
+fcg_test(count($cards)===390,'390 independent card IDs');
 // Keyword filters and the classroom share the card's own labels, including conditional effects.
 fcg_test(fcg_token_keywords('resonance(W,draw(1))',$cards[156])===array('余韵','抽牌'),'resonance includes its conditional draw keyword');
 fcg_test(fcg_token_keywords('combo_2_pierce(7)',$cards[172])===array('连击','穿透直伤'),'legacy combo uses spell damage keyword');
@@ -48,12 +48,12 @@ fcg_test(fcg_token_keywords('on_summon_eat_poison(3)',$cards[214])===array('吞�
 fcg_test(fcg_token_keywords('gain_hp(enemy,5)',$cards[210])===array('恢复'),'healing keyword independent of target');
 $glossary=fcg_card_glossary($cards[156]);
 fcg_test($glossary[1]['keywords']===array('余韵','抽牌') && $glossary[1]['text']==='上一张牌为白色时：抽 1 张牌。','reference keeps condition and value with keywords');
-foreach(fcg_colors() as $c) fcg_test(count(fcg_pack_pool(array('color'=>$c)))===62,'balanced color '.$c);
+foreach(fcg_colors() as $c) fcg_test(count(fcg_pack_pool(array('color'=>$c)))===78,'balanced color '.$c);
 foreach(array(array(array('upgraded'=>false,'rare'=>false,'series'=>'vol1'),57),array(array('upgraded'=>false,'series'=>'vol1'),75),array(array('upgraded'=>true,'series'=>'vol1'),75),array(array('rare'=>true,'series'=>'vol1'),36),array(array('series'=>'vol2'),80),array(array('series'=>'vol2','rare'=>true),30)) as $case) fcg_test(count(fcg_pack_pool($case[0]))===$case[1],'pack population');
 $catalog=require GAME_ROOT.'gamedata/fcg_shop.php';
 foreach($catalog as $item) if(in_array($item[0],array(2,8),true)) {
 	$pool=fcg_pack_pool($item[6]);
-	fcg_test(count($pool)===109,'rebalanced shop pool keeps existing energy cards');
+	fcg_test(count($pool)===139,'rebalanced shop pool keeps existing energy cards');
 	foreach($pool as $id) fcg_test(!$cards[$id]['rare'] && $cards[$id]['upgraded']===($item[0]===8),'seed pack excludes rare and respects upgrade tier');
 }
 fcg_test_throws(function(){fcg_pack_pool(array('color'=>'purple'));},'invalid pool');
@@ -126,7 +126,7 @@ $public=fcg_public_state($data,$user,true,100);fcg_test(!isset($public['match'][
 
 // All opponent decks are legal; complete automated matches exercise the timer loop until an outcome.
 foreach(fcg_opponents() as $o) {
-	fcg_validate_deck($o['deck'],array_fill(0,310,100));
+	fcg_validate_deck($o['deck'],array_fill(0,390,100));
 	$m=fcg_new_match(fcg_starter_deck(),$o['id'],100);fcg_advance($m,100000);
 	fcg_test($m['result']!==null,'offline match terminates '.$o['id']);
 }
@@ -211,11 +211,11 @@ $data['pvp_wins']=9;fcg_pvp_reward($data,$user,2,array(151),86500,$key);fcg_test
 $data=fcg_new_account();$user['nicksrev']='';foreach(range(4,20) as $i)$data['wins'][$i]=1;fcg_settle($data,$user);fcg_test(!fcg_title_owned($user,9106),'new opponents do not substitute for initial seventeen');foreach(range(0,16) as $i)$data['wins'][$i]=1;fcg_settle($data,$user);fcg_test(fcg_title_owned($user,9106),'old seventeen achievement unchanged');
 // Phase 3: HARD is a server-validated variant; normal decks and rewards remain available.
 $opponents=fcg_opponents(); $npc_decks=fcg_npc_decks();
-fcg_test(count($opponents)===26 && count($npc_decks['hard'])===20,'26 opponents and exactly 20 hard decks');
-foreach(array_merge(range(5,20),range(22,25)) as $id) {
+fcg_test(count($opponents)===30 && count($npc_decks['hard'])===24,'30 opponents and exactly 24 hard decks');
+foreach(array_merge(range(5,20),range(22,29)) as $id) {
 	$o=$opponents[$id]; $hard=fcg_new_match(fcg_starter_deck(),$id,100,true); $normal=fcg_new_match(fcg_starter_deck(),$id,100);
 	fcg_test(count($npc_decks['hard'][$id])===32,'hard has 32 cards '.$id);
-	fcg_validate_deck($npc_decks['hard'][$id],array_fill(0,310,100));
+	fcg_validate_deck($npc_decks['hard'][$id],array_fill(0,390,100));
 	$actual=array_merge($hard['sides'][1]['hand'],$hard['sides'][1]['deck']); sort($actual); $expected=$npc_decks['hard'][$id]; sort($expected);
 	fcg_test($actual===$expected && $hard['sides'][1]['hp']===$o['hp']+25 && $o['hard_level']===$o['level']+2,'hard deck and stats '.$id);
 	fcg_test($normal['drop_pool']===$o['deck'] && $normal['sides'][1]['hp']===$o['hp'],'normal unchanged '.$id);
@@ -228,7 +228,7 @@ foreach(array_merge(range(5,20),range(22,25)) as $id) {
 	fcg_test($new_rate>=$old_rate,'signature drops not diluted '.$id);
 	fcg_advance($hard,100000); fcg_test($hard['result']!==null,'hard match terminates '.$id);
 }
-foreach(array(0,4,21,26) as $id) fcg_test_throws(function()use($id){fcg_new_match(fcg_starter_deck(),$id,100,true);},'unsupported hard opponent '.$id);
+foreach(array(0,4,21,30) as $id) fcg_test_throws(function()use($id){fcg_new_match(fcg_starter_deck(),$id,100,true);},'unsupported hard opponent '.$id);
 fcg_test_throws(function(){fcg_new_match(fcg_starter_deck(),5,100,'1');},'hard must be boolean');
 $data=fcg_new_account(); $user=array('nicksrev'=>'','credits2'=>0);
 fcg_test_throws(function()use(&$data,&$user){fcg_action($data,$user,array('action'=>'start','opponent'=>5,'hard'=>true),100,false);},'hard requires FCG room');
@@ -479,7 +479,7 @@ foreach(array(array(1,3),array(25,1),array(24,1),array(25,25,1)) as $deck) forea
 $data=$ready;
 for($layer=1;$layer<=5;$layer++) {
 	fcg_test_draft_action($data,$user,'draft_battle');$opp=$data['match']['opponent'];
-	$range=$layer<=2?range(0,4):($layer===3?range(5,10):($layer===4?range(11,16):range(17,25)));
+	$range=$layer<=2?range(0,4):($layer===3?range(5,10):($layer===4?range(11,16):range(17,29)));
 	fcg_test(in_array($opp,$range,true) && $data['match']['sides'][1]['hp']===$opponents[$opp]['hp']+5*($layer-1),'layer opponent band and HP '.$layer);
 	$data['match']['result']='win';$data['match']['sides'][0]['hp']=40;fcg_settle($data,$user);
 	fcg_test($data['run']['stage']==='node' && $data['run']['wins']===$layer,'victory offers choice including fifth layer');
@@ -581,8 +581,8 @@ fcg_turn($m);fcg_test($m['sides'][1]['played_cards']===array(),'existing match r
 
 // Vol.3: costs, conditional effects, field lifetime and hidden information.
 fcg_test(count(fcg_pack_pool(array('series'=>'vol3')))===80 && count(fcg_pack_pool(array('series'=>'vol3','rare'=>true)))===26,'Vol.3 preserves all 13 authored rare pairs');
-foreach(range(17,25) as $opponent) {
-	$run=array('layer'=>5,'opponents'=>array_values(array_diff(range(17,25),array($opponent))));fcg_draft_prepare_battle($run);
+foreach(range(17,29) as $opponent) {
+	$run=array('layer'=>5,'opponents'=>array_values(array_diff(range(17,29),array($opponent))));fcg_draft_prepare_battle($run);
 	fcg_test($run['opponent']===$opponent,'every final-layer opponent remains eligible: '.$opponent);
 }
 foreach(fcg_colors() as $color) fcg_test(count(fcg_pack_pool(array('series'=>'vol3','color'=>$color)))===16,'Vol.3 color balance '.$color);
@@ -597,14 +597,14 @@ fcg_test(fcg_card_cost($m['sides'][0],0)===0 && fcg_card_cost($m['sides'][0],1)=
 $s=fcg_side(array());$s['hand']=array(254);$s['discarded_match']=40;fcg_test(fcg_card_cost($s,0)===0,'surge has zero floor');
 $m=fcg_test_ready(array(260));$m['sides'][0]['surge'][0]=7;$m['sides'][0]['energy']['R']=2;fcg_play($m,0,0);
 fcg_test($m['sides'][0]['energy']['R']===0 && $m['sides'][0]['monster']['id']===260,'actual reduced cost paid');
-$m=fcg_test_ready(array(262));fcg_play($m,0,0);fcg_test(count($m['sides'][0]['hand'])===2 && $m['sides'][0]['energy']['Y']===96,'playing refactor card does not also discard it');
+$m=fcg_test_ready(array(262));fcg_play($m,0,0);fcg_test(count($m['sides'][0]['hand'])===2 && $m['sides'][0]['energy']['Y']===95,'playing refactor card does not also discard it');
 $m=fcg_test_ready(array(263));$m['sides'][0]['energy']['Y']=0;fcg_discard_slot($m,0,0);
-fcg_test(count($m['sides'][0]['hand'])===2 && $m['sides'][0]['energy']['Y']===4 && $m['sides'][0]['regen']===0 && $m['sides'][0]['discarded_match']===1,'manual refactor free, no regen penalty');
+fcg_test(count($m['sides'][0]['hand'])===1 && $m['sides'][0]['energy']['Y']===4 && $m['sides'][0]['regen']===0 && $m['sides'][0]['discarded_match']===1,'manual refactor free, no regen penalty');
 $m=fcg_test_ready(array(257,0,258));$m['sides'][0]['surge'][2]=5;fcg_play($m,0,0);
 fcg_test($m['sides'][0]['hand']===array(0) && $m['sides'][1]['hp']==192 && $m['sides'][0]['atk']==7 && $m['sides'][0]['barrier']==16 && $m['sides'][0]['endure']===1,'gamble chooses rightmost lowest actual cost and chains refactor');
 $m=fcg_test_ready(array(257));fcg_play($m,0,0);fcg_test($m['sides'][0]['atk']==7 && $m['sides'][0]['regen']===0,'empty hand gamble succeeds');
 $m=fcg_test_ready(array(264));fcg_discard_slot($m,0,0);fcg_test($m['sides'][0]['monster']['id']===264,'discarded mecha summons itself');
-$m['sides'][0]['hp']=100;$m['sides'][0]['hand']=array(264);fcg_discard_slot($m,0,0);fcg_test($m['sides'][0]['hp']==110 && $m['sides'][0]['def']==4,'mecha refactor with resident helper heals instead of escort');
+$m['sides'][0]['hp']=100;$m['sides'][0]['hand']=array(264);fcg_discard_slot($m,0,0);fcg_test($m['sides'][0]['hp']==105 && $m['sides'][0]['def']==4,'mecha refactor with resident helper heals instead of escort');
 $m=fcg_test_ready(array(268));fcg_discard_slot($m,0,0);fcg_field_turn($m,0);
 fcg_test($m['sides'][0]['field']['op']==='digital_life_1' && $m['sides'][1]['hp']==196,'digital refactor uploads a damaging domain');
 $m=fcg_test_ready();fcg_summon($m,0,$cards[269]);$m['sides'][0]['monster']['abilities'][]='rebirth_once';$m['sides'][0]['monster']['hp']=0;fcg_finish($m);
@@ -649,7 +649,7 @@ $m=fcg_test_ready(array(251));fcg_play($m,0,0);fcg_packet($m['sides'][1],$m['sid
 fcg_test($m['sides'][0]['field']!==null,'mirror waits for heavy hit');fcg_packet($m['sides'][1],$m['sides'][0],20,0,false,null,false,$m,0);
 fcg_test($m['sides'][0]['hp']==190 && $m['sides'][1]['hp']==174 && $m['sides'][0]['played_cards']===array(251),'heavy hit reflects original plus six and reduces to one');
 $m=fcg_test_ready(array(253));$m['sides'][1]['hand']=array(234);fcg_play($m,1,0);$m['sides'][0]['energy']['Y']=10;fcg_play($m,0,0);
-fcg_test(!$m['sides'][1]['field'] && $m['sides'][1]['played_cards']===array(234) && $m['sides'][0]['energy']['Y']===14 && $m['sides'][0]['def']==9,'clear field disarms without triggering and rewards');
+fcg_test(!$m['sides'][1]['field'] && $m['sides'][1]['played_cards']===array(234) && $m['sides'][0]['energy']['Y']===12 && $m['sides'][0]['def']==9,'clear field disarms without triggering and rewards');
 
 $m=fcg_test_ready(array(277));$m['sides'][0]['gen']['R']=3;$m['sides'][0]['hp']=40;fcg_play($m,0,0);fcg_test($m['sides'][1]['hp']==182,'mastery fails below threshold');
 $m=fcg_test_ready(array(277));$m['sides'][0]['gen']['R']=4;$m['sides'][0]['hp']=40;fcg_play($m,0,0);fcg_test($m['sides'][1]['hp']==154,'mastery and desperate nested effects');
@@ -673,7 +673,7 @@ fcg_test($m['sides'][1]['def']===1 && $m['sides'][1]['atk']===30 && $m['sides'][
 $m=fcg_test_ready(array(277,309));fcg_play($m,0,0);fcg_turn($m);fcg_play($m,0,0);
 fcg_test(in_array(277,$m['sides'][0]['hand'],true) && fcg_card_cost($m['sides'][0],array_search(277,$m['sides'][0]['hand'],true))===4,'rewind persists own previous play across turn');
 $m=fcg_test_ready(array(307));$m['sides'][1]['hand']=array(279,234);fcg_play($m,1,0);fcg_play($m,1,0);fcg_play($m,0,0);
-fcg_test($m['sides'][0]['hand']===array(279) && fcg_card_cost($m['sides'][0],0)===1,'copy uses enemy last public card and cannot copy hidden trap');
+fcg_test($m['sides'][0]['hand']===array(279) && fcg_card_cost($m['sides'][0],0)===4,'copy uses enemy last public card and cannot copy hidden trap');
 
 $m=fcg_test_ready(array(281));$m['sides'][0]['gen']['Y']=4;fcg_summon($m,0,$cards[24]);fcg_summon($m,1,$cards[24]);
 $m['sides'][1]['monster']['atk']=9;$m['sides'][1]['monster']['def']=7;$m['sides'][1]['monster']['abilities']=array('escort','ephemeral','growth(1,1,1)');fcg_play($m,0,0);
@@ -717,7 +717,7 @@ fcg_test(count(fcg_quiz_definitions()['questions'])===5 && count(fcg_color_start
 foreach(fcg_colors() as $color) {
 	$deck=fcg_color_starter_decks()[$color]['cards'];
 	fcg_test(count($deck)===30,'starter has thirty cards: '.$color);
-	foreach($deck as $id) fcg_test($cards[$id]['color']===$color && $cards[$id]['series']!=='vol3','starter uses own color from Vol1/2');
+	foreach($deck as $id) fcg_test($cards[$id]['color']===$color && in_array($cards[$id]['series'],array('vol1','vol2'),true),'starter uses own color from Vol1/2');
 	fcg_test(fcg_evaluate_quiz(array_fill(0,5,$color))['recommended']===$color,'uniform quiz color');
 }
 fcg_test(fcg_evaluate_quiz(fcg_colors())['recommended']==='ORIG' && fcg_evaluate_quiz(fcg_colors())['is_random'],'flat quiz uses instinct deck');
@@ -779,5 +779,144 @@ fcg_end_turn($m,1,112);fcg_test($m['turn']===2 && $m['turn_done']===array(false,
 $m=fcg_test_ready(array(0));fcg_set_turn_mode($m,0,'think',101);fcg_test($m['deadline']===280,'switch uses original round start');fcg_set_turn_mode($m,0,'instinct',102);fcg_set_turn_mode($m,0,'think',103);fcg_test($m['deadline']===280,'repeated switching cannot reset time');
 $m=fcg_test_ready();unset($m['side_deadlines']);fcg_advance($m,100);fcg_test($m['side_deadlines']===array(110,110),'legacy in-flight match migrates without losing time');
 $bgm=fcg_load_bgm_config();fcg_test(count($bgm['tracks'])===5 && count($bgm['events'])===3,'BGM scene scaffold loads');foreach($bgm['tracks'] as $track)fcg_test($track['url']==='','BGM starts silent');
+
+// Vol.4: relay payment/order, strike/followup/shield_slam/countdown, wish_summon and passive auras.
+fcg_test(count(fcg_pack_pool(array('series'=>'vol4')))===80 && count(fcg_pack_pool(array('series'=>'vol4','upgraded'=>false)))===40 && count(fcg_pack_pool(array('series'=>'vol4','upgraded'=>true)))===40 && count(fcg_pack_pool(array('series'=>'vol4','rare'=>true)))===20,'Vol.4 pack pools');
+foreach(fcg_colors() as $color) fcg_test(count(fcg_pack_pool(array('series'=>'vol4','color'=>$color)))===16,'Vol.4 color balance '.$color);
+foreach($catalog as $seed) {
+	if($seed[0]===47) fcg_test(count(fcg_pack_pool($seed[6]))===40,'shop pack 47');
+	if($seed[0]===48) fcg_test(count(fcg_pack_pool($seed[6]))===40,'shop pack 48');
+	if($seed[0]===49) fcg_test(count(fcg_pack_pool($seed[6]))===20,'shop pack 49');
+}
+
+// Relay checks main color only for affordability, waives nothing on free/surge/SQL, and hoists prep buffs.
+$m=fcg_test_ready(array(315));$m['sides'][0]['energy']=array('W'=>4,'R'=>1,'Y'=>0,'G'=>0,'B'=>0);
+$m['sides'][0]['atk']=8;$m['sides'][1]['def']=3;fcg_summon($m,1,$cards[24]);
+fcg_test(fcg_has_playable_card($m,0),'relay card playable on main color alone');
+fcg_play($m,0,0);
+fcg_test($m['sides'][0]['energy']['W']===0 && $m['sides'][0]['energy']['R']===1 && $m['sides'][1]['hp']===197 && $m['sides'][1]['def']===3,'unrelayed strikes bypass guardian without deducting sub-color');
+
+$m=fcg_test_ready(array(315));$m['sides'][0]['energy']=array('W'=>0,'R'=>2,'Y'=>0,'G'=>0,'B'=>0);$m['sides'][0]['free'][0]=true;$m['sides'][0]['sql_inject']=1;
+$m['sides'][0]['atk']=8;$m['sides'][1]['def']=3;
+fcg_play($m,0,0);
+fcg_test($m['sides'][0]['energy']['R']===0 && $m['sides'][1]['hp']===184 && $m['sides'][1]['def']===0,'relay atomically pays sub-color even when free/SQL and sunder runs before all shots');
+
+// Free relay waives neither relay nor skips; if sub-color insufficient under free, main still fires without relay.
+$m=fcg_test_ready(array(315));$m['sides'][0]['energy']=array('W'=>0,'R'=>1,'Y'=>0,'G'=>0,'B'=>0);$m['sides'][0]['free'][0]=true;
+$m['sides'][0]['atk']=8;$m['sides'][1]['def']=3;fcg_play($m,0,0);
+fcg_test($m['sides'][0]['energy']['R']===1 && $m['sides'][1]['hp']===197,'free main cost does not waive missing relay');
+
+// #170 Blasty: relay gain_barrier(10) hoists before strike punches so punches penetrate guardian.
+$m=fcg_test_ready(array(339));$m['sides'][0]['energy']=array('R'=>5,'G'=>2,'W'=>0,'Y'=>0,'B'=>0);$m['sides'][0]['atk']=10;$m['sides'][1]['def']=3;
+fcg_summon($m,1,$cards[24]);$g_hp=$m['sides'][1]['monster']['hp'];
+fcg_play($m,0,0);
+fcg_test($m['sides'][0]['barrier']==10 && $m['sides'][1]['monster']['hp']===$g_hp && $m['sides'][1]['hp']==180,'relayed barrier penetrates lure on both strikes');
+
+// #161 Xharmer: gamble discards old card before relay draws and discounts remaining hand.
+$m=fcg_test_ready(array(321,0));$m['sides'][0]['deck']=array(26);
+fcg_play($m,0,0);
+fcg_test($m['sides'][0]['hand']===array(26) && fcg_card_cost($m['sides'][0],0)===2,'gamble resolves before relay draw and surge discount');
+
+// mirror_last_spell checks and pays relay from caster sub-color energy (Option A).
+$m=fcg_test_ready(array(114,114));$m['sides'][1]['hand']=array(331);$m['sides'][1]['energy']=array_fill_keys(fcg_colors(),10);$m['sides'][1]['atk']=6;
+fcg_play($m,1,0);
+$m['sides'][0]['atk']=6;$m['sides'][0]['energy']=array('R'=>0,'W'=>2,'Y'=>10,'G'=>0,'B'=>0);$m['sides'][1]['def']=3;
+fcg_play($m,0,0);
+fcg_test($m['sides'][0]['energy']['W']===0 && $m['sides'][0]['atk']==8 && $m['sides'][1]['def']==0,'mirror pays sub-color relay and hoists gains');
+$m['sides'][1]['def']=3;$m['sides'][0]['atk']=6;
+fcg_play($m,0,0);
+fcg_test($m['sides'][0]['energy']['W']===0 && $m['sides'][0]['atk']===6 && $m['sides'][1]['def']===3 && $m['sides'][1]['hp']==174,'mirror without sub-color runs base spell only');
+
+// Off-color relay excluded from adaptive mono solo_played evidence and prior draw bonus.
+$m=fcg_test_evo_match(array(321));$m['sides'][0]['energy']=array('W'=>5,'Y'=>2,'R'=>0,'G'=>0,'B'=>0);
+fcg_play($m,0,0);$m['turn']=3;$m['result']='win';$evo=fcg_evo_initial_state();fcg_evo_record_and_optimize($evo,$m);
+fcg_test($evo['card_stats'][321]['plr_plays']===1 && empty($evo['card_stats'][321]['plr_played_games']),'relayed off-color spell excluded from mono win evidence');
+$without=$cards[321];$without['ops']='lose_hp(self, 5); gamble(gain_atk_def(self, 4, 4))';
+fcg_test(fcg_card_prior_score($without)===fcg_card_prior_score($cards[321]),'off-color relay omitted from mono prior score');
+
+// #165 strike grow (per-card vs per-hit) and disarm on strike.
+$m=fcg_test_ready(array(328,315));$m['sides'][0]['energy']['R']=4;fcg_play($m,0,0);$m['sides'][0]['atk']=8;$m['sides'][0]['disarm']=2;fcg_play($m,0,0);
+fcg_test($m['sides'][0]['atk']===9,'base basketball grants +1 atk once per strike card');
+$m=fcg_test_ready(array(329,315));$m['sides'][0]['energy']['R']=7;$m['sides'][0]['atk']=8;fcg_play($m,0,0);fcg_play($m,0,0);
+fcg_test($m['sides'][0]['atk']===12,'upgraded basketball grants +1 atk after each strike segment');
+
+// shield_slam + bonus_amp + disarm zeroing, and followup (stealth vs frozen/empty).
+$m=fcg_test_ready(array(317));$m['sides'][0]['def']=5;$m['sides'][1]['def']=0;fcg_play($m,0,0);
+$m2=$m;fcg_turn($m2);
+fcg_test($m2['sides'][1]['hp']===$m['sides'][1]['hp']-((int)floor((10*9)/10)*2),'shield_slam amplified +100% by bonus_amp at turn end');
+$m['sides'][1]['hand']=array(152);fcg_play($m,1,0);fcg_turn($m);
+fcg_test($m['sides'][1]['hp']===200,'disarm clears bonus before bonus_amp applies');
+
+$m=fcg_test_ready(array(365,365));fcg_play($m,0,0);fcg_test($m['sides'][1]['hp']===200,'followup skips silently without monster');
+fcg_summon($m,0,$cards[170]);$m['sides'][0]['monster']['frozen']=1;fcg_play($m,0,0);
+fcg_test($m['sides'][1]['hp']===200,'followup skips frozen monster');
+$m=fcg_test_ready(array(365));fcg_summon($m,0,$cards[170]);$m['sides'][0]['monster']['atk']=10;$m['sides'][0]['energy']['R']=0;fcg_play($m,0,0);
+fcg_test($m['sides'][1]['hp']==169 && !$m['sides'][0]['monster']['stealth'],'followup doubles with stealth (breaking stealth) and triggers enemy vuln');
+
+// Countdown generic payload + strike_boost surviving until after fcg_field_turn.
+$m=fcg_test_ready(array(351,387));$m['sides'][0]['energy']=array('W'=>0,'R'=>3,'Y'=>5,'G'=>0,'B'=>2);$m['sides'][0]['atk']=10;$m['sides'][1]['def']=0;
+fcg_play($m,0,0);fcg_test($m['sides'][0]['played_cards']===array(),'countdown spell enters field instead of played pile');
+fcg_turn($m);fcg_test($m['sides'][0]['field']['turns']===1 && $m['sides'][1]['hp']==187,'countdown ticks before expiry');
+$hp_before=$m['sides'][1]['hp'];
+$m['sides'][0]['hand']=array(387);$m['sides'][0]['energy']['B']=2;$m['sides'][0]['atk']=10;$m['sides'][0]['def']=0;
+fcg_play($m,0,0);fcg_turn($m);
+fcg_test($m['sides'][0]['strike_boost']===0 && $m['sides'][0]['field']===null && in_array(351,$m['sides'][0]['played_cards'],true),'countdown resolves and strike_boost clears afterwards');
+fcg_test($m['sides'][1]['hp']==$hp_before-15-(int)floor(10*(23+3)/10)-6,'countdown strike gets same-turn strike_boost(3) and bonus(5)');
+
+// search_kw & steal_enemy_field_trap & miracle_kiko & funnel trap.
+$m=fcg_test_ready(array(310,348));$m['sides'][0]['deck']=array(0,234,315,24);
+fcg_play($m,0,0);fcg_test(in_array(315,$m['sides'][0]['hand'],true),'on_summon_search pulls strike card');
+fcg_play($m,0,0);fcg_test(in_array(234,$m['sides'][0]['hand'],true),'search_kw pulls trap card');
+
+$m=fcg_test_ready(array(347));$m['sides'][1]['hand']=array(234);fcg_play($m,1,0);$m['sides'][0]['energy']=array('W'=>0,'Y'=>3,'R'=>0,'G'=>0,'B'=>0);$m['sides'][0]['deck']=array(0);
+fcg_play($m,0,0);
+fcg_test(!$m['sides'][1]['field'] && in_array(234,$m['sides'][0]['hand'],true) && $m['sides'][0]['energy']['Y']===3 && $m['sides'][1]['played_cards']===array(),'steal_enemy_field_trap recovers hidden trap into hand');
+
+$m=fcg_test_ready(array(369));$m['sides'][0]['hp']=100;$m['sides'][1]['hand']=array(234);fcg_play($m,1,0);
+fcg_play($m,0,0);
+fcg_test($m['sides'][0]['hp']===108 && $m['sides'][0]['atk']===3 && !$m['sides'][1]['field'] && $m['sides'][1]['played_cards']===array(234),'behind miracle_kiko guarantees jackpot and harmlessly clears field');
+
+$m=fcg_test_ready(array(381));fcg_play($m,0,0);
+fcg_test($m['sides'][0]['field']['op']==='funnel_trap_2' && empty($m['sides'][0]['played_cards']),'relayed 381 places funnel trap');
+$data=fcg_new_account();$data['match']=json_decode(fcg_json($m),true);
+fcg_test(fcg_public_state($data,array('credits2'=>0),true,100)['match']['sides'][1]['field']===null && fcg_public_state($data,array('credits2'=>0),true,100)['match']['sides'][0]['field']['id']===381,'owner sees own funnel trap');
+$data['match']['sides']=array($data['match']['sides'][1],$data['match']['sides'][0]);
+fcg_test(fcg_public_state($data,array('credits2'=>0),true,100)['match']['sides'][1]['field']===array('kind'=>'trap','hidden'=>true),'enemy view hides funnel trap');
+$m['sides'][1]['hand']=array(24);fcg_play($m,1,0);
+fcg_test(!$m['sides'][0]['field'] && $m['sides'][1]['monster']['frozen']===2,'funnel trap triggers and freezes on enemy summon');
+$m=fcg_test_ready(array(381));fcg_play($m,0,0);$hp1=$m['sides'][1]['hp'];$m['sides'][1]['hand']=array(24);fcg_play($m,1,0);
+fcg_test(!$m['sides'][0]['field'] && $m['sides'][1]['hp']===$hp1-14 && $m['sides'][1]['monster']['frozen']===2,'funnel trap triggers on enemy summon, deals 14 and freezes 2');
+
+// wish_summon: liberates monster without death effects, summons highest <= cost monster temporarily, or falls back to refactor.
+$m=fcg_test_ready(array(389));fcg_summon($m,0,$cards[164]);
+$m['sides'][0]['deck']=array(31,328,150);$m['sides'][0]['energy']['Y']=0;
+fcg_play($m,0,0);
+fcg_test($m['sides'][0]['monster']['id']===328 && !empty($m['sides'][0]['monster']['wish_ephemeral']) && $m['sides'][1]['hp']===200 && in_array(164,$m['sides'][0]['played_cards'],true),'wish_summon liberates without rebirth damage and summons max<=cap');
+fcg_turn($m);
+fcg_test($m['sides'][0]['monster']===null && in_array(328,$m['sides'][0]['played_cards'],true) && $m['sides'][1]['hp']<200,'wish_ephemeral attacks then expires at turn end');
+$m=fcg_test_ready(array(389));$m['sides'][0]['deck']=array(26);$m['sides'][0]['energy']=array('W'=>0,'R'=>0,'Y'=>0,'G'=>0,'B'=>3);
+fcg_play($m,0,0);fcg_test($m['sides'][0]['hand']===array(26) && $m['sides'][0]['energy']['B']===1,'wish_summon empty board falls back to refactor');
+
+// hone_skip_attack, aura_deadheal, aura_poison_on_strike, aura_refund_direct_spell.
+$m=fcg_test_ready(array(313));$m['sides'][0]['atk']=10;$m['sides'][0]['bonus']=5;fcg_play($m,0,0);fcg_turn($m);
+fcg_test($m['sides'][1]['hp']===199 && $m['sides'][0]['atk']===14,'hone skips player direct attack and adds permanent atk');
+$m=fcg_test_ready(array(359,315));$m['sides'][0]['hp']=100;$m['sides'][0]['regen']=-4;$m['sides'][0]['barrier']=5;$m['sides'][0]['energy']=array('W'=>4,'R'=>0,'Y'=>0,'G'=>5,'B'=>0);
+fcg_play($m,0,0);fcg_play($m,0,0);fcg_turn($m);
+fcg_test($m['sides'][0]['hp']===105 && $m['sides'][0]['barrier']===5 && $m['sides'][1]['regen']===-3,'deadheal converts poison into heal and strike stacks enemy poison');
+$m=fcg_test_ready(array(375,383,373));$m['sides'][0]['energy']=array('W'=>0,'R'=>2,'Y'=>0,'G'=>4,'B'=>8);
+fcg_play($m,0,0);fcg_play($m,0,0);
+fcg_test($m['sides'][0]['energy']['B']===3,'refund_direct_spell returns 3B on relayed 6-cost direct dmg spell');
+$m['sides'][0]['energy']['B']=1;fcg_play($m,0,0);
+fcg_test($m['sides'][0]['energy']['B']===1,'unrelayed heal/cleanse without active direct damage does not trigger blue refund');
+
+$db=new class {
+	function query($sql) { return array(); }
+	function fetch_array($result) { return false; }
+};
+$gtablepre='';$titles_list=array();
+$boot=json_decode(fcg_bootstrap(array(),'test-csrf',false),true);
+fcg_test($boot['cards'][315]['relay']===array('color'=>'R','cost'=>2) && $boot['cards'][0]['relay']===null,'bootstrap exposes relay metadata cleanly');
+foreach($boot['cards'] as $card) fcg_test(!isset($card['ops']),'bootstrap never exposes raw ops');
+unset($db);
 
 echo 'FCG: '.$checks." checks passed.\n";

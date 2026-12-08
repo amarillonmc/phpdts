@@ -1,0 +1,40 @@
+2026-12-08 FCG Vol.4「兵装百艺」实装变更记录
+
+一、改了什么
+1. 卡牌与对手配置：
+   - tools/build_fcg_cards.cjs：新增 --append-vol4 生成模式，在完整保留已有 0..309 卡牌数值的前提下追加 Vol.4 共 40 对 / 80 张卡牌（ID 310..389，全库 390 张、每色 78 张、Rare 共 112 张），并生成图像任务清单 doc/fcg/vol4-art-jobs.json（80 项）与 doc/fcg/vol4-portrait-jobs.json（4 项）。
+   - gamedata/ruleset/FCG/cards.php：写入 Vol.4 全量 80 张卡数据与系列标记 vol4。
+   - gamedata/ruleset/FCG/npc_decks.php：新增 Vol.4 对手 26..29（✦砥砺的星火、✦酣畅的野火、✦伺机的狐火、✦交织的烛火，Lv 6/6/7/7、HP 115/115/120/120，对应 HARD 难度的 32 张卡组与 Lv+2/HP+25 规格）；同步补齐 adaptive 模式的 W/R/Y/G 曲线。
+2. 战斗引擎、说明文案与 AI：
+   - include/fcg/engine.php：实装核心词条 relay(C, N, sub_ops)（打出只校验主色，结算扣主费后若副色充足则原子扣除副色并前置执行备战型 op，镜像法术 mirror_last_spell 对释放者副色再次校验）、countdown 倒数机制、strike / strike_artillery（越线进击）、followup、shield_slam、bonus_amp、strike_boost（场域回合后重置）、search_kw、steal_enemy_field_trap、miracle_kiko、set_funnel_trap_if_empty（配合 funnel_trap_1/2）、wish_summon 与战败清理、hone_skip_attack、光环类（aura_deadheal / aura_strike_card_grow / aura_strike_hit_grow / aura_poison_on_strike / aura_refund_direct_spell）及 on_summon_* 等效果与 AI 防护逻辑。
+   - include/fcg/presentation.php：补充 Vol.4 新增规则、陷阱（funnel_trap_1/2）、关键词索引（含越线进击索引进击）、fcg_bootstrap() 的 relay 摘要，并修复 rtrim(..., '。') 按字节截断损坏末尾 UTF-8 字符「血」的问题（改为 preg_replace('/。$/u', '', ...)）。
+   - include/fcg/adaptive.php：补充 Vol.4 操作权重，并将带异色 relay 的单色卡从纯色先验加权、抽牌加成与 solo_played 统计中排除，避免误导构筑评估。
+3. 轮抽、卡包商店、社交与后台：
+   - include/fcg/draft.php：第 5 层（Layer 5）对手池扩展为 range(17, 29)。
+   - include/fcg/account.php：fcg_pack_pool() 支持 'vol4'。
+   - gamedata/fcg_shop.php：新增卡包 ID 47（百艺表象包，10 金）、48（百艺深潜包，60 金）、49（兵装残响包 Vol.4 稀有，150 金），避开已有称号占用 ID 46。
+   - include/fcg/social.php：fcg_ensure_social_storage() 自动初始化 'vol4' 赛季解锁，并与 'vol3' 一并补种。
+   - include/admin/shopmng.php：$shop_series 新增 'vol4' => 'Vol.4 · 兵装百艺'。
+4. 前端与测试：
+   - include/fcg/fcg.js、include/fcg/fcg.css：补充 vol4 过滤与系列名称、大厅分段（26..29 ✦「兵装百艺 · Vol.4」）、relayReady / relayBadge 检测、.fcg-relay-cost / .fcg-relay-ready 样式及 .fcg-hot 手牌高亮。
+   - gamedata/tests/fcg_test.php、gamedata/tests/fcg_database_test.php：更新全卡数/对手/HARD/Draft/商店 47..49 断言，补充 Vol.4 机制单元测试并对齐既有卡调整（253, 262, 263, 264, 307）。
+5. 美术资源与设计文档同步：
+   - 生成并裁剪为 451x451 PNG：img/fcg/fireseeds/22.png..25.png（4 张种火立绘）与 img/fcg/cards/310.png..389.png（80 张卡面）。
+   - 同步企划文档至 doc/design/fcg_vol4_cardpool_and_artprompts.md 与工作区 dts-creative-consultation 的 knowledge/05-游戏系统与模式设定/FCG-Phase4-Vol4-ArmoryArts-HANDOFF.md、FCG-Vol4-CardPool-And-ArtPrompts.md。
+
+二、为什么
+- 按策划最终定稿推进 FCG 第 4 扩展包「兵装百艺」实装：补全跨色搭配机制【转接】、扩展终局对手与轮抽池，同时保持既有 0..309 卡牌与大房间旧模式兼容不受影响（异色转接机制留待 Vol.5）。
+
+三、如何验证（命令行环境 / PHP 7.4.33）
+- php -d short_open_tag=1 -d extension_dir=ext -d extension=mbstring -r "define('IN_GAME', true); require 'gamedata/tests/fcg_test.php';" -> FCG: 5806 checks passed.（退出码 0）
+- php -d short_open_tag=1 -d extension_dir=ext -d extension=mbstring -r "define('IN_GAME', true); require 'gamedata/tests/fcg_skills_test.php';" -> All club23 tests passed. FCG skills: 40 checks passed.（退出码 0）
+- php -d short_open_tag=1 -l 对全部 12 个修改的 PHP 文件语法检查通过。
+- node --check include/fcg/fcg.js 与 node --check tools/build_fcg_cards.cjs 通过。
+- PowerShell System.Drawing.Image 批量校验 img/fcg/fireseeds/22..25.png 与 img/fcg/cards/310..389.png 共 84 个 PNG 均存在、可解码且尺寸为 451x451，并通过人工视觉抽检核心立绘与角色升级卡（含 339 去字、367 重绘双臂、373 发卡与袖带去字、22..25、317、321、331、355、356、357、365、369、380、381、382、383、388、389）。
+- git diff --check 与 git status --short 检查无空白格式错误，且无临时图像或运行配置副产物污染。
+
+四、已知限制
+- 本次 CLI 会话未执行连接真实 MySQL 的 gamedata/tests/fcg_database_test.php --local-db，也未在真实浏览器对局中完整走查前端 UI/CSS 渲染与商店交互，上线前建议补一次站点联调与实际对战抽检。
+
+English Summary:
+Implemented FCG Vol.4 ("兵装百艺") end-to-end across card definitions (IDs 310..389), engine mechanics (atomic `relay` sub-color cost + hoisting, `countdown`, `strike`/`strike_artillery`, trap/summon/aura ops), opponents #26..#29, HARD decks, adaptive AI exclusions, Draft Layer 5, shop packs #47..#49, social seeding, UI badges, unit tests (`fcg_test.php` 5806 checks passed; `fcg_skills_test.php` 40 checks passed on PHP 7.4.33), synced handoff docs, and generated all 84 verified 451x451 PNG art assets. Live DB (`--local-db`) and live browser playtests were not executed in this CLI session.

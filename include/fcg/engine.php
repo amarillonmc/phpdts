@@ -47,7 +47,7 @@ function fcg_side($deck, $hp = 80)
 	shuffle($deck);
 	return array('hp'=>$hp,'atk'=>0,'def'=>0,'regen'=>0,'energy'=>array_fill_keys(fcg_colors(),1),
 		'gen'=>array_fill_keys(fcg_colors(),1),'hand'=>array_splice($deck,0,3),'deck'=>$deck,'monster'=>null,
-		'bonus'=>0,'pierce'=>0,'thorns'=>array(0,0),'evade'=>0,'free'=>array(),
+		'bonus'=>0,'bonus_amp'=>0,'strike_boost'=>0,'pierce'=>0,'thorns'=>array(0,0),'evade'=>0,'free'=>array(),
 		'played_this_turn'=>0,'played_cards'=>array(),'last_color'=>null,'disarm'=>0,'vuln'=>0,'endure'=>0,'barrier'=>0,
 		'field'=>null,'surge'=>array(),'discarded_match'=>0,'sql_inject'=>0,'last_card'=>null);
 }
@@ -120,6 +120,25 @@ function fcg_opponents()
 		}
 		$opponents[22+$i]=array('id'=>22+$i,'name'=>'✦'.$name,'level'=>$level,'hp'=>$hp,'deck'=>$deck,
 			'portrait'=>'img/fcg/fireseeds/'.(18+$i).'.png','has_hard'=>true,'hard_hp'=>$hp+25,'hard_level'=>$level+2);
+	}
+	$vol4=array(
+		array('砥砺的星火',6,115,array(156,157,158,159,165,166,167,190,192,194)),
+		array('酣畅的野火',6,115,array(162,164,169,170,180,181,182,183,184,187)),
+		array('伺机的狐火',7,120,array(163,171,172,174,175,186,188,189,191,193)),
+		array('交织的烛火',7,120,array(160,161,168,173,176,177,178,179,185,195))
+	);
+	foreach($vol4 as $i=>$row) {
+		list($name,$level,$hp,$pairs)=$row; $deck=array(); $colors=array();
+		foreach($pairs as $pair) {
+			$id=2*($pair-1); $colors[$cards[$id]['color']]=true;
+			$deck=array_merge($deck,array($id,$id,$id+1));
+		}
+		foreach(array_keys($colors) as $color) {
+			$id=4*array_search($color,fcg_colors(),true);
+			$deck=array_merge($deck,array($id,$id,$id,$id+2,$id+2));
+		}
+		$opponents[26+$i]=array('id'=>26+$i,'name'=>'✦'.$name,'level'=>$level,'hp'=>$hp,'deck'=>$deck,
+			'portrait'=>'img/fcg/fireseeds/'.(22+$i).'.png','has_hard'=>true,'hard_hp'=>$hp+25,'hard_level'=>$level+2);
 	}
 	return $opponents;
 }
@@ -289,6 +308,57 @@ function fcg_steal(&$a, &$b, $stat, $n)
 }
 
 // Card effects are a fixed vocabulary from the approved card table, never executable PHP.
+function fcg_find_relay($ops)
+{
+	foreach(fcg_tokens($ops) as $token) {
+		if(preg_match('/^relay\(([WRYGB]),\s*(\d+),\s*(.*)\)$/s',$token,$p)) {
+			return array('color'=>$p[1],'cost'=>(int)$p[2],'ops'=>trim($p[3]),'token'=>$token);
+		}
+	}
+	return null;
+}
+
+function fcg_strip_refactor($ops)
+{
+	$out=array();
+	foreach(fcg_tokens($ops) as $token) if(strpos($token,'refactor(')!==0) $out[]=$token;
+	return implode('; ',$out);
+}
+
+function fcg_card_matches_kw($card, $kw)
+{
+	if(!empty($card['unlimited'])) return false;
+	$ops=fcg_strip_refactor($card['ops']);
+	if($kw==='strike') return (bool)preg_match('/\bstrike(?:_artillery)?\(/',$ops);
+	if($kw==='trap') return strpos($ops,'trap_set(')!==false;
+	if($kw==='shield_slam') return strpos($ops,'shield_slam(')!==false;
+	return false;
+}
+
+function fcg_is_direct_dmg_spell($card, $relayed = true)
+{
+	if($card['type']!=='spell' || !empty($card['unlimited'])) return false;
+	$ops=fcg_tokens($card['ops']); $active=array();
+	foreach($ops as $token) {
+		if(strpos($token,'refactor(')===0) continue;
+		if(!$relayed && strpos($token,'relay(')===0) continue;
+		$active[]=$token;
+	}
+	return (bool)preg_match('/\b(?:pierce_enemy|burst_poison)\(|lose_hp\(enemy\b/',implode('; ',$active));
+}
+
+function fcg_search_kw(&$a, $kw, $n)
+{
+	$cards=fcg_cards(); $drawn=0;
+	foreach($a['deck'] as $i=>$id) {
+		if($drawn>=$n) break;
+		if(!fcg_card_matches_kw($cards[$id],$kw)) continue;
+		if(count($a['hand'])>=6) { $a['regen']--; $drawn++; }
+		else { $a['hand'][]=$id; unset($a['deck'][$i]); $drawn++; }
+	}
+	if($drawn>0) { $a['deck']=array_values($a['deck']); shuffle($a['deck']); }
+}
+
 function fcg_tokens($ops)
 {
 	$out=array(); $buf=''; $depth=0; $len=strlen($ops);
@@ -354,9 +424,16 @@ function fcg_set_field(&$side, $card, $kind, $op, $turns = 0, $trigger = '')
 function fcg_check_trap(&$m, $defender_side, $trigger, $context = 0)
 {
 	$d=&$m['sides'][$defender_side]; $a=&$m['sides'][1-$defender_side]; $f=$d['field'] ?? null;
-	if(!$f || $f['kind']!=='trap' || $f['trigger']!==$trigger) return false;
+	if(!$f || $f['kind']!=='trap') return false;
+	$matches=$f['trigger']===$trigger || ($f['trigger']==='on_enemy_summon_or_combo2' && in_array($trigger,array('on_enemy_summon','on_enemy_combo2'),true));
+	if(!$matches) return false;
 	$d['field']=null; $d['played_cards'][]=$f['id']; $m['last_card']=$f['id'];
 	fcg_log($m,fcg_side_name($m,$defender_side).'翻开了伏击卡「'.fcg_cards()[$f['id']]['name'].'」！');
+	if($f['op']==='funnel_trap_1' || $f['op']==='funnel_trap_2') {
+		fcg_hurt($a,$f['op']==='funnel_trap_2'?14:10);
+		if($a['monster']) $a['monster']['frozen']=max($a['monster']['frozen'],2);
+		return true;
+	}
 	$v=explode('_',$f['op']);
 	switch($trigger) {
 		case 'on_enemy_summon':
@@ -424,31 +501,51 @@ function fcg_monster_death(&$a, &$b)
 	}
 }
 
-function fcg_effect(&$m, $side, $card, $mirroring = false)
+function fcg_effect(&$m, $side, $card, $mirroring = false, $relayed = false)
 {
 	$a = &$m['sides'][$side]; $b = &$m['sides'][1-$side];
 	$dead_monster = null;
+	$relay_deferred = array();
+	$relay = $relayed ? fcg_find_relay($card['ops']) : null;
+	if($relay) {
+		// 先行结算转接中的破甲与加攻等前置增益，再顺序执行主干与其余转接效果。
+		$prep=array();
+		foreach(fcg_tokens($relay['ops']) as $rt) {
+			if(preg_match('/^(?:gain_atk|gain_def|gain_atk_def|sunder_enemy|gain_barrier|strike_boost|vuln_enemy)\b/',$rt)) $prep[]=$rt;
+			else $relay_deferred[]=$rt;
+		}
+		if($prep) { $sub=$card; $sub['ops']=implode('; ',$prep); fcg_effect($m,$side,$sub,$mirroring,false); }
+	}
 	foreach(fcg_tokens($card['ops']) as $token) {
 		if(preg_match('/^refactor\((.*)\)$/',$token)) continue;
+		if(preg_match('/^relay\(/',$token)) {
+			if($relay_deferred) { $sub=$card; $sub['ops']=implode('; ',$relay_deferred); fcg_effect($m,$side,$sub,$mirroring,false); }
+			continue;
+		}
+		if(preg_match('/^countdown\((\d+),\s*(.*)\)$/s',$token,$p)) {
+			fcg_set_field($a,$card,'countdown','generic',(int)$p[1]);
+			$a['field']['sub_ops']=trim($p[2]);
+			continue;
+		}
 		if(preg_match('/^gamble\((.*)\)$/',$token,$p)) {
 			$min=null;
 			foreach($a['hand'] as $slot=>$id) if($min===null || fcg_card_cost($a,$slot)<=fcg_card_cost($a,$min)) $min=$slot;
 			if($min!==null) fcg_discard_slot($m,$side,$min,true);
-			$sub=$card; $sub['ops']=$p[1]; fcg_effect($m,$side,$sub,$mirroring); continue;
+			$sub=$card; $sub['ops']=$p[1]; fcg_effect($m,$side,$sub,$mirroring,false); continue;
 		}
 		if(preg_match('/^mastery\(([WRYGB]),\s*(\d+),\s*(.*)\)$/',$token,$p)) {
-			if(fcg_has_mastery($a,$p[1],(int)$p[2])) { $sub=$card; $sub['ops']=$p[3]; fcg_effect($m,$side,$sub,$mirroring); }
+			if(fcg_has_mastery($a,$p[1],(int)$p[2])) { $sub=$card; $sub['ops']=$p[3]; fcg_effect($m,$side,$sub,$mirroring,false); }
 			continue;
 		}
 		if(preg_match('/^(combo|resonance)\(([^,]+),\s*(.*)\)$/',$token,$condition)) {
 			if(!empty($a['sql_inject']) || ($condition[1]==='combo' ? ($a['played_this_turn'] ?? 0)>=(int)$condition[2] : (($a['last_color'] ?? null)!==null && ($condition[2]==='ANY' || $a['last_color']===$condition[2])))) {
-				$sub=$card; $sub['ops']=$condition[3]; fcg_effect($m,$side,$sub,$mirroring);
+				$sub=$card; $sub['ops']=$condition[3]; fcg_effect($m,$side,$sub,$mirroring,false);
 			}
 			continue;
 		}
 		if(preg_match('/^combo_(\d+)_(.*)$/',$token,$condition)) {
 			if(!empty($a['sql_inject']) || ($a['played_this_turn'] ?? 0)>=(int)$condition[1]) {
-				$sub=$card; $sub['ops']=preg_replace('/^pierce\(/','pierce_enemy(',$condition[2]); fcg_effect($m,$side,$sub,$mirroring);
+				$sub=$card; $sub['ops']=preg_replace('/^pierce\(/','pierce_enemy(',$condition[2]); fcg_effect($m,$side,$sub,$mirroring,false);
 			}
 			continue;
 		}
@@ -566,7 +663,16 @@ function fcg_effect(&$m, $side, $card, $mirroring = false)
 			case 'mirror_balance_stats':
 				$a['atk']=$b['atk']=max($a['atk'],$b['atk']); $a['def']=$b['def']=max($a['def'],$b['def']); break;
 			case 'mirror_last_spell':
-				if(!$mirroring && $m['last_spell'] !== null) fcg_effect($m,$side,fcg_cards()[$m['last_spell']],true); break;
+				if(!$mirroring && $m['last_spell'] !== null) {
+					$sp=fcg_cards()[$m['last_spell']];
+					$m_relay=fcg_find_relay($sp['ops']); $m_relayed=false;
+					if($m_relay && ($a['energy'][$m_relay['color']] ?? 0)>=$m_relay['cost']) {
+						$a['energy'][$m_relay['color']]-=$m_relay['cost'];
+						$m_relayed=true;
+						fcg_log($m,fcg_side_name($m,$side).'覆唱接通转接（'.$m_relay['color'].$m_relay['cost'].'）。');
+					}
+					fcg_effect($m,$side,$sp,true,$m_relayed);
+				} break;
 			case 'mystery_upgraded_zero_cost':
 				$pool = array_values(array_filter(fcg_cards(),function($c) { return $c['upgraded']; }));
 				if(count($a['hand'])>=6) $a['regen']--; else { $a['hand'][]=$pool[random_int(0,count($pool)-1)]['id']; $a['free'][count($a['hand'])-1]=true; } break;
@@ -586,6 +692,74 @@ function fcg_effect(&$m, $side, $card, $mirroring = false)
 				$a['monster']['maxhp']=max($a['monster']['maxhp'],$a['monster']['hp']);
 				$a['monster']['abilities'][]='growth('.$stats['growth'].','.$stats['growth'].',0)';
 				fcg_check_trap($m,1-$side,'on_enemy_summon'); break;
+			case 'strike': case 'strike_artillery':
+				$eff=max(0,$a['atk']-($a['disarm'] ?? 0));
+				$raw=(int)floor($eff*max(0,$n+($a['strike_boost'] ?? 0))/10);
+				$art=$op==='strike_artillery' || !empty($a['barrier']) || fcg_aura($a,'aura_artillery')>0;
+				if($raw>0) {
+					$dealt=fcg_packet($a,$b,$raw,0,false,$card['color'],$art,$m,1-$side);
+					if($dealt>0) $b['regen']-=fcg_aura($a,'aura_venom');
+				}
+				if(($hg=fcg_aura($a,'aura_strike_hit_grow'))>0) $a['atk']+=(int)$hg;
+				break;
+			case 'followup':
+				if($a['monster'] && $a['monster']['hp']>0 && empty($a['monster']['frozen'])) {
+					$attack=(int)floor(max(0,$a['monster']['atk'])*$n/10);
+					if(!empty($a['monster']['stealth'])) { $attack*=2; $a['monster']['stealth']=0; }
+					if($attack>0) {
+						$art=!empty($a['barrier']) || fcg_aura($a,'aura_artillery')>0;
+						fcg_packet($a,$b,$attack,fcg_ability($a['monster'],'pierce'),fcg_ability($a['monster'],'kill_monsters'),fcg_cards()[$a['monster']['id']]['color'],$art,$m,1-$side);
+					}
+				}
+				break;
+			case 'shield_slam': $a['bonus']+=(int)floor(max(0,$a['def'])*$n/10); break;
+			case 'bonus_amp': $a['bonus_amp']=($a['bonus_amp'] ?? 0)+(int)$n; break;
+			case 'strike_boost': $a['strike_boost']=($a['strike_boost'] ?? 0)+(int)$n; break;
+			case 'search_kw': fcg_search_kw($a,$v[0],(int)$v[1]); break;
+			case 'steal_enemy_field_trap':
+				if(!empty($b['field'])) {
+					$f=$b['field']; $b['field']=null; fcg_energy($a,'Y',(int)$n);
+					if($f['kind']==='trap' && count($a['hand'])<6) $a['hand'][]=$f['id'];
+					else $b['played_cards'][]=$f['id'];
+				}
+				break;
+			case 'miracle_kiko':
+				$cheat=fcg_aura($a,'aura_cheat_miracle');
+				$jackpot=!empty($a['sql_inject']) || $cheat>0 || $a['hp']<$b['hp'] || random_int(1,100)<=50;
+				$up=$n>=2; $a['hp']+=$up?8:6; fcg_energy($a,'ALL',1);
+				if($jackpot) {
+					$d=$up?3:2; $a['atk']+=$d; $a['def']+=$d;
+					if(!empty($b['field'])) { $b['played_cards'][]=$b['field']['id']; $b['field']=null; }
+				}
+				if($cheat) { fcg_draw($a); fcg_energy($a,'Y',$cheat); }
+				fcg_log($m,fcg_side_name($m,$side).'的奇迹'.($jackpot?'大成功！':'获得了保底收益。')); break;
+			case 'set_funnel_trap_if_empty':
+				if(empty($a['field'])) fcg_set_field($a,$card,'trap','funnel_trap_'.(int)$n,0,'on_enemy_summon_or_combo2');
+				break;
+			case 'wish_summon':
+				$cards=fcg_cards(); $target_idx=null;
+				if($a['monster']) {
+					$cap=$cards[$a['monster']['id']]['cost']; $best_cost=-1; $pool=array();
+					foreach($a['deck'] as $di=>$did) if($cards[$did]['type']==='monster' && $cards[$did]['cost']<=$cap) {
+						if($cards[$did]['cost']>$best_cost) { $best_cost=$cards[$did]['cost']; $pool=array($di); }
+						elseif($cards[$did]['cost']===$best_cost) $pool[]=$di;
+					}
+					if($pool) $target_idx=$pool[random_int(0,count($pool)-1)];
+				}
+				if($target_idx!==null) {
+					$rel_name=$cards[$a['monster']['id']]['name'];
+					$target=$cards[$a['deck'][$target_idx]];
+					$a['played_cards'][]=$a['monster']['id']; $a['monster']=null;
+					array_splice($a['deck'],$target_idx,1); shuffle($a['deck']);
+					fcg_summon($m,$side,$target);
+					if($a['monster']) $a['monster']['wish_ephemeral']=1;
+					fcg_log($m,fcg_side_name($m,$side).'解放了「'.$rel_name.'」，许愿召唤出「'.$target['name'].'」！');
+				} else {
+					foreach(fcg_tokens($card['ops']) as $rt) if(preg_match('/^refactor\((.*)\)$/',$rt,$rp)) {
+						$sub=$card; $sub['ops']=$rp[1]; fcg_effect($m,$side,$sub,$mirroring,false); break;
+					}
+				}
+				break;
 			default: throw new LogicException('Unsupported FCG spell: '.$op);
 		}
 	}
@@ -651,6 +825,10 @@ function fcg_summon(&$m, $side, $card)
 			}
 		}
 		if(preg_match('/^on_summon_steal_stat\((\w+),\s*(\d+)\)$/',$op,$p)) fcg_steal($a,$b,$p[1],(int)$p[2]);
+		if(preg_match('/^on_summon_search\((\w+),\s*(\d+)\)$/',$op,$p)) fcg_search_kw($a,$p[1],(int)$p[2]);
+		if(preg_match('/^on_summon_energy\(([WRYGB]|ALL),\s*(\d+)\)$/',$op,$p)) fcg_energy($a,$p[1],(int)$p[2]);
+		if(preg_match('/^on_summon_gain_atk\((\d+)\)$/',$op,$p)) $a['atk']+=(int)$p[1];
+		if(preg_match('/^on_summon_poison_both\((\d+)\)$/',$op,$p)) { $a['regen']-=(int)$p[1]; $b['regen']-=(int)$p[1]; }
 		if(preg_match('/^clone_monster_stats\(([\d.]+)\)$/',$op,$p) && $old) {
 			foreach(array('atk','def','hp','maxhp') as $key) $a['monster'][$key]+=(int)floor($old[$key]*(float)$p[1]);
 		}
@@ -671,12 +849,17 @@ function fcg_play(&$m, $side, $slot)
 	if($card['type']==='monster' && !fcg_can_summon($a,$card)) throw new InvalidArgumentException('驻场位置已被占据，可以先解散帮手。');
 	fcg_evo_observe_hand($m,$side);
 	$a['energy'][$card['color']]-=$cost; fcg_remove_hand($a,$slot);
+	$relay=fcg_find_relay($card['ops']); $relayed=false; $relay_paid=0;
+	if($relay && ($a['energy'][$relay['color']] ?? 0)>=$relay['cost']) {
+		$a['energy'][$relay['color']]-=$relay['cost'];
+		$relayed=true; $relay_paid=$relay['cost'];
+	}
 	fcg_trigger_hand_surge($a,$card); $a['discarded_match']=($a['discarded_match'] ?? 0)+1;
 	if(isset($m['telemetry'][$side])) {
 		$t=&$m['telemetry'][$side]; $id=$card['id'];
 		$t['played'][$id]=($t['played'][$id] ?? 0)+1;
-		// 异色余韵实际触发的出牌仍计数，但不把其混色胜率当作单色构筑的证据。
-		if(!fcg_evo_cross_resonance($card,$a['last_color'] ?? null)) $t['solo_played'][$id]=($t['solo_played'][$id] ?? 0)+1;
+		// 异色余韵或异色转接实际触发的出牌仍计数，但不把其混色胜率当作单色构筑的证据。
+		if(!fcg_evo_cross_resonance($card,$a['last_color'] ?? null) && !($relayed && $relay['color']!==$card['color'])) $t['solo_played'][$id]=($t['solo_played'][$id] ?? 0)+1;
 		unset($t);
 	}
 	$a['played_this_turn']=($a['played_this_turn'] ?? 0)+1;
@@ -688,19 +871,29 @@ function fcg_play(&$m, $side, $slot)
 		if($max!==null) $b['surge'][$max]=($b['surge'][$max] ?? 0)+1;
 	}
 	// 先记录已公开的出牌，之后翻开的伏击卡才是最新公开牌。
-	fcg_log($m,fcg_side_name($m,$side).($trap?'在场地区盖放了一张伏击卡。':'打出了「'.$card['name'].'」。'));
+	fcg_log($m,fcg_side_name($m,$side).($trap?'在场地区盖放了一张伏击卡。':'打出了「'.$card['name'].'」。'.($relayed?'（转接 '.$relay['color'].$relay['cost'].'）':'')));
 	if(!$trap) $m['last_card']=$card['id'];
+	$prev_field=$a['field'] ?? null;
 	if($card['type']==='monster') {
 		fcg_summon($m,$side,$card);
 	} else {
-		fcg_effect($m,$side,$card);
+		fcg_effect($m,$side,$card,false,$relayed);
 		fcg_hurt($b,fcg_aura($a,'aura_spell_zap'));
+		if(fcg_card_matches_kw($card,'strike')) {
+			if(($g=fcg_aura($a,'aura_strike_card_grow'))>0) $a['atk']+=(int)$g;
+			if($a['regen']<0 && ($p=fcg_aura($a,'aura_poison_on_strike'))>0) $b['regen']-=(int)$p;
+		}
+		if(fcg_is_direct_dmg_spell($card,$relayed) && ($ref=fcg_aura($a,'aura_refund_direct_spell'))>0) {
+			$paid=$cost+$relay_paid;
+			if($paid>0) fcg_energy($a,'B',min($paid,(int)$ref));
+		}
 		// Keep the preceding real spell when a mirror is played: mirrors cannot form a recursive chain.
 		if(!$trap && strpos($card['ops'],'mirror_last_spell')===false) $m['last_spell']=$card['id'];
 	}
 	$a['last_color']=$card['color'];
 	if(!$trap) $a['last_card']=$card['id'];
-	if($card['type']!=='monster' && !$trap && strpos($card['ops'],'field_domain(')!==0 && strpos($card['ops'],'field_countdown(')!==0) $a['played_cards'][]=$card['id'];
+	$entered_field=!empty($a['field']) && ($a['field']['id'] ?? null)===$card['id'] && $a['field']!==$prev_field;
+	if($card['type']!=='monster' && !$trap && !$entered_field && strpos($card['ops'],'field_domain(')!==0 && strpos($card['ops'],'field_countdown(')!==0) $a['played_cards'][]=$card['id'];
 	if(!$card['unlimited'] && $a['played_this_turn']>=2) fcg_check_trap($m,1-$side,'on_enemy_combo2');
 	if($card['cost']>=4) fcg_check_trap($m,1-$side,'on_enemy_big_card');
 	if(!$card['unlimited'] && preg_match('/(?:gain_hp|add_regen|add_energy|add_gen)\(/',$card['ops'])) fcg_check_trap($m,1-$side,'on_enemy_heal_or_energy');
@@ -760,7 +953,9 @@ function fcg_field_turn(&$m, $side)
 		if(--$s['field']['turns']>0) return;
 		$s['field']=null; $s['played_cards'][]=$f['id']; $m['last_card']=$f['id'];
 		fcg_log($m,'「'.fcg_cards()[$f['id']]['name'].'」的倒数归零！');
-		if(preg_match('/^nuke_(\d+)_(\d+)$/',$op,$p)) {
+		if($op==='generic' && !empty($f['sub_ops'])) {
+			$sub=fcg_cards()[$f['id']]; $sub['ops']=$f['sub_ops']; fcg_effect($m,$side,$sub);
+		} elseif(preg_match('/^nuke_(\d+)_(\d+)$/',$op,$p)) {
 			fcg_hurt($enemy,(int)$p[1]); fcg_hurt($s,(int)$p[2]);
 			if($enemy['monster']) { $enemy['monster']['hp']-=(int)$p[1]; fcg_monster_death($enemy,$s); }
 		} elseif(strpos($op,'stall_eight_zones_')===0) {
@@ -804,9 +999,15 @@ function fcg_turn(&$m, $now = null)
 	foreach(array(0,1) as $i) {
 		$a=&$m['sides'][$i]; $b=&$m['sides'][1-$i]; $s=$before[$i]; $monster=$s['monster'];
 		$artillery=!empty($s['barrier']) || fcg_aura($s,'aura_artillery');
-		$direct=fcg_packet($a,$b,max(0,$s['atk']+$s['bonus']-($s['disarm'] ?? 0)),$s['pierce'],false,$s['last_color'] ?? null,$artillery,$m,1-$i);
-		$damage[$i]+=$direct;
-		if($direct>0) $b['regen']-=fcg_aura($s,'aura_venom');
+		$hone=fcg_aura($s,'hone_skip_attack');
+		if($hone>0) {
+			$a['atk']+=(int)$hone;
+		} else {
+			$amp_bonus=(int)floor($s['bonus']*(10+($s['bonus_amp'] ?? 0))/10);
+			$direct=fcg_packet($a,$b,max(0,$s['atk']+$amp_bonus-($s['disarm'] ?? 0)),$s['pierce'],false,$s['last_color'] ?? null,$artillery,$m,1-$i);
+			$damage[$i]+=$direct;
+			if($direct>0) $b['regen']-=fcg_aura($s,'aura_venom');
+		}
 		if($monster && !$monster['frozen']) {
 			$n=fcg_ability($monster,'sunder'); $b['def']=max(0,$b['def']-$n);
 			if($b['monster']) $b['monster']['def']=max(0,$b['monster']['def']-$n);
@@ -824,9 +1025,12 @@ function fcg_turn(&$m, $now = null)
 	}
 	foreach(array(0,1) as $i) {
 		$s=&$m['sides'][$i];
-		if($s['regen']<0) fcg_hurt($s,-$s['regen']);
+		if($s['regen']<0) {
+			if(fcg_aura($s,'aura_deadheal')) $s['hp']=min($s['mhp'] ?? 200,$s['hp']-$s['regen']);
+			else fcg_hurt($s,-$s['regen']);
+		}
 		else $s['hp']=min($s['mhp'] ?? 200,$s['hp']+$s['regen']);
-		$s['bonus']=$s['pierce']=$s['evade']=0; $s['thorns']=array(0,0);
+		$s['bonus']=$s['bonus_amp']=$s['pierce']=$s['evade']=0; $s['thorns']=array(0,0);
 		if($s['monster'] && $s['monster']['hp']>0) {
 			if($s['monster']['frozen']) $s['monster']['frozen']--;
 			else {
@@ -847,12 +1051,16 @@ function fcg_turn(&$m, $now = null)
 		}
 	}
 	foreach(array(0,1) as $i) fcg_monster_death($m['sides'][$i],$m['sides'][1-$i]);
+	foreach(array(0,1) as $i) if(!empty($m['sides'][$i]['monster']['wish_ephemeral'])) {
+		$m['sides'][$i]['played_cards'][]=$m['sides'][$i]['monster']['id'];
+		$m['sides'][$i]['monster']=null;
+	}
 	foreach(array(0,1) as $i) fcg_field_turn($m,$i);
 	fcg_log($m,'第 '.$m['turn'].' 回合：'.fcg_side_name($m,0).'造成 '.$damage[0].' 点伤害，'.fcg_side_name($m,1).'造成 '.$damage[1].' 点伤害。');
 	fcg_finish($m);
 	foreach($m['sides'] as &$s) {
 		if(empty($s['played_this_turn'])) $s['vuln']=0;
-		$s['played_this_turn']=$s['disarm']=$s['endure']=$s['sql_inject']=0;
+		$s['played_this_turn']=$s['disarm']=$s['endure']=$s['sql_inject']=$s['strike_boost']=0;
 	} unset($s);
 	if($m['result']!==null) return;
 	$now=$now ?? $m['deadline'];
@@ -865,19 +1073,43 @@ function fcg_turn(&$m, $now = null)
 function fcg_ai(&$m, $side = 1)
 {
 	$s=$m['sides'][$side]; $cards=fcg_cards(); $best=null; $score=-INF;
+	if($s['monster'] && fcg_ability($s['monster'],'hone_skip_attack')>0 && $s['atk']>=12 && empty($s['monster']['frozen'])) {
+		$has_strike=false;
+		foreach($s['hand'] as $hid) if(fcg_card_matches_kw($cards[$hid],'strike')) { $has_strike=true; break; }
+		if(!$has_strike) {
+			$m['sides'][$side]['played_cards'][]=$s['monster']['id'];
+			$m['sides'][$side]['monster']=null;
+			fcg_log($m,fcg_side_name($m,$side).'解放了「'.$cards[$s['monster']['id']]['name'].'」准备全力一击！');
+			return;
+		}
+	}
+	$refactor_atk=null; $has_gain_atk=false; $has_strike_hand=false;
 	foreach($s['hand'] as $slot=>$id) {
-		$c=$cards[$id]; if($s['energy'][$c['color']]<fcg_card_cost($s,$slot) || ($c['type']==='monster' && !fcg_can_summon($s,$c))) continue;
+		$c=$cards[$id];
+		if(fcg_card_matches_kw($c,'strike')) $has_strike_hand=true;
+		foreach(fcg_tokens($c['ops']) as $rt) if(preg_match('/^refactor\((.*)\)$/',$rt,$rp) && preg_match('/\bgain_atk\(/',$rp[1])) { $refactor_atk=$slot; break; }
+		$cost=fcg_card_cost($s,$slot);
+		if($s['energy'][$c['color']]<$cost || ($c['type']==='monster' && !fcg_can_summon($s,$c))) continue;
+		if(preg_match('/\bgain_atk\(|on_summon_gain_atk\(/',fcg_strip_refactor($c['ops']))) $has_gain_atk=true;
 		$value=$c['cost']+random_int(0,3);
 		if($c['type']==='monster') $value+=8;
 		if(strpos($c['ops'],'aura_')!==false) $value+=6;
 		if(strpos($c['ops'],'combo')!==false) $value+=($s['played_this_turn'] ?? 0)>=1 ? 6 : -4;
 		if(strpos($c['ops'],'resonance('.($s['last_color'] ?? '-'))!==false) $value+=5;
+		if($relay=fcg_find_relay($c['ops'])) {
+			$need=$relay['cost']+($relay['color']===$c['color']?$cost:0);
+			$value+=$s['energy'][$relay['color']]>=$need?5:-2;
+		}
 		if($c['cost']<=2 && ($s['played_this_turn'] ?? 0)<2) $value+=3;
 		if(strpos($c['ops'],'add_gen')!==false) $value+=$m['turn']<10 ? 12 : 1;
 		if($s['hp']<45 && strpos($c['ops'],'gain_hp')!==false) $value+=8;
-		if(strpos($c['ops'],'field_')===0 || strpos($c['ops'],'trap_set(')===0) $value+=empty($s['field'])?6:-8;
+		if(strpos($c['ops'],'field_')===0 || strpos($c['ops'],'trap_set(')===0 || strpos($c['ops'],'countdown(')!==false) $value+=empty($s['field'])?6:-8;
 		if(strpos($c['ops'],'sql_inject')!==false && count($s['hand'])>=3) $value+=7;
 		if($value>$score) { $best=$slot; $score=$value; }
+	}
+	if($s['atk']===0 && $refactor_atk!==null && !$has_gain_atk && ($best===null || $has_strike_hand)) {
+		fcg_discard_slot($m,$side,$refactor_atk);
+		return;
 	}
 	if($best!==null) fcg_play($m,$side,$best);
 	elseif(count($s['hand'])===6) {

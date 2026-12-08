@@ -57,8 +57,13 @@ function fcg_evo_effect_value($ops, $card)
 		'aura_burn_monster_heal'=>6,'clean_self_poison'=>4,'cleanse_flip_self'=>7,'clean_self_poison_to_enemy'=>6,
 		'invert_enemy_regen'=>5,'endure_lethal'=>7,'kill_enemy_monster'=>12,'kill_monster_absorb_hp'=>16,
 		'code_fu_search'=>12,'mystery_upgraded_zero_cost'=>10,'mirror_balance_stats'=>8,'steal_monster_atk_to_self'=>5,
-		'shuffle_stats'=>1,'clean_self_poison_on_death'=>3,'ephemeral'=>-5,'weak_to_red'=>-4);
+		'shuffle_stats'=>1,'clean_self_poison_on_death'=>3,'ephemeral'=>-5,'weak_to_red'=>-4,'aura_deadheal'=>7);
 	foreach(fcg_tokens($ops) as $token) {
+		if(preg_match('/^relay\(([WRYGB]),\s*(\d+),\s*(.*)\)$/s',$token,$p)) {
+			if($p[1]===$card['color']) $value+=fcg_evo_effect_value($p[3],$card)*0.75;
+			continue;
+		}
+		if(preg_match('/^countdown\((\d+),\s*(.*)\)$/s',$token,$p)) { $value+=fcg_evo_effect_value($p[2],$card)*max(0.15,1-0.12*(int)$p[1]); continue; }
 		if(preg_match('/^(gamble|refactor)\((.*)\)$/',$token,$p)) { $value+=fcg_evo_effect_value($p[2],$card)*0.75; continue; }
 		if(preg_match('/^mastery\(([WRYGB]),\s*(\d+),\s*(.*)\)$/',$token,$p)) { $value+=fcg_evo_effect_value($p[3],$card)*0.7; continue; }
 		if(preg_match('/^(combo|resonance)\(([^,]+),\s*(.*)\)$/',$token,$p)) {
@@ -127,6 +132,23 @@ function fcg_evo_effect_value($ops, $card)
 			case 'clone_monster_stats': $value+=$n*12; break;
 			case 'aura_bug_draw': $value+=5; break;
 			case 'buff_or_summon_guardian': $value+=35; break;
+			case 'hone_skip_attack': $value+=$n*4; break;
+			case 'aura_strike_card_grow': case 'aura_strike_hit_grow': case 'aura_poison_on_strike': $value+=$n*5; break;
+			case 'aura_refund_direct_spell': $value+=$n*3.5; break;
+			case 'strike': $value+=$n*1.5; break;
+			case 'strike_artillery': $value+=$n*1.7; break;
+			case 'followup': $value+=$n*1.2; break;
+			case 'shield_slam': $value+=$n*1.4; break;
+			case 'bonus_amp': $value+=$n*1.1; break;
+			case 'strike_boost': $value+=$n*2.2; break;
+			case 'search_kw': case 'on_summon_search': $value+=$b*4.5; break;
+			case 'steal_enemy_field_trap': $value+=8+$n*1.2; break;
+			case 'miracle_kiko': $value+=14+$n*4; break;
+			case 'set_funnel_trap_if_empty': $value+=10+$n*2; break;
+			case 'wish_summon': $value+=12; break;
+			case 'on_summon_energy': if(in_array($v[0],array($card['color'],'ALL'),true)) $value+=$b*1.2; break;
+			case 'on_summon_gain_atk': $value+=$n*1.6; break;
+			case 'on_summon_poison_both': $value+=$n*0.5; break;
 		}
 	}
 	return $value;
@@ -151,7 +173,11 @@ function fcg_evo_card_score($state, $id, $draw_bonus = false)
 	$score=0.60*$npc+0.25*$plr+0.15*fcg_card_prior_score($card)-min(1,$stall)*35;
 	// 只有单色可触发的抽牌收益享受缺牌补正。
 	$ops=$card['ops'];
-	foreach(fcg_tokens($ops) as $token) if(preg_match('/^resonance\(([WRYGB]),/',$token,$p) && $p[1]!==$card['color']) $ops=str_replace($token,'',$ops);
+	foreach(fcg_tokens($ops) as $token) {
+		if((preg_match('/^resonance\(([WRYGB]),/',$token,$p) || preg_match('/^relay\(([WRYGB]),/',$token,$p)) && $p[1]!==$card['color']) {
+			$ops=str_replace($token,'',$ops);
+		}
+	}
 	if($draw_bonus && strpos($ops,'draw(')!==false) $score+=10;
 	return $score;
 }

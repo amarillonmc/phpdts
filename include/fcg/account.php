@@ -173,7 +173,7 @@ function fcg_add_card(&$data, $id)
 function fcg_pack_pool($filter)
 {
 	if(!is_array($filter) || array_diff(array_keys($filter),array('upgraded','rare','rare_only','color','count','series'))) throw new InvalidArgumentException('卡包筛选条件无效。');
-	if(isset($filter['series']) && !in_array($filter['series'],array('all','vol1','vol2','vol3'),true)) throw new InvalidArgumentException('卡包系列无效。');
+	if(isset($filter['series']) && !in_array($filter['series'],array('all','vol1','vol2','vol3','vol4'),true)) throw new InvalidArgumentException('卡包系列无效。');
 	if(isset($filter['rare_only'])) $filter['rare']=$filter['rare_only'] ? true : ($filter['rare'] ?? null);
 	foreach(array('upgraded','rare') as $key) if(isset($filter[$key]) && !is_bool($filter[$key])) throw new InvalidArgumentException('卡包稀有度及升级条件须为布尔值。');
 	if(isset($filter['color']) && $filter['color']!=='all' && !in_array($filter['color'],fcg_colors(),true)) throw new InvalidArgumentException('卡包颜色无效。');
