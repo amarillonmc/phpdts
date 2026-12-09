@@ -1,0 +1,47 @@
+LAIKAADVENT（莱卡的进击）2.0 机制扩展、数值校准与专属成就头衔实装记录
+时间：2026-12-08 23:52:11
+
+一、改动目的（为什么改）
+1. 原版 LAIKAADVENT 祈福池较小且直接改写面板属性，易误触越档征税并放大百分比数值税基；无重掷与放弃手段。
+2. 普通 NPC 固定排除小兵后在 YELLOWKNIFE 基线下野生可计价目标偏少，而重要 BOSS 存在“击杀征一次、拾取关键道具再征一次”的双重惩罚，旧解离三块概念石亦会连环触发征税。
+3. 宇宙公理之齿轮缺少阶段性路线退火反馈，组队待机队友在行动时一次性连坐补扣前序全部步数易当场暴毙，且《破灭之诗》会覆盖齿轮启动对话。
+4. 缺少传统面板直观状态条，以及激励重玩的专属成就、图标、跨模式头衔与无惩罚头衔奖励。
+
+二、主要改动内容（改了什么）
+1. YELLOWKNIFE 基线对齐：
+   - 从 gamedata/ruleset/YELLOWKNIFE/cache/ 同步 23 号社团「崩坏心核」相关的 5 份本地缓存（clubskills_1.php、itmlist_1.php、resources_1.php、shopitem_1.php、tooltip_1.php），保持 $ending_routes_v2 = 0 数值与旧路线基线。
+2. 星辰之代价（Astra Pretium）重构（gamedata/ruleset/LAIKAADVENT/laika_1.php、include/ruleset.func.php）：
+   - 怪物计价改为 15 分积分制（type 90/92/93 计 1 分，2/5/11/14/20/25 计 3 分，高阶强敌默认 5 分，91 与任务怪 0 分）。
+   - 取消重要 NPC 击杀即时独立征税，统一在关键道具进入背包（itm1-itm6）时单点计价；important_items 补入「挑战者之印Ⅱ」，移出三块过渡概念石（保留在 protected_items 免于被抽作器物代价）。
+   - 校准 9 维 stat_thresholds（新增穿戴防具总效 armor_power），单步同维度连跨多档合并为单次计价。
+   - 缴付升级为「数值献祭 / 器物献祭（优先背包与副槽） / 公理契约」三选一 + 拒绝支付回滚，并补全契约每步流失日志与冷面公理轮换台词（严守虚构层设定，不含现代税务戏谑词）。
+3. 悖论祝福（Paradoxical Blessing）扩展：
+   - 废除面板直接增减，全面改走规则集战斗/属性/移动/伤害钩子与前后快照差值，零面板污染。
+   - 扩充至 16 种正面祈愿 × 12 种悖论反面随机锁定池；新增每局 2 次重掷（佩戴 9384 头衔 +1 次）及支付 60 体力或 300 金钱放弃本次祈愿。
+4. 宇宙公理之齿轮校准、退火与组队修正：
+   - 补入「挑战者之印Ⅱ」，校准各路线基础预算（执行官 100 / 真红蓝 120 / DF 100 / 旧解离 150），支持 2~4 人组队按 1 + 0.5*(N-1) 温和扩容。
+   - 改为仅对当前行动玩家结算单步阶段侵蚀，消除待机队友一次性补扣暴毙；新增四条路线里程碑公理退火回拨；修复《破灭之诗》thiphase 覆盖齿轮启动对话问题。
+5. 界面与文案：
+   - 新增传统面板单行【群星账簿】状态条 templates/default/laika_status.htm，接入 default / nouveau / mobile 三套 profile.htm；补回 templates/nouveau/game.htm 顶层 #dialogue-container 容器以保障物品发现/休息页重载时正常弹出强制对话；更新 templates/default/help.htm 模式说明。
+6. 专属成就（665-669）、图标与跨模式头衔（9381-9385）：
+   - 生成并转换 6 枚 100x100 PNG 成就图标（img/ach/laika_N.png、665_1.png~669_1.png）。
+   - 在公共与模式本地 achievement_1.php 登记「群星计价」分类及成就 665~669，在结局道具触发 gameover 前预落库并通过 ruleset_end_achievement_hook 幂等结算。
+   - 新增 gamedata/cache/laika_titles.php、include/game/laika_skills.func.php 及 titles.css 样式，实现 5 项跨模式头衔与无惩罚头衔技（星辰天平、双面星轨怀表、轨道惯性、公理回响、星屑披风扣），并在 title_system < 2 及 FLASH 内自动屏蔽。
+
+三、验证方式与结果
+- 运行时版本：PHP 7.4.33 (cli, Windows NTS x64)，全程启用 -d short_open_tag=1。
+- 语法检查：本次新增与修改的 24 个 PHP 文件全部通过 `php -d short_open_tag=1 -l`。
+- 回归脚本验证（全部通过）：
+  * `gamedata/ruleset/LAIKAADVENT/tests/laika_ruleset_test.php`（覆盖积分计税、三选一缴付、连跨多档合并、防具总效回退、16x12 钩子祝福、重掷与放弃、公理食相、组队单步齿轮与退火回拨、thiphase 拼接、665-669 成就幂等结算、9381-9385 头衔技与 100x100 PNG 图标校验）
+  * `gamedata/tests/quest_q6_test.php`
+  * `gamedata/ruleset/RAIDCAGEDBIRD/tests/raid_ruleset_test.php`
+  * `gamedata/ruleset/BUILD/tests/build_ruleset_test.php`
+  * `gamedata/ruleset/FLASH/tests/flash_ruleset_test.php`
+  * `gamedata/tests/fcg_skills_test.php`、`club23_test.php`、`mobile_template_test.php`、`account_rewards_test.php`、`account_rewards_ui_test.php`
+- 空白与工作区检查：`git diff --check` 无告警，工作区无编译缓存或临时产物残留。
+
+四、已知限制与未联调边界
+- 本机环境未连接真实 MariaDB/MySQL 实例做浏览器端实机开房联调；已在回归脚本中通过桩数据库模拟完整指令钩子、队伍共享同步、模板编译与结局成就结算，上线前建议在测试房实测一局完整对话框翻页与头衔佩戴展示。
+
+English Summary:
+Implemented LAIKAADVENT 2.0 on top of the YELLOWKNIFE numerical baseline: upgraded Astra Pretium to a 15-point NPC levy system with 3-way payment choices + rollback, merged single-step multi-tier stat jumps and eliminated boss kill+loot double taxing; expanded Paradoxical Blessing to a hook-driven 16x12 pool (zero raw stat mutation) with limited rerolls and paid skip; added route Checkpoints, team budget scaling, single-step non-catchup cog attrition, and thiphase dialogue merging; added the traditional 1-line Star Ledger status bar, 5 exclusive achievements (665-669) with 6 custom 100x100 PNG icons, and 5 cross-mode titles (9381-9385) with skills. Verified on PHP 7.4.33 via syntax checks, updated laika_ruleset_test.php, and 9 neighbor regression suites.

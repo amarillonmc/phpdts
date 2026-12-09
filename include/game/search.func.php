@@ -330,6 +330,7 @@ function calc_move_search_sp_cost(&$data,$act)
 	if(function_exists('race_move_cost')) $costsp=race_move_cost($data,$costsp,$act);
 	if(function_exists('severe_action_cost')) $costsp=severe_action_cost($data,$costsp,$act==='move');
 	if(function_exists('erc_action_cost')) $costsp=erc_action_cost($data,$costsp,$act==='move');
+	if(function_exists('laika_action_sp_cost')) $costsp=laika_action_sp_cost($data,$costsp,$act);
 
 	// 下肢破坏是固定体力支出，不能用视界反转、飞行或生命代偿绕过。
 	if($act==='move' && function_exists('severe_effective') && severe_effective($data,'lower'))
@@ -532,6 +533,7 @@ function move_search_events(&$data,$act)
 	}
 	fcg_skills_on_action($data);
 	if(function_exists('build_on_action')) build_on_action($data);
+	if(function_exists('laika_on_move_search')) laika_on_move_search($data,$act);
 	if(($act === 'move' || $act === 'search') && (isset($gamevars['songecho']) || isset($gamevars['worldecho']))) {
 		include_once GAME_ROOT.'./include/game/song.inc.php';
 		song_echo_claim($data,$pls);

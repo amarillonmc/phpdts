@@ -120,6 +120,9 @@ function itemuse($itmn,&$data=NULL) {
 	if(function_exists('build_up_kit_use') && build_up_kit_use($itmn, $data)) {
 		return;
 	}
+	if(function_exists('laika_special_item_use') && laika_special_item_use($itmn, $data)) {
+		return;
+	}
 	if(item_nouveau_booster1($itmn, $data)) {
 		return;
 	}

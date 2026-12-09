@@ -19,6 +19,11 @@ $ach_type = Array
 		'desc' => '在幻境地基上搭起街巷、桥梁与书院。这里记录 BUILD：重构湾城 中留下的灯火。',
 		'ach' => Array(661,662,663,664),
 	),
+	'laika' => Array(
+		'name' => '群星计价',
+		'desc' => '前进、祈愿与加速咬合的齿轮。这里记录在 LAIKAADVENT 的公理之下成立的足迹。',
+		'ach' => Array(665,666,667,668,669),
+	),
 	'daily' => Array(
 		'name' => '每日挑战',
 		'desc' => '<font color="olive">这里是用来为日常游玩调味的佐餐成就。<br>
@@ -163,6 +168,11 @@ $ach_list = Array
 	662 => Array('lvl'=>1,'name'=>Array('万家灯火'),'title'=>Array('街角小卖部'),'c1'=>Array(150),'c2'=>Array(40),'desc'=>Array('首次在 BUILD：重构湾城 中合筑任意一座 2×2 湾城地标建筑。')),
 	663 => Array('lvl'=>1,'name'=>Array('薪火相传'),'title'=>Array('伴生火苗'),'c1'=>Array(200),'c2'=>Array(50),'desc'=>Array('首次在 BUILD：重构湾城 中培育出 3 代及以上或 SSR 罕贵度的伴生小种火。')),
 	664 => Array('lvl'=>1,'name'=>Array('重构湾城'),'title'=>Array('天青造城师'),'c1'=>Array(350),'c2'=>Array(100),'desc'=>Array('在 BUILD：重构湾城 中将街区扩建至 7×7（Build 1.04b6）并落成任意一座 3×3 湾城奇观。')),
+	665 => Array('lvl'=>1,'name'=>Array('足额的前进'),'title'=>Array('等价观测者'),'c1'=>Array(100),'c2'=>Array(30),'desc'=>Array('在 LAIKAADVENT 中单局累计完成至少 5 次【星辰之代价】支付并获胜。没有任何一步是无偿迈出的；当天平静止时，群星承认你交出的重量与终点等值。')),
+	666 => Array('lvl'=>1,'name'=>Array('背面的星光'),'title'=>Array('悖论祈愿'),'c1'=>Array(150),'c2'=>Array(45),'desc'=>Array('在 LAIKAADVENT 中单局累计接受至少 4 次【悖论祝福】（不含放弃跳过），并在带着悖论祝福的状态下获胜或亲手击破路线终局个体。“哇呼～”至于星光背面的阴影，你已经学会了与之一同前进。')),
+	667 => Array('lvl'=>1,'name'=>Array('第一宇宙速度'),'title'=>Array('逃逸轨道'),'c1'=>Array(200),'c2'=>Array(60),'desc'=>Array('在 LAIKAADVENT 中启动【宇宙公理之齿轮】后，赶在齿轮刻度踏入 65% 重度侵蚀前达成锁定解除或幻境解离获胜。牺牲已被写入体系的核心，但你先一步挣脱了引力井。')),
+	668 => Array('lvl'=>1,'name'=>Array('未登记的公理'),'title'=>Array('✦未登记公理✦'),'c1'=>Array(350),'c2'=>Array(100),'request'=>'已登记不同齿轮路线：[:request:] / 2','desc'=>Array('在 LAIKAADVENT 中累计通过至少 2 条不同齿轮路线达成锁定解除或幻境解离获胜。群星翻遍账页，最终将你的名字记在公理之外。')),
+	669 => Array('lvl'=>1,'name'=>Array('被拒收的归零'),'title'=>Array('✧哇呼～✧'),'c1'=>Array(200),'c2'=>Array(66),'desc'=>Array('在 LAIKAADVENT 中单局累计选择「拒绝支付」被回退进度至少 3 次，最终依然获胜。天幕之上只留下一声毫无波澜的“哇呼～”。')),
 	/*'example' => Array(
 		//成就完成时所处阶段（必填）
 		'lvl' => 3, 

@@ -367,6 +367,7 @@ if($mode == 'enter') {
 	fcg_skills_initialize($ndata,$udata);
 	flash_skills_initialize($ndata,$udata,$wheelchair_depot_items);
 	build_skills_initialize($ndata,$udata,$wheelchair_depot_items);
+	laika_skills_initialize($ndata,$udata,$wheelchair_depot_items);
 	for($i=1;$i<=6;$i++) $itm[$i] = $ndata['itm'.$i];
 
 	$ndata = player_format_with_db_structure($ndata);

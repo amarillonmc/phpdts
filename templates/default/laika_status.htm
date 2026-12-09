@@ -1,0 +1,16 @@
+<!--{if !empty($clbpara['laika']) && $hp > 0}-->
+<!--{eval $lk = $clbpara['laika']; $lk_pts = (int)($lk['npc_tax_points'] ?? 0); $lk_bl = $lk['blessing'] ?? null; $lk_conds = $lk['tax_conditions'] ?? array(); $lk_cog = (!empty($lk['cog']['active'])) ? $lk['cog'] : null;}-->
+<div class="clan" style="padding:5px 8px;margin-bottom:4px;border:1px solid #3c526b;background:rgba(14,22,36,0.75);font-size:12px;line-height:1.5" role="status">
+	<strong class="yellow">【群星账簿】</strong>
+	<span>击杀计价：{$lk_pts}/15</span>
+	<!--{if is_array($lk_bl)}-->
+	<span> ｜ <span class="lime">{$lk_bl['name']}</span>（{$lk_bl['buff_desc']} / <span class="red">{$lk_bl['debuff_name']}</span>，余 {$lk_bl['remaining']} 动）</span>
+	<!--{/if}-->
+	<!--{if !empty($lk_conds)}-->
+	<span> ｜ 契约：<!--{loop $lk_conds $lk_ci $lk_cv}--><!--{if $lk_ci > 0}-->、<!--{/if}--><span class="red">{$lk_cv['name']}({$lk_cv['actions']})</span><!--{/loop}--></span>
+	<!--{/if}-->
+	<!--{if is_array($lk_cog)}-->
+	<span> ｜ <span class="ltcrimson b">公理齿轮·{$lk_cog['route_name']}</span>：阶段 {$lk_cog['stage']} [{$lk_cog['progress']}/{$lk_cog['budget']}]</span>
+	<!--{/if}-->
+</div>
+<!--{/if}-->

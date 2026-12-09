@@ -101,6 +101,7 @@ namespace revbattle
 		$active_r = calc_clbskill_active_rate_fix($pa,$pd,$active_r);
 		if(\fcg_attuned($pa,'Y')) $active_r+=8;
 		if(\fcg_attuned($pd,'Y')) $active_r-=8;
+		if(function_exists('laika_active_rate_bonus')) $active_r+=\laika_active_rate_bonus($pa,$pd);
 
 		# 计算先攻率上下限：
 		$active_r = max(min($active_r,96),4);

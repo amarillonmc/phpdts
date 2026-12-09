@@ -608,6 +608,7 @@
 			$lootgold = $pa['lvl'] * $sk_p;
 			$log.="<span class='yellow'>「掠夺」使{$pa['nm']}获得了{$lootgold}元！</span><br>";
 		}
+		if(function_exists('laika_on_npc_kill')) laika_on_npc_kill($pa,$pd);
 
 		# 「天威」技能判定
 		if(isset($pa['bskill_c6_godpow']) && $pa['final_damage'] <= $pd['mhp'] * get_skillvars('c6_godpow','mhpr'))
@@ -795,7 +796,10 @@
 				$expup += $sk_up;
 			}
 		}
-		if(!empty($expup)) $pa['exp'] += $expup;
+		if(!empty($expup)) {
+			if(function_exists('laika_watch_exp_bonus')) $expup = laika_watch_exp_bonus($pa,$pd,$expup);
+			$pa['exp'] += $expup;
+		}
 		//$log .= "$isplayer 的经验值增加 $expup 点<br>";
 
 		//升到下级所需的exp 直接在这里套公式计算 不用global了
@@ -893,6 +897,7 @@
 			{
 				if($pa['nm'] == '你') $log.= $lvlup_log;
 				else $pa['lvlup_log'] = $lvlup_log;
+				if(function_exists('laika_on_level_up')) laika_on_level_up($pa);
 			}
 		} elseif ($pa['lvl'] >= 255) {
 			// 历史残响可以预设高于玩家上限的等级，不能在战斗经验结算时降级。

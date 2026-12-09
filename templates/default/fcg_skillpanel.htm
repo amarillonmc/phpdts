@@ -73,3 +73,14 @@
 <!--{/if}-->
 </div>
 <!--{/if}-->
+<!--{if function_exists('laika_skill_has') && laika_skill_has($pdata,'scale')}-->
+<!--{eval $lk_c = is_array($pdata['clbpara']) ? $pdata['clbpara'] : get_clbpara($pdata['clbpara']); $lk_nonce_value = (int)($lk_c['lkskill_nonce'] ?? 0); $lk_scale_left = (int)($lk_c['laika_tl']['scale_left'] ?? 0); $lk_itm1_ok = !empty($pdata['itms1']) && !empty($pdata['itm1']) && strpos((string)($pdata['itmsk1'] ?? ''),'v')===false && strpos((string)($pdata['itmsk1'] ?? ''),'V')===false;}-->
+<div style="margin:14px 0;padding:14px;border:1px solid #4c6282;background:#101826;text-align:left;border-radius:8px">
+<b class="yellow">星辰天平</b><br><small>仅可在无遭遇场外献祭代价，立即回满体力、获得 400 金钱并令最高单系熟练度 +25。</small>
+<p style="margin:8px 0">
+剩余观测次数：{$lk_scale_left} / 2<br>
+<input type="button" class="cmdbutton" value="献祭10%生命上限" onclick="if(postCmd('gamecmd','command.php',{data:{mode:'command',command:'lkskill_scale_hp',lkskill_nonce:'{$lk_nonce_value}'}})){closeDialog($('skillpage'));this.disabled=true;}" <!--{if $lk_scale_left <= 0 || (int)$pdata['mhp'] <= 120}-->disabled<!--{/if}-->>
+<input type="button" class="cmdbutton" value="献祭背包首格器物" onclick="if(postCmd('gamecmd','command.php',{data:{mode:'command',command:'lkskill_scale_itm',lkskill_nonce:'{$lk_nonce_value}'}})){closeDialog($('skillpage'));this.disabled=true;}" <!--{if $lk_scale_left <= 0 || !$lk_itm1_ok}-->disabled<!--{/if}-->>
+</p>
+</div>
+<!--{/if}-->
