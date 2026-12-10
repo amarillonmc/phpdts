@@ -593,6 +593,10 @@ function gameover($time = 0, $mode = '', $winname = '') {
         unlink($file);
     }
 	if($gamestate < 10){return;}
+	if(!$mode && function_exists('ruleset_auto_gameover_mode_hook')) {
+		$rs_gmode = ruleset_auto_gameover_mode_hook();
+		if($rs_gmode !== NULL && $rs_gmode !== '') $mode = (string)$rs_gmode;
+	}
 	if((!$mode)||(($mode==2)&&(!$winname))) {//在没提供游戏结束模式的情况下，自行判断模式
 		if($validnum <= 0) {//无激活者情况下，全部死亡
 			$alivenum = 0;

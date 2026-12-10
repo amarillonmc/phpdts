@@ -599,6 +599,7 @@
 			include_once GAME_ROOT.'./include/game/itemmain.func.php';
 			destory_single_equip($pd,'wep2');
 		}
+		if(function_exists('raid_skill_drop_pouch_on_death')) raid_skill_drop_pouch_on_death($pd);
 
 		#「掠夺」判定：
 		if(isset($pa['skill_c4_loot']))
@@ -698,6 +699,10 @@
 	{
 		# 杀人rp结算
 		$rpup = $pd['type'] ? 20 : max(80,$pd['rp']);
+		if(function_exists('ruleset_killer_rp_hook')) {
+			$rs_rp = ruleset_killer_rp_hook($pa,$pd,$active);
+			if($rs_rp !== NULL) $rpup = intval($rs_rp);
+		}
 		if ($pa['clbpara']['BGMBrand'] == 'azure'){
 			$check = diceroll(20);
 			if ($check > 17){

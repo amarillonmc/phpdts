@@ -102,6 +102,35 @@ function ruleset_command_request_begin_hook()
 	return raid_acquire_command_lock();
 }
 
+// 跟踪玩家在暴走笼中鸟充能区域内的暴露与地面成功脱出（用于成就672）。
+// Track player exposure to an active charging map and ground escape (for achievement 672).
+function raid_track_charging_exposure(&$data, $pre_pls = null, $pre_pgroup = null)
+{
+	if (!is_array($data) || raid_is_bot_player($data)) return;
+	if (intval(isset($data['type']) ? $data['type'] : 0) !== 0 || intval(isset($data['hp']) ? $data['hp'] : 0) <= 0) return;
+	raid_init_player_state($data);
+	$ev = function_exists('raid_event_state') ? raid_event_state() : Array();
+	$charging = !empty($ev['boss_charging']) || !empty($ev['boss']['charging']);
+	$boss_pls = isset($ev['boss_pls']) ? intval($ev['boss_pls'])
+		: (isset($ev['boss']['pls']) ? intval($ev['boss']['pls']) : -1);
+	if (!$charging || $boss_pls < 0) return;
+
+	$cur_pls = intval(isset($data['pls']) ? $data['pls'] : -1);
+	$cur_pgroup = intval(isset($data['pgroup']) ? $data['pgroup'] : 0);
+	$visited = &$data['clbpara']['raid']['charging_maps_visited'];
+	if (!is_array($visited)) $visited = Array();
+
+	if ($cur_pgroup === 0 && $cur_pls === $boss_pls) {
+		if (!in_array($boss_pls, $visited, true) && count($visited) < 8) $visited[] = $boss_pls;
+	}
+	if ($pre_pls !== null && intval($pre_pgroup) === 0 && intval($pre_pls) === $boss_pls) {
+		if (!in_array($boss_pls, $visited, true) && count($visited) < 8) $visited[] = $boss_pls;
+		if ($cur_pgroup === 0 && $cur_pls !== $boss_pls) {
+			$data['clbpara']['raid']['escaped_charging_map'] = 1;
+		}
+	}
+}
+
 // 指令开始钩子：先处理RAID专属命令，再标记由玩家明确发起的普通移动/探索。
 // Command-start hook: handle RAID commands, then mark player-requested ordinary moves/searches.
 function ruleset_command_prepare_hook(&$data, $command)
@@ -112,6 +141,9 @@ function ruleset_command_prepare_hook(&$data, $command)
 		return false;
 	}
     raid_init_player_state($data);
+	$data['clbpara']['raid']['_pre_pls'] = intval(isset($data['pls']) ? $data['pls'] : -1);
+	$data['clbpara']['raid']['_pre_pgroup'] = intval(isset($data['pgroup']) ? $data['pgroup'] : 0);
+	raid_track_charging_exposure($data);
 	unset($data['clbpara']['raid']['eligible_action'], $data['clbpara']['raid']['completed_action']);
 
     if (function_exists('raid_handle_route_command')) {
@@ -150,19 +182,24 @@ function ruleset_command_end_hook(&$data, $command)
 		return;
 	}
     raid_init_player_state($data);
+	$pre_pls = isset($data['clbpara']['raid']['_pre_pls']) ? intval($data['clbpara']['raid']['_pre_pls']) : null;
+	$pre_pgroup = isset($data['clbpara']['raid']['_pre_pgroup']) ? intval($data['clbpara']['raid']['_pre_pgroup']) : null;
+	unset($data['clbpara']['raid']['_pre_pls'], $data['clbpara']['raid']['_pre_pgroup']);
+	raid_track_charging_exposure($data, $pre_pls, $pre_pgroup);
 	$completed = isset($data['clbpara']['raid']['completed_action'])
 		? $data['clbpara']['raid']['completed_action'] : '';
 	unset($data['clbpara']['raid']['eligible_action'], $data['clbpara']['raid']['completed_action']);
 	if (($completed === 'move' || $completed === 'search') && function_exists('raid_record_valid_action')) {
 		raid_record_valid_action($data, $completed);
+		raid_track_charging_exposure($data);
 	}
 
     if (function_exists('raid_reconcile_seal_parts')) raid_reconcile_seal_parts($data);
     if (function_exists('raid_sync_tasks')) raid_sync_tasks($data, false);
 }
 
-// 玩家数据落库后才释放锁，使遗体账本、积分和共享路线状态成为同一个原子指令。
-// Release only after player_save so corpse ledgers, score and shared route state form one atomic command.
+// 玩家数据落库后检查真人是否已全部阵亡/撤离，再释放锁。
+// After player_save, check whether all human players have died/extracted before releasing the lock.
 function ruleset_command_request_end_hook()
 {
 	raid_release_command_lock();
@@ -170,6 +207,13 @@ function ruleset_command_request_end_hook()
 
 function ruleset_command_post_save_hook(&$data, $command)
 {
+	global $now, $gamestate;
+	if (intval(isset($gamestate) ? $gamestate : 0) >= 10
+		&& function_exists('raid_should_end_for_no_humans')
+		&& raid_should_end_for_no_humans(null, $data)
+		&& function_exists('gameover')) {
+		gameover($now, 'end1');
+	}
 	ruleset_command_request_end_hook();
 }
 
@@ -244,6 +288,7 @@ function ruleset_death_page_copy_hook($state)
 function ruleset_player_init_hook(&$data)
 {
     raid_init_player_state($data);
+	raid_track_charging_exposure($data);
 	$had_lock = raid_command_lock_is_held();
 	$can_reconcile = $had_lock || raid_acquire_command_lock();
 	if ($can_reconcile && function_exists('raid_reconcile_seal_parts')) {
@@ -275,10 +320,44 @@ function ruleset_itemuse_hook(&$data, $slot, $item)
     return false;
 }
 
-// 拾取前后均运行部件防丢检查；真正的背包写入仍由原逻辑负责。
-// Reconcile seal parts around pickups while leaving the actual inventory write to core logic.
+// 商店购入物品标记为 raid_shop，防止金钱买低价装套利刷RAID积分。
+// Tag shop-bought items with raid_shop to prevent money-to-stash arbitrage.
+function ruleset_shop_buy_hook(&$data, &$iteminfo, $bnum = 1)
+{
+    $para = raid_decode_itempara(isset($data['itmpara0']) ? $data['itmpara0'] : '');
+    $para['raid_shop'] = 1;
+    $data['itmpara0'] = raid_encode_itempara($para);
+}
+
+// 击破容器使用 raid_1.php 配置的专属 RP 增量，不沿用普通杀 NPC +20 RP。
+// Container kills use the configured container_kill_rp instead of the generic +20 NPC RP.
+function ruleset_killer_rp_hook(&$pa, &$pd, $active)
+{
+    if (!raid_is_container($pd)) return NULL;
+    $rp_cfg = raid_get_config('rp');
+    return isset($rp_cfg['container_kill_rp']) ? max(0, intval($rp_cfg['container_kill_rp'])) : 5;
+}
+
+// 拾取前后均运行部件防丢检查；气氛组 BOT 摸到封印部件时原位放回地面。
+// Reconcile seal parts around pickups; atmosphere BOTs immediately leave seal parts on the ground.
 function ruleset_itemget_hook(&$data)
 {
+    global $db, $tablepre;
+    if (raid_is_bot_player($data)) {
+        for ($s = 0; $s <= 6; $s++) {
+            $item = raid_get_item_from_slot($data, $s);
+            if (raid_get_part_id_from_item($item) === '') continue;
+            if (isset($db, $tablepre)) {
+                $db->array_insert("{$tablepre}mapitem", Array(
+                    'itm' => $item['itm'], 'itmk' => $item['itmk'], 'itme' => $item['itme'],
+                    'itms' => $item['itms'], 'itmsk' => $item['itmsk'],
+                    'itmpara' => $item['itmpara'], 'pls' => intval(isset($data['pls']) ? $data['pls'] : 1),
+                ));
+            }
+            raid_clear_item_slot($data, $s);
+        }
+        return;
+    }
     if (function_exists('raid_reconcile_seal_parts')) raid_reconcile_seal_parts($data);
     if (function_exists('raid_sync_tasks')) raid_sync_tasks($data, false);
 }
@@ -304,11 +383,22 @@ function ruleset_corpse_has_extra_loot($corpse, $finder = Array())
     return raid_player_has_stash($corpse);
 }
 
-// 本模式不以最后一名存活者结束；零存活仍立即按无人幸存结束。
-// This mode never ends for the last survivor; zero survivors still ends immediately.
+// 本模式不以最后一名存活者结束；场上存活真人归零（即使仍有气氛组BOT存活）立即按无人幸存结束。
+// This mode never ends for the last survivor; zero living human players ends immediately as end1.
 function ruleset_should_auto_gameover($alivenum, $context = '')
 {
+    if (function_exists('raid_should_end_for_no_humans')) {
+        return raid_should_end_for_no_humans($alivenum);
+    }
     return intval($alivenum) <= 0;
+}
+
+function ruleset_auto_gameover_mode_hook()
+{
+    if (function_exists('raid_should_end_for_no_humans') && raid_should_end_for_no_humans()) {
+        return 'end1';
+    }
+    return NULL;
 }
 
 // 清图NPC的尸体不纳入全局deathnum。
@@ -333,11 +423,14 @@ function ruleset_get_team_winners_hook($winmode, $winner_data)
 // RAID-specific news formatting.
 function ruleset_format_news_hook($news, $time, $a = '', $b = '', $c = '', $d = '', $e = '')
 {
+    $spawn_where = $a !== '' ? '已在【'.raid_html($a).'】进入幻境' : '已进入幻境';
+    $move_from = $c !== '' ? '从【'.raid_html($c).'】' : '';
     $messages = Array(
-        'raid_boss_spawn' => '<span class="red">异常警报：暴走笼中鸟已进入幻境，开始追踪报应点数。</span>',
-        'raid_boss_move' => '<span class="yellow">暴走笼中鸟沿地图路线移动至'.raid_html($a).'。</span>',
-        'raid_boss_charge' => '<span class="red">暴走笼中鸟在'.raid_html($a).'原地充能；距消灭还剩'.intval($b).'次行动。</span>',
-        'raid_boss_wipe' => '<span class="red">暴走笼中鸟抹除了'.raid_html($a).'内除容器外的一切。</span>',
+        'raid_boss_spawn' => '<span class="red">异常警报：暴走笼中鸟'.$spawn_where.'，开始追踪报应点数。</span>',
+        'raid_boss_move' => '<span class="yellow">暴走笼中鸟'.$move_from.'沿地图路线移动至【'.raid_html($a).'】。</span>',
+        'raid_boss_charge' => '<span class="red">暴走笼中鸟在【'.raid_html($a).'】原地充能；距消灭还剩'.intval($b).'次行动。</span>',
+        'raid_boss_wipe' => '<span class="red">暴走笼中鸟抹除了【'.raid_html($a).'】内除未开启容器外的一切。</span>',
+        'raid_boss_dispersed' => '<span class="cyan">阳光圣域冲散了高能场，暴走笼中鸟'.(!empty($c) ? '中断充能，' : '').'从【'.raid_html($a).'】退往了【'.raid_html($b).'】。</span>',
         'raid_extract' => '<span class="lime">'.raid_html($a).'携带'.intval($b).'点RAID积分成功撤离。</span>',
         'raid_container_open' => '<span class="yellow">'.raid_html($a).'在'.raid_html($b).'击破容器，散出了'.intval($c).'件回收物。</span>',
         'raid_pve_ready' => '<span class="lime">封印数据完成，芙蓉已向全图投送三件装置部件。</span>',

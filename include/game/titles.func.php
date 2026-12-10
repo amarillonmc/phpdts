@@ -91,6 +91,7 @@ function titles_get_desc($tkey,$mode=0)
 	if(!isset($titles_list[9341])) include GAME_ROOT.'./gamedata/cache/flash_titles.php';
 	if(!isset($titles_list[9361])) include GAME_ROOT.'./gamedata/cache/build_titles.php';
 	if(!isset($titles_list[9381])) include GAME_ROOT.'./gamedata/cache/laika_titles.php';
+	if(!isset($titles_list[9401])) include GAME_ROOT.'./gamedata/cache/raid_titles.php';
 
 	# 兼容旧显示方式
 	if($mode && !is_numeric($tkey)) $tkey = array_search($tkey,$titles_list);

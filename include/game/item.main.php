@@ -123,6 +123,9 @@ function itemuse($itmn,&$data=NULL) {
 	if(function_exists('laika_special_item_use') && laika_special_item_use($itmn, $data)) {
 		return;
 	}
+	if(function_exists('raid_special_item_use') && raid_special_item_use($itmn, $data)) {
+		return;
+	}
 	if(item_nouveau_booster1($itmn, $data)) {
 		return;
 	}

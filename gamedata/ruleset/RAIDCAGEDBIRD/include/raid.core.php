@@ -104,6 +104,13 @@ function raid_init_player_state(&$data)
     if (!isset($state['score'])) $state['score'] = 0;
     if (empty($state['stored_items']) || !is_array($state['stored_items'])) $state['stored_items'] = Array();
     if (!isset($state['pve_contribution'])) $state['pve_contribution'] = 0;
+    if (!isset($state['special_stashed'])) $state['special_stashed'] = 0;
+    if (!isset($state['corpse_inherited_score'])) $state['corpse_inherited_score'] = 0;
+    if (!isset($state['parts_deployed'])) $state['parts_deployed'] = 0;
+    $cur_rp = intval(isset($data['rp']) ? $data['rp'] : 0);
+    if (!isset($state['peak_rp']) || $cur_rp > intval($state['peak_rp'])) $state['peak_rp'] = $cur_rp;
+    if (!isset($state['charging_maps_visited']) || !is_array($state['charging_maps_visited'])) $state['charging_maps_visited'] = Array();
+    if (!isset($state['escaped_charging_map'])) $state['escaped_charging_map'] = 0;
     if (empty($state['tasks']) || !is_array($state['tasks'])) $state['tasks'] = Array();
     return $state;
 }
@@ -135,7 +142,102 @@ function raid_is_container($data)
 function raid_is_treasure_item($item)
 {
     $para = raid_decode_itempara(isset($item['itmpara']) ? $item['itmpara'] : '');
-    return !empty($para['raid_treasure']) && is_array($para['raid_treasure']);
+    if (!empty($para['raid_treasure']) && is_array($para['raid_treasure'])) return true;
+    $cfg = raid_get_config('treasure');
+    $kind = isset($cfg['item_kind']) ? (string)$cfg['item_kind'] : 'RAIDT';
+    return isset($item['itmk']) && (string)$item['itmk'] === $kind;
+}
+
+function raid_get_treasure_rarity($item)
+{
+    $para = raid_decode_itempara(isset($item['itmpara']) ? $item['itmpara'] : '');
+    if (!empty($para['raid_treasure']['rarity'])) return max(1, intval($para['raid_treasure']['rarity']));
+    if (raid_is_treasure_item($item)) {
+        return intval(isset($item['itme']) ? $item['itme'] : 0) >= 9000 ? 7 : 1;
+    }
+    return 0;
+}
+
+function raid_is_shop_item($item)
+{
+    $para = raid_decode_itempara(isset($item['itmpara']) ? $item['itmpara'] : '');
+    return !empty($para['raid_shop']);
+}
+
+function raid_is_bot_player($player)
+{
+    return is_array($player) && isset($player['pass']) && (string)$player['pass'] === 'bot';
+}
+
+function raid_get_sanctuary_locations()
+{
+    global $gamevars;
+    if (empty($gamevars['sunisshining']) || !is_array($gamevars['sunisshining'])) return Array();
+    return array_values(array_unique(array_map('intval', array_keys($gamevars['sunisshining']))));
+}
+
+function raid_count_human_players($current_data = null)
+{
+    global $db, $tablepre;
+    $total = 0;
+    $alive = 0;
+    $current_pid = is_array($current_data) ? intval(isset($current_data['pid']) ? $current_data['pid'] : 0) : 0;
+    $seen_current = false;
+    if (isset($db, $tablepre)) {
+        $result = $db->query("SELECT pid,hp,pass,type FROM {$tablepre}players WHERE type=0");
+        while ($row = $db->fetch_array($result)) {
+            if ($current_pid > 0 && intval($row['pid']) === $current_pid) {
+                $seen_current = true;
+                if (intval(isset($current_data['type']) ? $current_data['type'] : 0) === 0 && !raid_is_bot_player($current_data)) {
+                    $total++;
+                    if (intval(isset($current_data['hp']) ? $current_data['hp'] : 0) > 0) $alive++;
+                }
+                continue;
+            }
+            if (raid_is_bot_player($row)) continue;
+            $total++;
+            if (intval(isset($row['hp']) ? $row['hp'] : 0) > 0) $alive++;
+        }
+    }
+    if (!$seen_current && $current_pid > 0
+        && intval(isset($current_data['type']) ? $current_data['type'] : 0) === 0
+        && !raid_is_bot_player($current_data)) {
+        $total++;
+        if (intval(isset($current_data['hp']) ? $current_data['hp'] : 0) > 0) $alive++;
+    }
+    return Array('total' => $total, 'alive' => $alive);
+}
+
+function raid_should_end_for_no_humans($fallback_alivenum = null, $current_data = null)
+{
+    global $db, $tablepre, $gamestate;
+    if (!isset($db, $tablepre)) {
+        return $fallback_alivenum !== null && intval($fallback_alivenum) <= 0;
+    }
+    $counts = raid_count_human_players($current_data);
+    if ($counts['alive'] > 0) return false;
+    $gs = intval(isset($gamestate) ? $gamestate : 0);
+    // 已有真人参战后真人全部撤离/阵亡，或已进入停止激活后场上无存活真人，均立即终局。
+    if ($counts['total'] > 0) return true;
+    return $gs >= 30;
+}
+
+function raid_get_boss_action_threshold($current_data = null)
+{
+    global $db, $tablepre;
+    $action_cfg = raid_get_config('action');
+    $default = max(1, intval(isset($action_cfg['boss_action_threshold']) ? $action_cfg['boss_action_threshold'] : 3));
+    $tiers = !empty($action_cfg['boss_action_thresholds_by_humans']) && is_array($action_cfg['boss_action_thresholds_by_humans'])
+        ? $action_cfg['boss_action_thresholds_by_humans'] : Array();
+    if (empty($tiers) || !isset($db, $tablepre)) return $default;
+    $counts = raid_count_human_players($current_data);
+    if ($counts['total'] <= 0) return $default;
+    $alive = max(1, intval($counts['alive']));
+    ksort($tiers, SORT_NUMERIC);
+    foreach ($tiers as $max_humans => $threshold) {
+        if ($alive <= intval($max_humans)) return max(1, intval($threshold));
+    }
+    return max(1, intval(end($tiers)));
 }
 
 function raid_get_part_id_from_item($item)
@@ -211,6 +313,15 @@ function raid_calculate_item_score($item, $apply_penalty = true)
     if (!empty($para['raid_treasure']['value'])) {
         return max(0, intval($para['raid_treasure']['value']));
     }
+    if (raid_is_treasure_item($item)) {
+        $name_key = isset($item['itm']) ? (string)$item['itm'] : '';
+        $trophy_val = !empty($scoring['trophy_values'][$name_key]) ? intval($scoring['trophy_values'][$name_key]) : 0;
+        return max(0, max(intval(isset($item['itme']) ? $item['itme'] : 0), $trophy_val));
+    }
+    if ($apply_penalty && raid_is_shop_item($item)) {
+        $shop_mult = isset($scoring['shop_item_score_multiplier']) ? floatval($scoring['shop_item_score_multiplier']) : 0.0;
+        if ($shop_mult <= 0.0) return 0;
+    }
 
     $kind = isset($item['itmk']) ? (string)$item['itmk'] : '';
     $effect = isset($item['itme']) ? floatval($item['itme']) : 0;
@@ -244,27 +355,46 @@ function raid_calculate_item_score($item, $apply_penalty = true)
     if ($apply_penalty) {
         $penalty = isset($scoring['non_treasure_penalty']) ? floatval($scoring['non_treasure_penalty']) : 0.3;
         $value *= $penalty;
+        if (raid_is_shop_item($item)) {
+            $shop_mult = isset($scoring['shop_item_score_multiplier']) ? floatval($scoring['shop_item_score_multiplier']) : 0.0;
+            $value *= max(0.0, $shop_mult);
+        }
     }
 	$rounding = isset($scoring['rounding']) ? strtolower((string)$scoring['rounding']) : 'round';
 	if ($rounding === 'floor') $score = intval(floor($value));
 	elseif ($rounding === 'ceil') $score = intval(ceil($value));
 	else $score = intval(round($value));
+	if ($apply_penalty && !raid_is_shop_item($item)) {
+		$name_key = isset($item['itm']) ? (string)$item['itm'] : '';
+		if ($name_key !== '' && !empty($scoring['trophy_values'][$name_key])) {
+			$score = max($score, intval($scoring['trophy_values'][$name_key]));
+		}
+	}
 	$minimum = isset($scoring['minimum_score']) ? intval($scoring['minimum_score']) : 0;
     return max($minimum, $score);
 }
 
-function raid_calculate_pve_reward($personal_score)
+function raid_calculate_pve_reward($personal_score, $pve_contribution = 0, $parts_deployed = 0)
 {
     $cfg = raid_get_config('pve');
+    $contrib_rate = isset($cfg['contribution_score_rate']) ? floatval($cfg['contribution_score_rate']) : 1.0;
+    $deploy_bonus = isset($cfg['part_deploy_bonus']) ? intval($cfg['part_deploy_bonus']) : 10000;
+    $effective_base = intval($personal_score)
+        + intval(floor(max(0, intval($pve_contribution)) * $contrib_rate))
+        + max(0, intval($parts_deployed)) * $deploy_bonus;
     $reward = isset($cfg['victory_score_base']) ? intval($cfg['victory_score_base']) : 50000;
     $multiplier = isset($cfg['victory_score_multiplier']) ? floatval($cfg['victory_score_multiplier']) : 2.0;
-    return max(0, intval(round((intval($personal_score) + $reward) * $multiplier)));
+    return max(0, intval(round(($effective_base + $reward) * $multiplier)));
 }
 
-function raid_shortest_path($start, $target, $graph)
+function raid_shortest_path($start, $target, $graph, $blocked_nodes = null)
 {
     $start = intval($start);
     $target = intval($target);
+    if ($blocked_nodes === null) $blocked_nodes = raid_get_sanctuary_locations();
+    $blocked = Array();
+    foreach ((array)$blocked_nodes as $bn) $blocked[intval($bn)] = true;
+    if (isset($blocked[$target])) return Array();
     if ($start === $target) return Array($start);
     if (!isset($graph[$start]) || !isset($graph[$target])) return Array();
 
@@ -276,7 +406,7 @@ function raid_shortest_path($start, $target, $graph)
         $neighbours = isset($graph[$node]) && is_array($graph[$node]) ? $graph[$node] : Array();
         foreach ($neighbours as $next) {
             $next = intval($next);
-            if (isset($visited[$next])) continue;
+            if (isset($visited[$next]) || isset($blocked[$next])) continue;
             $next_path = $path;
             $next_path[] = $next;
             if ($next === $target) return $next_path;
@@ -287,19 +417,22 @@ function raid_shortest_path($start, $target, $graph)
     return Array();
 }
 
-function raid_next_route_step($start, $target, $graph)
+function raid_next_route_step($start, $target, $graph, $blocked_nodes = null)
 {
-    $path = raid_shortest_path($start, $target, $graph);
+    $path = raid_shortest_path($start, $target, $graph, $blocked_nodes);
     return count($path) >= 2 ? intval($path[1]) : intval($start);
 }
 
 function raid_choose_boss_target($players, $high_rp_chance = 70)
 {
+    $sanctuaries = raid_get_sanctuary_locations();
     $visible = Array();
     foreach ($players as $player) {
+        if (raid_is_bot_player($player)) continue;
         if (intval(isset($player['hp']) ? $player['hp'] : 1) <= 0) continue;
         if (intval(isset($player['pgroup']) ? $player['pgroup'] : 0) !== 0) continue;
-        if (intval(isset($player['pls']) ? $player['pls'] : 0) >= 100) continue;
+        $p_pls = intval(isset($player['pls']) ? $player['pls'] : 0);
+        if ($p_pls >= 100 || in_array($p_pls, $sanctuaries, true)) continue;
         $visible[] = $player;
     }
     if (empty($visible)) return Array();

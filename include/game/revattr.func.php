@@ -493,6 +493,7 @@ namespace revattr
 		}
 		//天气修正
 		if($weather == 12) $hitrate += 20;
+		if(function_exists('raid_skill_adjust_hitrate')) $hitrate=\raid_skill_adjust_hitrate($pa,$pd,$hitrate);
 		//属性修正
 		if(function_exists('ruleset_attribute_value_hook')) $hitrate=ruleset_attribute_value_hook($pa,'hit',$hitrate);
 		return \erc_hitrate($pa,$pd,$hitrate);
@@ -834,6 +835,7 @@ namespace revattr
 		$base_att = get_base_att_modifier($pa,$pd,$active,$base_att,$tooltip);
 		if(!empty($pa['fcg_battle'])) $base_att=max($pa['fcg_battle']['floor'],round($base_att*$pa['fcg_battle']['att']));
 		if(function_exists('build_anchor_att_def')) $base_att=\build_anchor_att_def($pa,$base_att);
+		if(function_exists('raid_skill_att_bonus')) $base_att=\raid_skill_att_bonus($pa,$base_att);
 		if(function_exists('ruleset_attribute_value_hook')) $base_att=ruleset_attribute_value_hook($pa,'att',$base_att);
 		return $tooltip ? $base_att : \erc_base_att($pa,$base_att);
 	}

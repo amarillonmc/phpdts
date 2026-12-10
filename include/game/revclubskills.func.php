@@ -8,6 +8,7 @@
 	require_once GAME_ROOT.'./include/game/flash_skills.func.php';
 	require_once GAME_ROOT.'./include/game/build_skills.func.php';
 	require_once GAME_ROOT.'./include/game/laika_skills.func.php';
+	require_once GAME_ROOT.'./include/game/raid_skills.func.php';
 
 	# 新社团技能：
 	# 获得指定技能 $sk：技能名；$para：$clbpara

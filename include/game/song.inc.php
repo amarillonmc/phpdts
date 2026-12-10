@@ -430,6 +430,7 @@ function song_sis_final_sing(&$data,$submitted_order=null)
 	while($odata = $db->fetch_array($result)) {
 		$odata['clbpara'] = get_clbpara($odata['clbpara']);
 		if(!empty($odata['type'])) {
+			if(function_exists('raid_is_container') && raid_is_container($odata)) continue;
 			if($dest_places) {
 				$odata['pls'] = $dest_places[array_rand($dest_places)];
 			}
@@ -437,6 +438,9 @@ function song_sis_final_sing(&$data,$submitted_order=null)
 			$odata['action'] = '';
 			$odata['smeo'] = '';
 			player_save($odata);
+			if(function_exists('raid_handle_boss_dispersed') && function_exists('raid_is_boss') && raid_is_boss($odata)) {
+				raid_handle_boss_dispersed($odata, $pls);
+			}
 			$dispersed_cnt++;
 		} else {
 			if(!empty($odata['bid']) || !empty($odata['action']) || !empty($odata['smeo'])) {

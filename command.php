@@ -308,6 +308,8 @@ if($hp > 0){
 				build_skill_command($pdata,$command,$_POST,$fcg_action_blocked);
 			} elseif(strpos($command,'lkskill_') === 0) {
 				laika_skill_command($pdata,$command,$_POST,$fcg_action_blocked);
+			} elseif(strpos($command,'rdskill_') === 0) {
+				raid_skill_command($pdata,$command,$_POST,$fcg_action_blocked);
 			} elseif($command == 'search') {
 				include_once GAME_ROOT.'./include/game/search.func.php';
 				search();
@@ -688,9 +690,13 @@ if($hp > 0){
 					$choice_index = $choice_parts[2];
 
 					// 检查对话 ID 和选择索引是否有效
+					if($dialogue_id === 'raid_shackle_pendant' && function_exists('raid_ensure_shackle_dialogue')) {
+						raid_ensure_shackle_dialogue($clbpara['raid_tl']['pendant_line'] ?? 0);
+					}
 					if(isset($dialogue_branch[$dialogue_id]) && isset($dialogue_branch[$dialogue_id][$choice_index]) && ($clbpara['dialogue'] ?? '')===$dialogue_id) {
 						if($dialogue_id==='xharmer_meet') ending_routes_xharmer($pdata,(int)$choice_index===0);
 						elseif($dialogue_id==='laika_watch_offer' && function_exists('laika_watch_apply_choice')) laika_watch_apply_choice($pdata,(int)$choice_index);
+						elseif($dialogue_id==='raid_shackle_pendant' && function_exists('raid_shackle_apply_choice')) raid_shackle_apply_choice($pdata,(int)$choice_index);
 						// 记录玩家的选择
 						$clbpara['dialogue_choice'] = array(
 							'dialogue_id' => $dialogue_id,

@@ -331,6 +331,7 @@ function calc_move_search_sp_cost(&$data,$act)
 	if(function_exists('severe_action_cost')) $costsp=severe_action_cost($data,$costsp,$act==='move');
 	if(function_exists('erc_action_cost')) $costsp=erc_action_cost($data,$costsp,$act==='move');
 	if(function_exists('laika_action_sp_cost')) $costsp=laika_action_sp_cost($data,$costsp,$act);
+	if(function_exists('raid_action_sp_cost')) $costsp=raid_action_sp_cost($data,$costsp,$act);
 
 	// 下肢破坏是固定体力支出，不能用视界反转、飞行或生命代偿绕过。
 	if($act==='move' && function_exists('severe_effective') && severe_effective($data,'lower'))
@@ -975,6 +976,7 @@ function discover($schmode = 0,&$data=NULL,$catstep=false)
 					if(!$ret) continue;
 					//计算尸体发现率
 					$corpse_dice = rand(0,99);
+					if(function_exists('raid_skill_corpse_dice_bonus')) $corpse_dice += raid_skill_corpse_dice_bonus($data);
 					//击杀女主后，对女主尸体发现率大幅提升
 					if($edata['type'] == 14 && isset($data['clbpara']['achvars']['kill_n14'])) $corpse_dice = 100;
 					if($corpse_dice > $corpse_obbs)
@@ -987,15 +989,22 @@ function discover($schmode = 0,&$data=NULL,$catstep=false)
 				{
 					if($catstep) continue;
 					if(!empty($GLOBALS['gamevars']['sunisshining'][$pls]) && !empty($edata['type'])) {
-						include_once GAME_ROOT.'./include/game/song.inc.php';
-						$sis_dest = song_sis_non_sanctuary_places($pls);
-						if($sis_dest) {
-							$edata['pls'] = $sis_dest[array_rand($sis_dest)];
-							$edata['bid'] = 0;
-							$edata['action'] = '';
-							player_save($edata);
+						if(function_exists('raid_is_container') && raid_is_container($edata)) {
+							// 静态RAID容器保留在阳光圣域内，不因探索驱散
+						} else {
+							include_once GAME_ROOT.'./include/game/song.inc.php';
+							$sis_dest = song_sis_non_sanctuary_places($pls);
+							if($sis_dest) {
+								$edata['pls'] = $sis_dest[array_rand($sis_dest)];
+								$edata['bid'] = 0;
+								$edata['action'] = '';
+								player_save($edata);
+								if(function_exists('raid_handle_boss_dispersed') && function_exists('raid_is_boss') && raid_is_boss($edata)) {
+									raid_handle_boss_dispersed($edata, $pls);
+								}
+							}
+							continue;
 						}
-						continue;
 					}
 					# 略过决斗者
 					if ((!$edata['type'])&&($artk=='XX')&&(($edata['artk']!='XX')||($edata['art']!=$name))&&($gamestate<50)) continue;
@@ -1118,6 +1127,7 @@ function discover($schmode = 0,&$data=NULL,$catstep=false)
 		$find_obbs = $item_obbs;
 		if(function_exists('elevator_find_rate')) $find_obbs=elevator_find_rate($data,$find_obbs);
 		if(function_exists('build_find_rate')) $find_obbs=build_find_rate($data,$find_obbs);
+		if(function_exists('raid_skill_find_rate')) $find_obbs=raid_skill_find_rate($data,$find_obbs);
 		$item_dice = rand(0,99);
 		if($item_dice < $find_obbs)
 		{
@@ -1193,8 +1203,12 @@ function focus_item(&$data=NULL,$id=NULL,$any_pls=false)
 			$mi=$db->fetch_array($result);
 		}
 	}
+	if(($data['pass'] ?? '') === 'bot' && function_exists('raid_get_part_id_from_item') && raid_get_part_id_from_item($mi) !== '') {
+		return 0;
+	}
 	$itm0=$mi['itm'];
 	unset($clbpara['c24_pickup']);
+	$clbpara['raid_ground_find'] = 1;
 	$itmk0=$mi['itmk'];
 	$itme0=$mi['itme'];
 	$itms0=$mi['itms'];

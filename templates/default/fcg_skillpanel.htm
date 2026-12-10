@@ -84,3 +84,28 @@
 </p>
 </div>
 <!--{/if}-->
+<!--{if function_exists('raid_pouch_capacity') && raid_pouch_capacity($pdata) > 0}-->
+<!--{eval $rd_c = is_array($pdata['clbpara']) ? $pdata['clbpara'] : get_clbpara($pdata['clbpara']); $rd_cap = raid_pouch_capacity($pdata); $rd_nonce_value = (int)($rd_c['rdskill_nonce'] ?? 0); $rd_pouch = (!empty($rd_c['raid_tl']['pouch']) && is_array($rd_c['raid_tl']['pouch'])) ? array_values($rd_c['raid_tl']['pouch']) : array(); $rd_pouch_cnt = count($rd_pouch); $rd_bag_has_empty = function_exists('raid_bag_has_empty_slot') ? raid_bag_has_empty_slot($pdata) : true;}-->
+<div style="margin:14px 0;padding:14px;border:1px solid #8a7343;background:#161b24;text-align:left;border-radius:8px">
+<b class="yellow">折叠收纳夹（{$rd_pouch_cnt} / {$rd_cap}）</b><br><small>无遭遇普通状态下可随时存取非绑定/非路线保护道具（不消耗行动；阵亡时夹内物品照常掉落在原地）。</small>
+<p style="margin:8px 0">
+<!--{if !empty($rd_pouch)}-->
+夹内物品：
+<!--{loop $rd_pouch $rd_pi $rd_pitem}-->
+<span class="lime"><!--{eval echo htmlspecialchars((string)$rd_pitem['itm'],ENT_QUOTES,'UTF-8');}--></span>（效{$rd_pitem['itme']}/耐{$rd_pitem['itms']}）
+<input type="button" class="cmdbutton" value="取出" onclick="if(postCmd('gamecmd','command.php',{data:{mode:'command',command:'rdskill_pouch_take_{$rd_pi}',rdskill_nonce:'{$rd_nonce_value}'}})){closeDialog($('skillpage'));this.disabled=true;}" <!--{if !$rd_bag_has_empty}-->disabled<!--{/if}-->>　
+<!--{/loop}--><br>
+<!--{else}-->
+夹内物品：<span class="grey">空</span><br>
+<!--{/if}-->
+<!--{if count($rd_pouch) < $rd_cap}-->
+<!--{loop array(1,2,3,4,5,6) $rd_si}-->
+<!--{eval $rd_cand = array('itm'=>$pdata['itm'.$rd_si] ?? '','itmk'=>$pdata['itmk'.$rd_si] ?? '','itme'=>$pdata['itme'.$rd_si] ?? 0,'itms'=>$pdata['itms'.$rd_si] ?? 0,'itmsk'=>$pdata['itmsk'.$rd_si] ?? '','itmpara'=>$pdata['itmpara'.$rd_si] ?? ''); $rd_can_put = !empty($rd_cand['itm']) && !empty($rd_cand['itms']) && (!function_exists('raid_pouch_item_forbidden') || !raid_pouch_item_forbidden($rd_cand));}-->
+<!--{if $rd_can_put}-->
+<input type="button" class="cmdbutton" value="存入{$rd_si}:<!--{eval echo htmlspecialchars((string)$rd_cand['itm'],ENT_QUOTES,'UTF-8');}-->" onclick="if(postCmd('gamecmd','command.php',{data:{mode:'command',command:'rdskill_pouch_put_{$rd_si}',rdskill_nonce:'{$rd_nonce_value}'}})){closeDialog($('skillpage'));this.disabled=true;}">
+<!--{/if}-->
+<!--{/loop}-->
+<!--{/if}-->
+</p>
+</div>
+<!--{/if}-->

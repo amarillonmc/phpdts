@@ -183,9 +183,10 @@ function raid_event_choose_spawn_location()
 	}
 	$safe = array_values(array_unique(array_map('intval', $safe)));
 
-	// 【代码源流】不可被首领进入。 / The Code Source is boss-proof.
+	// 【代码源流】与激活中的阳光圣域不可被首领进入。 / The Code Source and active sanctuaries are boss-proof.
 	$source_pls = intval(raid_event_cfg('pve', 'source_location', 121));
-	$safe = array_values(array_diff($safe, Array($source_pls)));
+	$sanctuaries = function_exists('raid_get_sanctuary_locations') ? raid_get_sanctuary_locations() : Array();
+	$safe = array_values(array_diff($safe, array_merge(Array($source_pls), $sanctuaries)));
 
 	// 刷新时尽量不落入当前禁区；刷新后追击不再受禁区限制。
 	// Avoid current forbidden zones on spawn; pursuit itself ignores them afterwards.
@@ -248,9 +249,10 @@ function raid_spawn_boss(&$current_data = null)
 	);
 	raid_event_save_state();
 
-	if (function_exists('addnews')) addnews($now, 'raid_boss_spawn', raid_event_location_label($spawn_pls));
+	$spawn_label = raid_event_location_label($spawn_pls);
+	if (function_exists('addnews')) addnews($now, 'raid_boss_spawn', $spawn_label);
 	if (function_exists('systemputchat')) {
-		systemputchat($now, 'raid_bird_spawn', '异常警报：暴走笼中鸟已进入地图。');
+		systemputchat($now, 'raid_bird_spawn', '【遥测警报】暴走笼中鸟已在【'.$spawn_label.'】显现！');
 	}
 	return $pid;
 }
@@ -297,9 +299,11 @@ function raid_event_fetch_living_players(&$current_data = null)
 	$result = $db->query("SELECT * FROM {$tablepre}players WHERE hp>0 AND type=0");
 	while ($row = $db->fetch_array($result)) {
 		if ($current_pid > 0 && intval($row['pid']) === $current_pid) continue;
+		if (function_exists('raid_is_bot_player') && raid_is_bot_player($row)) continue;
 		$players[] = $row;
 	}
 	if ($current_pid > 0 && intval(isset($current_data['type']) ? $current_data['type'] : 0) === 0
+		&& (!function_exists('raid_is_bot_player') || !raid_is_bot_player($current_data))
 		&& intval(isset($current_data['hp']) ? $current_data['hp'] : 0) > 0) {
 		$players[] = $current_data;
 	}
@@ -313,6 +317,8 @@ function raid_event_fetch_living_players(&$current_data = null)
 function raid_event_try_start_charging(&$boss)
 {
 	global $now;
+	$sanctuaries = function_exists('raid_get_sanctuary_locations') ? raid_get_sanctuary_locations() : Array();
+	if (in_array(intval(isset($boss['pls']) ? $boss['pls'] : -1), $sanctuaries, true)) return false;
 	$rate = intval(raid_event_cfg('boss', Array('charge_start_rate', 'charge_chance'), 30));
 	$roll = function_exists('diceroll') ? diceroll(99) : rand(0, 99);
 	if ($roll >= max(0, min(100, $rate))) return false;
@@ -332,9 +338,10 @@ function raid_event_try_start_charging(&$boss)
 	if ($charging_icon !== '') $boss['icon'] = $charging_icon;
 	if (function_exists('player_save')) player_save($boss);
 
-	if (function_exists('addnews')) addnews($now, 'raid_boss_charge', raid_event_location_label($boss['pls']), $turns);
+	$charge_label = raid_event_location_label($boss['pls']);
+	if (function_exists('addnews')) addnews($now, 'raid_boss_charge', $charge_label, $turns);
 	if (function_exists('systemputchat')) {
-		systemputchat($now, 'raid_bird_charge', '紧急警报：暴走笼中鸟开始充能！');
+		systemputchat($now, 'raid_bird_charge', '【高能警报】暴走笼中鸟正在【'.$charge_label.'】充能！'.$turns.' 回合后抹消该区域！');
 	}
 	return true;
 }
@@ -380,7 +387,11 @@ function raid_boss_take_turn(&$current_data = null)
 		$boss['clbpara']['raid']['charge_remaining'] = $remaining;
 		if ($remaining > 0) {
 			if (function_exists('player_save')) player_save($boss);
-			if (function_exists('addnews')) addnews($now, 'raid_boss_charge', raid_event_location_label($boss['pls']), $remaining);
+			$charge_label = raid_event_location_label($boss['pls']);
+			if (function_exists('addnews')) addnews($now, 'raid_boss_charge', $charge_label, $remaining);
+			if (function_exists('systemputchat')) {
+				systemputchat($now, 'raid_bird_charge', '【高能警报】暴走笼中鸟在【'.$charge_label.'】充能倒计时：剩余 '.$remaining.' 回合！');
+			}
 			raid_event_save_state();
 			return 'charging';
 		}
@@ -388,7 +399,6 @@ function raid_boss_take_turn(&$current_data = null)
 		$wipe_pls = intval($boss['pls']);
 		raid_event_finish_charging($boss);
 		raid_boss_map_wipe($wipe_pls, $current_data, $boss);
-		$state['boss_wipes'] = intval($state['boss_wipes']) + 1;
 		raid_event_save_state();
 		return 'wipe';
 	}
@@ -397,6 +407,7 @@ function raid_boss_take_turn(&$current_data = null)
 	$high_rate = intval(raid_event_cfg('boss', 'target_highest_rp_rate', 70));
 	$target = raid_choose_boss_target($players, $high_rate);
 	$graph = raid_get_config('route_graph');
+	$sanctuaries = function_exists('raid_get_sanctuary_locations') ? raid_get_sanctuary_locations() : Array();
 	$from = intval($boss['pls']);
 	$to = $from;
 	$moved = false;
@@ -406,28 +417,33 @@ function raid_boss_take_turn(&$current_data = null)
 		$state['target_name'] = isset($target['name']) ? $target['name'] : '';
 		$state['boss']['target_pid'] = $state['boss_target_pid'];
 		$state['boss']['target_name'] = $state['target_name'];
-		$to = raid_next_route_step($from, intval($target['pls']), $graph);
+		$to = raid_next_route_step($from, intval($target['pls']), $graph, $sanctuaries);
 	} else {
-		// 所有人都在隐藏组时，沿现有邻接边随机游走。
-		// If everybody is hidden, roam across a random adjacent edge.
+		// 所有人都在隐藏组或阳光圣域内时，沿现有非圣域邻接边随机游走。
+		// If everybody is hidden or inside sanctuaries, roam across a random non-sanctuary adjacent edge.
 		$state['boss_target_pid'] = 0;
 		$state['target_name'] = '';
 		$state['boss']['target_pid'] = 0;
 		$state['boss']['target_name'] = '';
 		$neighbours = isset($graph[$from]) && is_array($graph[$from]) ? $graph[$from] : Array();
 		$source_pls = intval(raid_event_cfg('pve', 'source_location', 121));
-		$neighbours = array_values(array_diff(array_map('intval', $neighbours), Array($source_pls)));
+		$neighbours = array_values(array_diff(array_map('intval', $neighbours), array_merge(Array($source_pls), $sanctuaries)));
 		if (!empty($neighbours)) $to = intval($neighbours[array_rand($neighbours)]);
 	}
 
 	$source_pls = intval(raid_event_cfg('pve', 'source_location', 121));
-	if ($to !== $from && $to !== $source_pls) {
+	if ($to !== $from && $to !== $source_pls && !in_array($to, $sanctuaries, true)) {
+		$from_label = raid_event_location_label($from);
+		$to_label = raid_event_location_label($to);
 		$boss['pls'] = $to;
 		$state['boss_pls'] = $to;
 		$state['boss']['pls'] = $to;
 		$moved = true;
 		if (function_exists('player_save')) player_save($boss);
-		if (function_exists('addnews')) addnews($now, 'raid_boss_move', raid_event_location_label($to), $state['target_name']);
+		if (function_exists('addnews')) addnews($now, 'raid_boss_move', $to_label, $state['target_name'], $from_label);
+		if (function_exists('systemputchat')) {
+			systemputchat($now, 'raid_bird_move', '【遥测追踪】暴走笼中鸟飞离【'.$from_label.'】，进入了【'.$to_label.'】！');
+		}
 	}
 
 	if ($moved) raid_event_try_start_charging($boss);
@@ -462,8 +478,9 @@ function raid_record_valid_action(&$data, $command = '')
 		return 'counted';
 	}
 
-	$threshold = max(1, intval(isset($action_cfg['boss_action_threshold'])
-		? $action_cfg['boss_action_threshold'] : 3));
+	$threshold = function_exists('raid_get_boss_action_threshold')
+		? raid_get_boss_action_threshold($data)
+		: max(1, intval(isset($action_cfg['boss_action_threshold']) ? $action_cfg['boss_action_threshold'] : 3));
 	$state['boss_action_counter'] = intval($state['boss_action_counter']) + 1;
 	if ($state['boss_action_counter'] < $threshold) {
 		raid_event_save_state();
@@ -529,6 +546,9 @@ function raid_destroy_body(&$data, $move_off_map = true)
 	$data['clbpara']['raid']['score'] = 0;
 	$data['clbpara']['raid']['stored_items'] = Array();
 	$data['clbpara']['raid']['stash_destroyed'] = 1;
+	if (!empty($data['clbpara']['raid_tl']['pouch'])) {
+		$data['clbpara']['raid_tl']['pouch'] = Array();
+	}
 	if ($move_off_map) $data['pls'] = 254;
 }
 
@@ -575,6 +595,22 @@ function raid_event_kill_wipe_victim(&$boss, &$victim, $leave_corpse)
 			raid_recover_seal_parts_from_player($victim, 'wipe_no_corpse', intval($victim['pls']));
 		}
 		raid_destroy_body($victim, true);
+	} elseif (!empty($victim['clbpara']['raid_tl']['pouch']) && is_array($victim['clbpara']['raid_tl']['pouch'])) {
+		foreach ($victim['clbpara']['raid_tl']['pouch'] as $pouch_item) {
+			if (!raid_is_item_present($pouch_item)) continue;
+			for ($s = 1; $s <= 6; $s++) {
+				if (!raid_is_item_present(raid_get_item_from_slot($victim, $s))) {
+					$victim['itm'.$s] = $pouch_item['itm'];
+					$victim['itmk'.$s] = $pouch_item['itmk'];
+					$victim['itme'.$s] = $pouch_item['itme'];
+					$victim['itms'.$s] = $pouch_item['itms'];
+					$victim['itmsk'.$s] = $pouch_item['itmsk'];
+					$victim['itmpara'.$s] = isset($pouch_item['itmpara']) ? $pouch_item['itmpara'] : '';
+					break;
+				}
+			}
+		}
+		$victim['clbpara']['raid_tl']['pouch'] = Array();
 	}
 	if (function_exists('player_save')) player_save($victim);
 }
@@ -632,7 +668,15 @@ function raid_boss_map_wipe($pls, &$current_data = null, $boss_data = null)
 	}
 
 	foreach ($victims as &$victim) {
-		if (raid_event_is_boss($victim) || raid_event_is_container($victim)) continue;
+		if (raid_event_is_boss($victim)) continue;
+		if (raid_event_is_container($victim)) {
+			// 未开启容器免疫清图；已开启的容器空壳连同内部残余物资一并抹消。
+			if (intval(isset($victim['hp']) ? $victim['hp'] : 0) <= 0) {
+				raid_destroy_body($victim, true);
+				if (function_exists('player_save')) player_save($victim);
+			}
+			continue;
+		}
 		$is_player = intval(isset($victim['type']) ? $victim['type'] : 0) === 0;
 		$leave = $is_player ? $leave_players : $leave_npcs;
 		if (intval(isset($victim['hp']) ? $victim['hp'] : 0) <= 0) {
@@ -644,13 +688,17 @@ function raid_boss_map_wipe($pls, &$current_data = null, $boss_data = null)
 		else $counts['npcs']++;
 	}
 	unset($victim);
+	$ev_state = &raid_event_state();
+	$ev_state['boss_wipes'] = intval($ev_state['boss_wipes']) + 1;
+	raid_event_save_state();
 	// 尸体被清空时，路线层立即扫描并重投不再可达的部件。
 	// Immediately reconcile parts made unreachable by corpse erasure.
 	if (function_exists('raid_reconcile_seal_parts')) raid_reconcile_seal_parts($current_data);
 
-	if (function_exists('addnews')) addnews($now, 'raid_boss_wipe', raid_event_location_label($pls), $counts['players'], $counts['npcs']);
+	$wipe_label = raid_event_location_label($pls);
+	if (function_exists('addnews')) addnews($now, 'raid_boss_wipe', $wipe_label, $counts['players'], $counts['npcs']);
 	if (function_exists('systemputchat')) {
-		systemputchat($now, 'raid_bird_wipe', '地图消失报告：暴走笼中鸟已清空当前区域。');
+		systemputchat($now, 'raid_bird_wipe', '【区域抹消】暴走笼中鸟释放高能冲击，【'.$wipe_label.'】已被彻底抹消！');
 	}
 
 	// 以数据库为准复核活人数，避免当前命令尚未 player_save 的旧值干扰。
@@ -660,10 +708,48 @@ function raid_boss_map_wipe($pls, &$current_data = null, $boss_data = null)
 	// 同步存活/死亡汇总及NPC排除修正，不能等到下一次普通房间维护。
 	// Persist alive/death aggregates and the NPC exclusion correction immediately.
 	if (function_exists('save_gameinfo')) save_gameinfo();
-	if ($alivenum <= 0 && intval(isset($gamestate) ? $gamestate : 0) >= 10 && function_exists('gameover')) {
+	$no_humans = function_exists('raid_should_end_for_no_humans')
+		? raid_should_end_for_no_humans($alivenum, $current_data)
+		: ($alivenum <= 0);
+	if ($no_humans && intval(isset($gamestate) ? $gamestate : 0) >= 10 && function_exists('gameover')) {
 		gameover($now, 'end1');
 	}
 	return $counts;
+}
+
+/**
+ * 阳光圣域建立时驱散同图暴走笼中鸟：同步坐标并打断正在进行的充能。
+ * Handle sanctuary dispersal of the boss: synchronize boss_pls and cancel any active charge.
+ */
+function raid_handle_boss_dispersed(&$boss, $from_pls = -1)
+{
+	global $now;
+	if (!raid_event_is_boss($boss)) return false;
+	$state = &raid_event_state();
+	$new_pls = intval(isset($boss['pls']) ? $boss['pls'] : -1);
+	$was_charging = !empty($state['boss_charging']) || !empty($boss['clbpara']['raid']['charging']);
+	$state['boss_spawned'] = 1;
+	$state['boss_pid'] = intval(isset($boss['pid']) ? $boss['pid'] : $state['boss_pid']);
+	$state['boss_pls'] = $new_pls;
+	$state['boss']['pid'] = $state['boss_pid'];
+	$state['boss']['pls'] = $new_pls;
+	if ($was_charging) {
+		raid_event_finish_charging($boss);
+	}
+	raid_event_save_state();
+
+	$from_label = $from_pls >= 0 ? raid_event_location_label($from_pls) : '原区域';
+	$to_label = raid_event_location_label($new_pls);
+	if (function_exists('addnews')) {
+		addnews($now, 'raid_boss_dispersed', $from_label, $to_label, $was_charging ? 1 : 0);
+	}
+	if (function_exists('systemputchat')) {
+		$msg = $was_charging
+			? '【遥测追踪】耀眼的阳光冲散了高能场，暴走笼中鸟被迫中断充能，从【'.$from_label.'】退往了【'.$to_label.'】！'
+			: '【遥测追踪】阳光圣域驱离了暴走笼中鸟，使其从【'.$from_label.'】退往了【'.$to_label.'】！';
+		systemputchat($now, 'raid_bird_move', $msg);
+	}
+	return true;
 }
 
 /**

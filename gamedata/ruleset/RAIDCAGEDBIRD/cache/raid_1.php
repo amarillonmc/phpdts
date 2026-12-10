@@ -31,9 +31,15 @@ $raid_mode_config = Array(
 		'count_bot_actions' => false,
 		'count_forced_moves' => false,
 		'count_hidden_warp' => false,
-		// 暴走笼中鸟每累计3次全局有效动作行动一次。
-		// The rampaging bird takes one turn per 3 global eligible actions.
+		// 暴走笼中鸟每累计若干次全局有效动作行动一次；优先按场上存活真人数分档。
+		// The rampaging bird acts every N global eligible actions, tiered by living human count.
 		'boss_action_threshold' => 3,
+		'boss_action_thresholds_by_humans' => Array(
+			2 => 2,
+			4 => 3,
+			6 => 4,
+			999 => 5,
+		),
 	),
 
 	// 暴走笼中鸟 / Rampaging Caged Bird
@@ -123,6 +129,12 @@ $raid_mode_config = Array(
 		'special_treasure_rate' => 8,
 		'normal_treasure_rate' => 72,
 		'ordinary_item_rate' => 20,
+		'tiers' => Array(
+			0 => Array('drop_count_range' => Array(1, 2), 'special_treasure_rate' => 3, 'normal_treasure_rate' => 67, 'ordinary_item_rate' => 30, 'min_rarity' => 1),
+			1 => Array('drop_count_range' => Array(2, 3), 'special_treasure_rate' => 6, 'normal_treasure_rate' => 74, 'ordinary_item_rate' => 20, 'min_rarity' => 1),
+			2 => Array('drop_count_range' => Array(2, 3), 'special_treasure_rate' => 12, 'normal_treasure_rate' => 76, 'ordinary_item_rate' => 12, 'min_rarity' => 2),
+			3 => Array('drop_count_range' => Array(3, 4), 'special_treasure_rate' => 20, 'normal_treasure_rate' => 75, 'ordinary_item_rate' => 5, 'min_rarity' => 3),
+		),
 	),
 
 	// 宝藏池 / Treasure pool
@@ -135,6 +147,12 @@ $raid_mode_config = Array(
 			'suffixes' => Array('·原型', '【未登录】', '「幸存者遗物」', '·零号样本', '【封存解除】', '·真品', '「异常回收物」'),
 			'rarity_range' => Array(1, 4),
 			'value_range' => Array(300, 6000),
+			'rarity_value_ranges' => Array(
+				1 => Array(400, 1200),
+				2 => Array(1200, 2400),
+				3 => Array(2400, 4000),
+				4 => Array(4000, 6000),
+			),
 		),
 		'special' => Array(
 			Array('name' => '仪水镜·观测残片', 'rarity' => 5, 'value' => 9000),
@@ -184,6 +202,29 @@ $raid_mode_config = Array(
 		'extraction_state' => 63,
 		'corpse_score_transfer' => true,
 		'corpse_score_copy' => false,
+		'shop_item_score_multiplier' => 0.0,
+		'achievement_stage_thresholds' => Array(1, 50000, 150000),
+		'trophy_values' => Array(
+			'执行层残余黑匣' => 28000,
+			'火水木金土符『贤者之石』' => 25000,
+			'『C.H.A.O.S』' => 18000,
+			'✦烈埋火' => 16000,
+			'【KEY系催泪弹】' => 12000,
+			'管理员ID卡' => 6000,
+			'龙虎标记的ID卡' => 6000,
+			'双月标记的ID卡' => 6000,
+			'素雪标记的ID卡' => 6000,
+			'数据碎片' => 5000,
+			'杏仁豆腐的ID卡' => 4500,
+		),
+	),
+
+	// 报应点数（RP）联动配置（设为0即关闭对应涨点） / Configurable RP gain hooks (0 disables)
+	'rp' => Array(
+		'container_kill_rp' => 5,
+		'stash_rp_per_1000_score' => 5,
+		'special_treasure_bonus_rp' => 25,
+		'corpse_ledger_rp_per_1000_score' => 8,
 	),
 
 	// 平息笼中鸟 / Pacify the Caged Bird
@@ -196,6 +237,12 @@ $raid_mode_config = Array(
 		'data_target' => 50000,
 		'material_supply_margin' => 1.25,
 		'consume_converted_items' => true,
+		'allow_treasure_conversion' => false,
+		'treasure_conversion_rate' => 0.6,
+		'forbid_warp_with_seal_parts' => true,
+		'forbid_warp_during_local_charge' => true,
+		'contribution_score_rate' => 1.0,
+		'part_deploy_bonus' => 10000,
 		'hidden_group' => 3,
 		'source_location' => 121,
 		'source_location_name' => '代码源流',

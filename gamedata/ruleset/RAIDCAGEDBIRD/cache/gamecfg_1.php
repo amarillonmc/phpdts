@@ -31,7 +31,7 @@ $allow_destory_corpse = 1;
 //销毁尸体会导致rp上升最多多少点
 $rpup_destory_corpse = 233;
 //如果允许销毁尸体 以下哪些种类的尸体不可以被销毁
-$no_destory_corpse_type = Array();
+$no_destory_corpse_type = Array(93, 94);
 //是否启动冷却时间，0为不启动，1为启动；
 $coldtimeon = 0;
 //是否显示冷却时间倒计时，0为不显示，1为显示；

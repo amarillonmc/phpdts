@@ -132,42 +132,204 @@ function raid_routes_log($message, $class = 'yellow')
     $log .= '<span class="'.raid_html($class).'">'.raid_html($message).'</span><br>';
 }
 
-// 记录ID 611成就的历史最高RAID积分 / Record the lifetime-best RAID score in achievement 611
-function raid_award_score_achievement($username, $score)
+// 记录ID 611三段成就的历史最高RAID积分，并结算新增专属成就670..674
+// Record the lifetime-best RAID score in 3-stage achievement 611 and settle achievements 670..674
+function raid_grant_achievement_stage_reward($achievement, $stage_idx, $username)
 {
     global $db, $gtablepre;
+    if (!is_array($achievement) || $username === '') return;
+    if (!empty($achievement['title'][$stage_idx]) && function_exists('get_title')) {
+        get_title($achievement['title'][$stage_idx], $username);
+    }
+    $credit1 = !empty($achievement['c1'][$stage_idx]) ? intval($achievement['c1'][$stage_idx]) : 0;
+    $credit2 = !empty($achievement['c2'][$stage_idx]) ? intval($achievement['c2'][$stage_idx]) : 0;
+    $username_sql = raid_mysql_string_literal($username);
+    if ($credit1 && isset($db, $gtablepre)) {
+        $db->query("UPDATE {$gtablepre}users SET credits=credits+{$credit1} WHERE username={$username_sql}");
+    }
+    if ($credit2 && isset($db, $gtablepre) && function_exists('wheelchair_award_credits2')) {
+        wheelchair_award_credits2($username, $credit2);
+    }
+}
+
+function raid_award_score_achievement($username, $score)
+{
     $username = (string)$username;
     if ($username === '') return 0;
+    if (function_exists('race_account_name')) $username = race_account_name($username);
     $scoring = raid_get_config('scoring');
     $achievement_id = isset($scoring['achievement_id']) ? intval($scoring['achievement_id']) : 611;
     $cap = isset($scoring['achievement_value_cap']) ? intval($scoring['achievement_value_cap']) : 99999999;
     $score = max(0, min($cap, intval($score)));
 
     include_once GAME_ROOT.'./include/game/achievement.func.php';
-    $achievement_level = function_exists('check_achievement_rev')
+    $raw_level = function_exists('check_achievement_rev')
         ? intval(check_achievement_rev($achievement_id, $username)) : 0;
     $old_score = function_exists('fetch_achievement_rev') ? intval(fetch_achievement_rev($achievement_id, $username)) : 0;
     $best_score = max($old_score, $score);
     if (function_exists('update_achievement_rev') && $best_score !== $old_score) {
         update_achievement_rev($achievement_id, $username, $best_score);
     }
-    if (!$achievement_level) {
-        // 奖励完全读取成就配置，路线本身不另设credits结算。
-        // Rewards come exclusively from achievement config; the route adds no separate credits payout.
-        $achievement = function_exists('get_achlist') ? get_achlist($achievement_id) : Array();
-        if (!empty($achievement['title'][0]) && function_exists('get_title')) get_title($achievement['title'][0], $username);
-        $credit1 = !empty($achievement['c1'][0]) ? intval($achievement['c1'][0]) : 0;
-        $credit2 = !empty($achievement['c2'][0]) ? intval($achievement['c2'][0]) : 0;
-		$username_sql = raid_mysql_string_literal($username);
-		if ($credit1 && isset($db, $gtablepre)) {
-			$db->query("UPDATE {$gtablepre}users SET credits=credits+{$credit1} WHERE username={$username_sql}");
-		}
-		if ($credit2 && isset($db, $gtablepre)) {
-			wheelchair_award_credits2($username,$credit2);
+
+    $achievement = function_exists('get_achlist') ? get_achlist($achievement_id) : Array();
+    $max_lvl = max(1, intval(isset($achievement['lvl']) ? $achievement['lvl'] : 3));
+    $thresholds = !empty($scoring['achievement_stage_thresholds']) && is_array($scoring['achievement_stage_thresholds'])
+        ? array_values($scoring['achievement_stage_thresholds']) : Array(1, 50000, 150000);
+    if ($max_lvl === 1) $thresholds = Array(1);
+
+    $cur_stage = ($raw_level === 999) ? $max_lvl : max(0, min($max_lvl, $raw_level));
+    // 老存档曾完成旧版1段611（l=1）时，幂等补发新版1段头衔「安全撤离点」
+    if ($cur_stage >= 1 && $best_score >= 1 && !empty($achievement['title'][0]) && function_exists('get_title')) {
+        get_title($achievement['title'][0], $username);
+    }
+    while ($cur_stage < $max_lvl) {
+        $need = isset($thresholds[$cur_stage]) ? intval($thresholds[$cur_stage]) : 1;
+        // 首次结算0分仍兼容旧用例激活1段（若旧测试以0分撤离校验611，则仅当score>0或阈值<=0触发；默认阈值1要求有效得分>0，但保留旧测试若明确传0分？不，下面判断：若max_lvl===1或score>=need）
+        if ($best_score < $need) break;
+        raid_grant_achievement_stage_reward($achievement, $cur_stage, $username);
+        $cur_stage++;
+        if (function_exists('done_achievement_rev')) {
+            done_achievement_rev($achievement_id, $cur_stage >= $max_lvl ? 999 : $cur_stage, $username);
         }
-        if (function_exists('done_achievement_rev')) done_achievement_rev($achievement_id, 999, $username);
     }
     return $best_score;
+}
+
+function raid_unlock_single_achievement($aid, $username, $progress_val = 1)
+{
+    $aid = intval($aid);
+    $username = (string)$username;
+    if ($aid <= 0 || $username === '') return false;
+    if (function_exists('race_account_name')) $username = race_account_name($username);
+    include_once GAME_ROOT.'./include/game/achievement.func.php';
+    $old_v = function_exists('fetch_achievement_rev') ? intval(fetch_achievement_rev($aid, $username)) : 0;
+    $new_v = max($old_v, intval($progress_val));
+    if (function_exists('update_achievement_rev') && $new_v !== $old_v) {
+        update_achievement_rev($aid, $username, $new_v);
+    }
+    $done = function_exists('check_achievement_rev') ? intval(check_achievement_rev($aid, $username)) : 0;
+    if ($done) return false;
+    $achievement = function_exists('get_achlist') ? get_achlist($aid) : Array();
+    raid_grant_achievement_stage_reward($achievement, 0, $username);
+    if (function_exists('done_achievement_rev')) done_achievement_rev($aid, 999, $username);
+    return true;
+}
+
+function raid_settle_achievements(&$data, $final_score, $is_pve_win = false)
+{
+    if (!is_array($data) || raid_is_bot_player($data)) return 0;
+    if (intval(isset($data['type']) ? $data['type'] : 0) !== 0) return 0;
+    $username = isset($data['name']) ? (string)$data['name'] : '';
+    if ($username === '') return 0;
+    raid_routes_decode_clbpara($data);
+    $rstate = &$data['clbpara']['raid'];
+    $final_score = max(0, intval($final_score));
+
+    $best = raid_award_score_achievement($username, $final_score);
+
+    // 670 黑箱回收员：单局收纳至少2件特殊宝藏（rarity>=5）并成功结算
+    $special_cnt = intval(isset($rstate['special_stashed']) ? $rstate['special_stashed'] : 0);
+    if ($special_cnt >= 2 && ($final_score > 0 || $is_pve_win)) {
+        raid_unlock_single_achievement(670, $username, $special_cnt);
+    }
+    // 671 秃鹫的账本：单局通过继承尸体账本累计获得至少20000积分并成功结算
+    $inherited = intval(isset($rstate['corpse_inherited_score']) ? $rstate['corpse_inherited_score'] : 0);
+    if ($inherited >= 20000 && ($final_score > 0 || $is_pve_win)) {
+        raid_unlock_single_achievement(671, $username, $inherited);
+    }
+    // 672 在风暴落点之前：曾自正在充能的区域撤出，且RP>=150并成功结算
+    $peak_rp = max(intval(isset($data['rp']) ? $data['rp'] : 0), intval(isset($rstate['peak_rp']) ? $rstate['peak_rp'] : 0));
+    if (!empty($rstate['escaped_charging_map']) && $peak_rp >= 150 && ($final_score > 0 || $is_pve_win)) {
+        raid_unlock_single_achievement(672, $username, 1);
+    }
+    // 673 白色数据链：达成end8胜利，且个人贡献>=15000或亲手部署过至少1件封印部件
+    $contrib = intval(isset($rstate['pve_contribution']) ? $rstate['pve_contribution'] : 0);
+    $deployed = intval(isset($rstate['parts_deployed']) ? $rstate['parts_deployed'] : 0);
+    if ($is_pve_win && ($contrib >= 15000 || $deployed >= 1)) {
+        raid_unlock_single_achievement(673, $username, 1);
+    }
+    // 674 未坠的铁球：本局已发生至少2次区域抹消，且个人结算积分>=100000
+    $ev_state = function_exists('raid_event_state') ? raid_event_state() : raid_routes_state();
+    $wipes = intval(isset($ev_state['boss_wipes']) ? $ev_state['boss_wipes'] : 0);
+    if ($wipes >= 2 && $final_score >= 100000) {
+        raid_unlock_single_achievement(674, $username, $final_score);
+    }
+    return $best;
+}
+
+function raid_apply_rp_gain(&$data, $rp_delta, $emit_hint = true)
+{
+    $rp_delta = intval($rp_delta);
+    if ($rp_delta <= 0 || !is_array($data)) return 0;
+    if (function_exists('rpup_rev')) {
+        rpup_rev($data, $rp_delta);
+    } else {
+        $data['rp'] = intval(isset($data['rp']) ? $data['rp'] : 0) + $rp_delta;
+    }
+    raid_routes_decode_clbpara($data);
+    $cur_rp = intval(isset($data['rp']) ? $data['rp'] : 0);
+    if ($cur_rp > intval(isset($data['clbpara']['raid']['peak_rp']) ? $data['clbpara']['raid']['peak_rp'] : 0)) {
+        $data['clbpara']['raid']['peak_rp'] = $cur_rp;
+    }
+    if ($emit_hint && $rp_delta >= 25) {
+        raid_routes_log('高价值回收物的波动溢散开来，你感到遥测信道深处的某种视线正向你偏转……', 'yellow');
+    }
+    return $rp_delta;
+}
+
+function raid_record_stashed_item_entry(&$data, $item)
+{
+    $score = raid_calculate_item_score($item, true);
+    $is_treasure = raid_is_treasure_item($item) ? 1 : 0;
+    $rarity = raid_get_treasure_rarity($item);
+    $entry = Array(
+        'name' => (string)$item['itm'],
+        'kind' => (string)$item['itmk'],
+        'effect' => $item['itme'],
+        'durability' => $item['itms'],
+        'attributes' => (string)$item['itmsk'],
+        'score' => intval($score),
+        'treasure' => $is_treasure,
+    );
+    $data['clbpara']['raid']['stored_items'][] = $entry;
+    $data['clbpara']['raid']['score'] += intval($score);
+    if ($rarity >= 5) {
+        $data['clbpara']['raid']['special_stashed'] = intval(isset($data['clbpara']['raid']['special_stashed'])
+            ? $data['clbpara']['raid']['special_stashed'] : 0) + 1;
+    }
+    return Array('entry' => $entry, 'score' => intval($score), 'rarity' => $rarity);
+}
+
+function raid_auto_stash_carried_treasures(&$data)
+{
+    raid_routes_decode_clbpara($data);
+    $auto_count = 0;
+    $auto_score = 0;
+    for ($i = 0; $i <= 6; $i++) {
+        $item = raid_get_item_from_slot($data, $i);
+        if (!raid_is_item_present($item) || raid_is_protected_item($item) || !raid_is_treasure_item($item)) continue;
+        $res = raid_record_stashed_item_entry($data, $item);
+        raid_clear_item_slot($data, $i);
+        $auto_count++;
+        $auto_score += $res['score'];
+    }
+    if (!empty($data['clbpara']['raid_tl']['pouch']) && is_array($data['clbpara']['raid_tl']['pouch'])) {
+        $rem_pouch = Array();
+        foreach ($data['clbpara']['raid_tl']['pouch'] as $p_item) {
+            if (raid_is_item_present($p_item) && !raid_is_protected_item($p_item) && raid_is_treasure_item($p_item)) {
+                $res = raid_record_stashed_item_entry($data, $p_item);
+                $auto_count++;
+                $auto_score += $res['score'];
+            } else {
+                $rem_pouch[] = $p_item;
+            }
+        }
+        $data['clbpara']['raid_tl']['pouch'] = $rem_pouch;
+    }
+    if ($auto_count > 0) {
+        raid_routes_log('结算前自动清点了随身携带的 '.$auto_count.' 件宝藏，计入 '.$auto_score.' RAID积分。', 'lime');
+    }
+    return $auto_score;
 }
 
 // 收纳一个完整物品并转化为个人RAID积分 / Store one whole item and convert it to personal RAID score
@@ -190,21 +352,26 @@ function raid_store_item(&$data, $slot)
         raid_routes_log('这个物品受路线机制保护，不能被收纳。', 'red');
         return false;
     }
+    $scoring = raid_get_config('scoring');
+    $shop_mult = isset($scoring['shop_item_score_multiplier']) ? floatval($scoring['shop_item_score_multiplier']) : 0.0;
+    if (raid_is_shop_item($item) && $shop_mult <= 0.0) {
+        raid_routes_log('商店购入的物资不计入回收账本，不能被收纳。', 'yellow');
+        return false;
+    }
 
-    $score = raid_calculate_item_score($item, true);
-    $entry = Array(
-        'name' => (string)$item['itm'],
-        'kind' => (string)$item['itmk'],
-        'effect' => $item['itme'],
-        'durability' => $item['itms'],
-        'attributes' => (string)$item['itmsk'],
-        'score' => intval($score),
-        'treasure' => raid_is_treasure_item($item) ? 1 : 0,
-    );
-    $data['clbpara']['raid']['stored_items'][] = $entry;
-    $data['clbpara']['raid']['score'] += intval($score);
+    $res = raid_record_stashed_item_entry($data, $item);
+    $entry = $res['entry'];
+    $score = $res['score'];
+    $rarity = $res['rarity'];
     raid_clear_item_slot($data, $slot);
     raid_routes_log('已收纳「'.$entry['name'].'」，获得 '.$score.' RAID积分。', 'lime');
+
+    $rp_cfg = raid_get_config('rp');
+    $per_1k = isset($rp_cfg['stash_rp_per_1000_score']) ? intval($rp_cfg['stash_rp_per_1000_score']) : 5;
+    $sp_bonus = ($rarity >= 5 && isset($rp_cfg['special_treasure_bonus_rp'])) ? intval($rp_cfg['special_treasure_bonus_rp']) : 0;
+    $rp_gain = ($per_1k > 0 ? intval(floor($score / 1000)) * $per_1k : 0) + max(0, $sp_bonus);
+    if ($rp_gain > 0) raid_apply_rp_gain($data, $rp_gain, true);
+
     raid_sync_tasks($data, false);
     return true;
 }
@@ -222,6 +389,9 @@ function raid_routes_clear_extracted_body(&$data)
         if (array_key_exists($equip.'para', $data)) $data[$equip.'para'] = '';
     }
     for ($i = 0; $i <= 6; $i++) raid_clear_item_slot($data, $i);
+    if (!empty($data['clbpara']['raid_tl']['pouch'])) {
+        $data['clbpara']['raid_tl']['pouch'] = Array();
+    }
     $states = raid_get_config('states');
     $data['hp'] = 0;
     $data['state'] = isset($states['extraction']) ? intval($states['extraction']) : 63;
@@ -253,10 +423,11 @@ function raid_extract_player(&$data)
         raid_retransmit_seal_part($part_id, Array(intval($data['pls'])), $data, '持有者撤离');
     }
 
+    raid_auto_stash_carried_treasures($data);
     $final_score = intval($data['clbpara']['raid']['score']);
     $data['clbpara']['raid']['final_score'] = $final_score;
     $data['clbpara']['raid']['extracted'] = 1;
-    raid_award_score_achievement(isset($data['name']) ? $data['name'] : '', $final_score);
+    raid_settle_achievements($data, $final_score, false);
     raid_routes_clear_extracted_body($data);
     if (function_exists('addnews')) addnews($now, 'raid_extract', $data['name'], $final_score);
     raid_routes_log('撤离成功，本局最终获得 '.$final_score.' RAID积分。', 'lime');
@@ -264,10 +435,9 @@ function raid_extract_player(&$data)
     if (function_exists('player_save')) player_save($data);
     if (function_exists('save_gameinfo')) save_gameinfo();
 
-    // 最后一名活人撤离后按无人幸存结束 / End as no survivors after the final living player extracts
+    // 最后一名真人撤离后按无人幸存结束（忽略气氛组BOT） / End as no survivors after the final human extracts
     if (isset($db, $tablepre) && function_exists('gameover')) {
-        $result = $db->query("SELECT pid FROM {$tablepre}players WHERE type=0 AND hp>0");
-        if (!$db->num_rows($result)) gameover($now, 'end1');
+        if (raid_should_end_for_no_humans(null, $data)) gameover($now, 'end1');
     }
     return true;
 }
@@ -323,6 +493,8 @@ function raid_claim_corpse_ledger(&$data, $corpse_pid = 0)
     // Build the finder's new ledger without mutating memory until the two-row CAS succeeds.
     $finder_clbpara_new = $data['clbpara'];
     $finder_clbpara_new['raid']['score'] += $score;
+    $finder_clbpara_new['raid']['corpse_inherited_score'] = intval(isset($finder_clbpara_new['raid']['corpse_inherited_score'])
+        ? $finder_clbpara_new['raid']['corpse_inherited_score'] : 0) + $score;
     $finder_clbpara_new['raid']['stored_items'] = array_merge($finder_clbpara_new['raid']['stored_items'], $items);
 
 	// 在一条MySQL多表UPDATE中同时写入双方账本；MyISAM会为整条语句持有表锁。
@@ -347,6 +519,11 @@ function raid_claim_corpse_ledger(&$data, $corpse_pid = 0)
 
     $data['clbpara'] = $finder_clbpara_new;
     raid_routes_log('你接收了尸体的收纳账本，获得 '.$score.' RAID积分与 '.count($items).' 件记录。', 'lime');
+    $rp_cfg = raid_get_config('rp');
+    $corpse_rp_rate = isset($rp_cfg['corpse_ledger_rp_per_1000_score']) ? intval($rp_cfg['corpse_ledger_rp_per_1000_score']) : 8;
+    if ($corpse_rp_rate > 0 && $score >= 1000) {
+        raid_apply_rp_gain($data, intval(floor($score / 1000)) * $corpse_rp_rate, true);
+    }
     raid_sync_tasks($data, false);
     return true;
 }
@@ -398,12 +575,133 @@ function raid_is_pve_material($item, $material = null)
     return true;
 }
 
-// 计算材料的数据转换值，投送补量可携带独立的数据密度 / Calculate PVE data value with supply-density support
-function raid_pve_item_score($item)
+// 判断是否为可按件数叠加折算的普通PVE材料 / Check whether a PVE material stacks by count
+function raid_is_stackable_pve_material($item)
+{
+    global $nosta;
+    if (raid_is_treasure_item($item)) return false;
+    $itms = isset($item['itms']) ? $item['itms'] : 0;
+    if ($itms === $nosta || $itms === (string)$nosta || intval($itms) <= 1) return false;
+    $kind = isset($item['itmk']) ? (string)$item['itmk'] : '';
+    return (bool)preg_match('/^(WC|WD|WF|Y|B|C|TN|GA|GB|H|P|V|M)/', $kind);
+}
+
+// 计算单件材料的数据转换值 / Calculate per-unit PVE data value
+function raid_pve_unit_score($item)
 {
     $para = raid_decode_itempara(isset($item['itmpara']) ? $item['itmpara'] : '');
     if (!empty($para['raid_pve_supply_value'])) return max(1, intval($para['raid_pve_supply_value']));
+    if (raid_is_stackable_pve_material($item)) {
+        $unit = $item;
+        $unit['itms'] = 1;
+        return max(1, raid_calculate_item_score($unit, true));
+    }
+    return max(1, raid_calculate_item_score($item, true));
+}
+
+// 计算整槽材料的数据转换值，投送补量与堆叠数量均按件数乘算 / Calculate slot PVE data value with stack scaling
+function raid_pve_item_score($item)
+{
+    if (raid_is_stackable_pve_material($item)) {
+        return raid_pve_unit_score($item) * max(1, intval($item['itms']));
+    }
+    $para = raid_decode_itempara(isset($item['itmpara']) ? $item['itmpara'] : '');
+    if (!empty($para['raid_pve_supply_value'])) return max(1, intval($para['raid_pve_supply_value']));
     return raid_calculate_item_score($item, true);
+}
+
+// 补足当前可达PVE材料总量，防止清图或禁区吞没材料导致死锁 / Replenish reachable PVE material supply against deficits
+function raid_ensure_pve_material_supply($current_data = null, $announce = false)
+{
+    global $db, $tablepre, $now;
+    if (!isset($db, $tablepre)) return 0;
+    $state = &raid_routes_state();
+    if (!empty($state['parts_released']) || empty($state['material']['itm'])) return 0;
+    $pve = raid_get_config('pve');
+    $target = isset($pve['data_target']) ? intval($pve['data_target']) : 50000;
+    $progress = intval(isset($state['progress']) ? $state['progress'] : 0);
+    if ($progress >= $target) return 0;
+    $margin = isset($pve['material_supply_margin']) ? floatval($pve['material_supply_margin']) : 1.25;
+    $need = max(1, intval(ceil(($target - $progress) * $margin)));
+    $material = $state['material'];
+
+    $current_value = 0;
+    $result = $db->query("SELECT * FROM {$tablepre}mapitem WHERE itms<>'0'");
+    while ($item = $db->fetch_array($result)) {
+        if (!raid_routes_location_is_safe(intval($item['pls']))) continue;
+        if (raid_is_pve_material($item, $material)) $current_value += raid_pve_item_score($item);
+    }
+    $current_pid = is_array($current_data) ? intval(isset($current_data['pid']) ? $current_data['pid'] : 0) : 0;
+    $p_res = $db->query("SELECT * FROM {$tablepre}players WHERE type=0 AND hp>0");
+    while ($prow = $db->fetch_array($p_res)) {
+        if ($current_pid > 0 && intval($prow['pid']) === $current_pid) continue;
+        if (raid_is_bot_player($prow)) continue;
+        for ($s = 0; $s <= 6; $s++) {
+            $held = raid_get_item_from_slot($prow, $s);
+            if (raid_is_item_present($held) && raid_is_pve_material($held, $material)) {
+                $current_value += raid_pve_item_score($held);
+            }
+        }
+    }
+    if ($current_pid > 0 && intval(isset($current_data['type']) ? $current_data['type'] : 0) === 0
+        && !raid_is_bot_player($current_data) && intval(isset($current_data['hp']) ? $current_data['hp'] : 0) > 0) {
+        for ($s = 0; $s <= 6; $s++) {
+            $held = raid_get_item_from_slot($current_data, $s);
+            if (raid_is_item_present($held) && raid_is_pve_material($held, $material)) {
+                $current_value += raid_pve_item_score($held);
+            }
+        }
+    }
+    if ($current_value >= $need) return 0;
+
+    $full_need = max($target, intval(ceil($target * $margin)));
+    $per_supply = max(500, intval(ceil($full_need / 24)));
+    $spawned = 0;
+    while ($current_value < $need) {
+        $supply = $material;
+        if (raid_is_stackable_pve_material($supply)) $supply['itms'] = 1;
+        $para = raid_decode_itempara(isset($supply['itmpara']) ? $supply['itmpara'] : '');
+        if (!raid_is_treasure_item($supply)) $para['raid_pve_supply_value'] = $per_supply;
+        $supply['itmpara'] = raid_encode_itempara($para);
+        $supply['pls'] = raid_routes_pick_location();
+        $db->array_insert("{$tablepre}mapitem", Array(
+            'itm' => $supply['itm'], 'itmk' => $supply['itmk'], 'itme' => $supply['itme'],
+            'itms' => $supply['itms'], 'itmsk' => $supply['itmsk'],
+            'itmpara' => $supply['itmpara'], 'pls' => $supply['pls'],
+        ));
+        $current_value += raid_pve_item_score($supply);
+        $spawned++;
+    }
+    if ($announce && $spawned > 0 && function_exists('systemputchat')) {
+        systemputchat($now, 'raid_pve_supply', '芙蓉：部分校准样本随区域异常散佚，已向安全扇区补投备用样本。');
+    }
+    return $spawned;
+}
+
+// 查询当前仍有指定PVE材料反应的安全地点列表 / Query safe locations currently holding the round PVE material
+function raid_get_pve_material_hint_locations($limit = 3)
+{
+    global $db, $tablepre;
+    if (!isset($db, $tablepre)) return Array();
+    $state = &raid_routes_state();
+    if (empty($state['material']['itm'])) return Array();
+    $material = $state['material'];
+    $by_pls = Array();
+    $result = $db->query("SELECT * FROM {$tablepre}mapitem WHERE itms<>'0'");
+    while ($item = $db->fetch_array($result)) {
+        $pls = intval($item['pls']);
+        if (!raid_routes_location_is_safe($pls)) continue;
+        if (!raid_is_pve_material($item, $material)) continue;
+        if (!isset($by_pls[$pls])) $by_pls[$pls] = 0;
+        $by_pls[$pls] += max(1, raid_pve_item_score($item));
+    }
+    if (empty($by_pls)) return Array();
+    arsort($by_pls, SORT_NUMERIC);
+    $names = Array();
+    foreach (array_slice(array_keys($by_pls), 0, max(1, intval($limit))) as $pls) {
+        $names[] = '【'.raid_routes_location_name(intval($pls)).'】';
+    }
+    return $names;
 }
 
 // 开局随机指定材料，并投放足以完成任务的补量 / Select the round material and seed enough supply to finish
@@ -451,32 +749,13 @@ function raid_initialize_pve_route()
     // 普通低价值材料以“芙蓉标记补量”提供数据密度，避免产生数千条地图记录。
     // Low-value materials receive Fu Rong supply density so thousands of map rows are unnecessary.
     if (isset($db, $tablepre)) {
-        $need = max($target, intval(ceil($target * $margin)));
-        $current_value = 0;
-        $result = $db->query("SELECT * FROM {$tablepre}mapitem WHERE itms<>'0'");
-        while ($item = $db->fetch_array($result)) {
-            if (raid_is_pve_material($item, $material)) $current_value += raid_pve_item_score($item);
-        }
-        $per_supply = max(500, intval(ceil($need / 24)));
-        while ($current_value < $need) {
-            $supply = $material;
-            $para = raid_decode_itempara(isset($supply['itmpara']) ? $supply['itmpara'] : '');
-            if (!raid_is_treasure_item($supply)) $para['raid_pve_supply_value'] = $per_supply;
-            $supply['itmpara'] = raid_encode_itempara($para);
-            $supply['pls'] = raid_routes_pick_location();
-            $db->array_insert("{$tablepre}mapitem", Array(
-                'itm' => $supply['itm'], 'itmk' => $supply['itmk'], 'itme' => $supply['itme'],
-                'itms' => $supply['itms'], 'itmsk' => $supply['itmsk'],
-                'itmpara' => $supply['itmpara'], 'pls' => $supply['pls'],
-            ));
-            $current_value += raid_pve_item_score($supply);
-        }
+        raid_ensure_pve_material_supply(null, false);
     }
     raid_routes_save_state();
     return $state['material'];
 }
 
-// 在代码源流消耗一整件指定材料并增加共享进度 / Consume one whole target material at Code Source
+// 在代码源流消耗指定材料（或开启配置时的宝藏）并增加共享进度 / Convert target material (or configured treasure) at Code Source
 function raid_convert_material_slot(&$data, $slot)
 {
     $slot = intval($slot);
@@ -490,13 +769,38 @@ function raid_convert_material_slot(&$data, $slot)
     $state = &raid_routes_state();
     if (empty($state['material'])) raid_initialize_pve_route();
     $item = raid_get_item_from_slot($data, $slot);
-    if (!raid_is_item_present($item) || !raid_is_pve_material($item, $state['material'])) {
+    if (!raid_is_item_present($item) || raid_is_protected_item($item)) {
         raid_routes_log('这个物品不是芙蓉指定的本轮材料。', 'red');
         return false;
     }
-    $value = raid_pve_item_score($item);
-    raid_clear_item_slot($data, $slot);
     $target = isset($pve['data_target']) ? intval($pve['data_target']) : 50000;
+    $is_designated = raid_is_pve_material($item, $state['material']);
+    $allow_treasure = !empty($pve['allow_treasure_conversion']);
+    $treasure_rate = isset($pve['treasure_conversion_rate']) ? floatval($pve['treasure_conversion_rate']) : 0.6;
+
+    if (!$is_designated) {
+        if (!$allow_treasure || !raid_is_treasure_item($item)) {
+            raid_routes_log('这个物品不是芙蓉指定的本轮材料。', 'red');
+            return false;
+        }
+        $value = max(1, intval(round(raid_calculate_item_score($item, true) * max(0.01, $treasure_rate))));
+        raid_clear_item_slot($data, $slot);
+    } elseif (raid_is_stackable_pve_material($item)) {
+        $unit_val = raid_pve_unit_score($item);
+        $need_left = max(1, $target - intval($state['progress']));
+        $total_units = max(1, intval($item['itms']));
+        $consume_units = min($total_units, max(1, intval(ceil($need_left / $unit_val))));
+        $value = $consume_units * $unit_val;
+        if ($consume_units < $total_units) {
+            $data['itms'.$slot] = $total_units - $consume_units;
+        } else {
+            raid_clear_item_slot($data, $slot);
+        }
+    } else {
+        $value = raid_pve_item_score($item);
+        raid_clear_item_slot($data, $slot);
+    }
+
     $state['progress'] = min($target, intval($state['progress']) + $value);
     $data['clbpara']['raid']['pve_contribution'] += $value;
     raid_routes_log('「'.$item['itm'].'」已转换为 '.$value.' 点封印数据。', 'lime');
@@ -651,7 +955,12 @@ function raid_reconcile_seal_parts(&$current_data = null)
 {
     global $db, $tablepre;
     $state = &raid_routes_state();
-    if (empty($state['parts_released']) || empty($state['parts']) || !isset($db, $tablepre)) return;
+    if (!isset($db, $tablepre)) return;
+    if (empty($state['parts_released'])) {
+        raid_ensure_pve_material_supply($current_data, true);
+        return;
+    }
+    if (empty($state['parts'])) return;
     $pve = raid_get_config('pve');
     $configured = raid_configured_seal_parts();
     $found = Array();
@@ -807,6 +1116,8 @@ function raid_use_seal_part(&$data, $slot, $item = null)
     $part['map'] = intval($part['deploy']);
     $part['holder_pid'] = 0;
     $part['holder_name'] = '';
+    $data['clbpara']['raid']['parts_deployed'] = intval(isset($data['clbpara']['raid']['parts_deployed'])
+        ? $data['clbpara']['raid']['parts_deployed'] : 0) + 1;
     raid_routes_log($part['name'].'部署完成。', 'lime');
     raid_routes_save_state();
 
@@ -854,15 +1165,21 @@ function raid_finish_pve_victory(&$deployer)
     $winner_names = Array();
     $winner_pids = Array();
     foreach ($ordered as $pid => $player) {
+        if (raid_is_bot_player($player)) continue;
         if (intval($player['hp']) <= 0 || intval($player['state']) >= 10 || intval($player['state']) === 63) continue;
         $ip = isset($player['ip']) ? trim((string)$player['ip']) : '';
         if ($ip !== '' && isset($seen_ips[$ip])) continue;
         if ($ip !== '') $seen_ips[$ip] = true;
         raid_routes_decode_clbpara($player);
-        $final_score = raid_calculate_pve_reward(intval($player['clbpara']['raid']['score']));
+        raid_auto_stash_carried_treasures($player);
+        $final_score = raid_calculate_pve_reward(
+            intval($player['clbpara']['raid']['score']),
+            intval(isset($player['clbpara']['raid']['pve_contribution']) ? $player['clbpara']['raid']['pve_contribution'] : 0),
+            intval(isset($player['clbpara']['raid']['parts_deployed']) ? $player['clbpara']['raid']['parts_deployed'] : 0)
+        );
         $player['clbpara']['raid']['final_score'] = $final_score;
         $player['clbpara']['raid']['pve_winner'] = 1;
-        raid_award_score_achievement($player['name'], $final_score);
+        raid_settle_achievements($player, $final_score, true);
         if (intval($pid) === intval($deployer['pid'])) $deployer = $player;
         if (function_exists('player_save')) player_save($player);
         $winner_names[] = $player['name'];
@@ -898,6 +1215,26 @@ function raid_use_warp_beacon(&$data, $slot, $item = null)
         $data['pgroup'] = 0;
         raid_routes_log('折跃信标将你送回'.raid_routes_location_name($return_pls).'。', 'cyan');
     } else {
+        $forbid_with_parts = !isset($pve['forbid_warp_with_seal_parts']) || !empty($pve['forbid_warp_with_seal_parts']);
+        if ($forbid_with_parts) {
+            for ($i = 0; $i <= 6; $i++) {
+                if (raid_get_part_id_from_item(raid_get_item_from_slot($data, $i)) !== '') {
+                    raid_routes_log('封印装置部件与源流信道产生强烈排斥，携带部件时无法折跃进入【代码源流】！', 'red');
+                    return true;
+                }
+            }
+        }
+        $forbid_local_charge = !isset($pve['forbid_warp_during_local_charge']) || !empty($pve['forbid_warp_during_local_charge']);
+        if ($forbid_local_charge) {
+            $ev = function_exists('raid_event_state') ? raid_event_state() : raid_routes_state();
+            $charging = !empty($ev['boss_charging']) || !empty($ev['boss']['charging']);
+            $boss_pls = isset($ev['boss_pls']) ? intval($ev['boss_pls'])
+                : (isset($ev['boss']['pls']) ? intval($ev['boss']['pls']) : -1);
+            if ($charging && intval(isset($data['pgroup']) ? $data['pgroup'] : 0) === 0 && intval($data['pls']) === $boss_pls) {
+                raid_routes_log('暴走笼中鸟的高能场已锁死本区域空间坐标，【源流折跃信标】无法启动！快从地面路线撤离！', 'red');
+                return true;
+            }
+        }
         $data['clbpara']['raid']['warp_return'] = Array(
             'pls' => intval($data['pls']), 'pgroup' => intval(isset($data['pgroup']) ? $data['pgroup'] : 0),
         );
@@ -977,7 +1314,9 @@ function raid_panel_boss_status($data)
             : (isset($boss['target_name']) ? $boss['target_name'] : '未知目标'));
     $desc = '当前位置：'.raid_routes_location_name($boss_pls).'；追击：'.$target.'；行动计数：'.$counter.'。';
     if ($charging) $desc .= ' 正在充能，距地图消灭还有 '.$remaining.' 次鸟行动！';
-    $action_threshold = max(1, intval(isset($action_cfg['boss_action_threshold']) ? $action_cfg['boss_action_threshold'] : 3));
+    $action_threshold = function_exists('raid_get_boss_action_threshold')
+        ? raid_get_boss_action_threshold($data)
+        : max(1, intval(isset($action_cfg['boss_action_threshold']) ? $action_cfg['boss_action_threshold'] : 3));
     return Array('progress' => $counter, 'max' => $action_threshold, 'desc' => $desc);
 }
 
@@ -1003,9 +1342,12 @@ function raid_sync_tasks(&$data, $reconcile = true)
     $pvp_actions = Array();
     $route_available = raid_can_use_route_command($data);
     $warp_name = isset($pve['warp_item_name']) ? $pve['warp_item_name'] : '【源流折跃信标】';
+    $scoring_cfg = raid_get_config('scoring');
+    $shop_mult = isset($scoring_cfg['shop_item_score_multiplier']) ? floatval($scoring_cfg['shop_item_score_multiplier']) : 0.0;
     for ($i = 0; $i <= 6; $i++) {
         $item = raid_get_item_from_slot($data, $i);
         if (!raid_is_item_present($item) || raid_is_protected_item($item) || $item['itm'] === $warp_name) continue;
+        if (raid_is_shop_item($item) && $shop_mult <= 0.0) continue;
         $pvp_actions['store_'.$i] = Array(
             'label' => '收纳'.$item['itm'], 'command' => 'raid_store_'.$i, 'disabled' => !$route_available,
         );
@@ -1025,20 +1367,35 @@ function raid_sync_tasks(&$data, $reconcile = true)
     $material = isset($state['material']) ? $state['material'] : Array();
     $target = isset($pve['data_target']) ? intval($pve['data_target']) : 50000;
     $source = isset($pve['source_location']) ? intval($pve['source_location']) : 121;
+    $allow_treasure = !empty($pve['allow_treasure_conversion']);
     $pve_actions = Array();
     if (intval($data['pls']) === $source && intval($state['progress']) < $target) {
         for ($i = 0; $i <= 6; $i++) {
             $item = raid_get_item_from_slot($data, $i);
-            if (raid_is_item_present($item) && raid_is_pve_material($item, $material)) {
+            if (!raid_is_item_present($item) || raid_is_protected_item($item)) continue;
+            if (raid_is_pve_material($item, $material)) {
                 $pve_actions['convert_'.$i] = Array(
                     'label' => '转换'.$item['itm'], 'command' => 'raid_convert_'.$i, 'disabled' => !$route_available,
+                );
+            } elseif ($allow_treasure && raid_is_treasure_item($item)) {
+                $pve_actions['convert_'.$i] = Array(
+                    'label' => '折算'.$item['itm'], 'command' => 'raid_convert_'.$i, 'disabled' => !$route_available,
                 );
             }
         }
     }
+    $pve_desc = '指定材料：'.(!empty($material['itm']) ? $material['itm'] : '正在解析').'；在【代码源流】转换。';
+    if (empty($state['parts_released']) && intval($state['progress']) < $target && !empty($material['itm'])) {
+        $hint_locs = raid_get_pve_material_hint_locations(3);
+        if (!empty($hint_locs)) {
+            $pve_desc .= ' 芙蓉遥测信号：目前在'.implode('、', $hint_locs).'一带仍探测到该样本反应。';
+        } elseif (raid_is_treasure_item($material)) {
+            $pve_desc .= ' 芙蓉遥测信号：可在各处封存容器中搜寻该样本。';
+        }
+    }
     $tasks['raid_pve'] = Array(
         'title' => '平息笼中鸟 - PvE',
-        'step_desc' => '指定材料：'.(!empty($material['itm']) ? $material['itm'] : '正在解析').'；在【代码源流】转换。',
+        'step_desc' => $pve_desc,
         'progress' => intval($state['progress']), 'progress_max' => $target,
         'actions' => $pve_actions,
     );

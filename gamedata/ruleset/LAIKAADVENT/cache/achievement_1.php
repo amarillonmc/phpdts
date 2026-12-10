@@ -4,11 +4,6 @@ if(!defined('IN_GAME')) exit('Access Denied');
 # 成就大类列表：
 $ach_type = Array
 (
-	'laika' => Array(
-		'name' => '群星计价',
-		'desc' => '前进、祈愿与加速咬合的齿轮。这里记录在 LAIKAADVENT 的公理之下成立的足迹。',
-		'ach' => Array(665,666,667,668,669),
-	),
 	'daily' => Array(
 		'name' => '每日挑战',
 		'desc' => '<font color="olive">这里是用来为日常游玩调味的佐餐成就。<br>
@@ -31,7 +26,7 @@ $ach_type = Array
 		'name' => '战斗成就',
 		'desc' => '<font color="olive">这里是与击破特定NPC相关的成就。<br>
 		打倒他们来证明自己吧！<br></font>',
-		'ach' => Array(3,56,57,27,4,13,22,23,25,20,21,24,26,255),
+		'ach' => Array(3,56,57,27,4,13,22,23,25,20,21,24,26),
 	),
 	'mixitem' => Array(
 		'name' => '合成成就',
@@ -45,17 +40,22 @@ $ach_type = Array
 		今天又会遇到些什么呢？<br></font>',
 		'ach' => Array(33,31,32),
 	),
+	'laika' => Array(
+		'name' => '群星计价',
+		'desc' => '前进、祈愿与加速咬合的齿轮。这里记录在 LAIKAADVENT 的公理之下成立的足迹。',
+		'ach' => Array(665,666,667,668,669),
+	),
 	'lifetime' => Array(
 		'name' => '生涯成就',
 		'desc' => '<font color="olive">这里是记录了你在这个游戏中的积累相关的成就。<br>
 		呜呼——玩家们出发了……<br></font>',
-		'ach' => Array(29,30,53,54,55,208,600,255),
+		'ach' => Array(29,30,53,54,55,208,600),
 	),
 	'challenge' => Array(
 		'name' => '挑战成就',
 		'desc' => '<font color="olive">这里是与特定游戏中挑战相关的成就。<br>
 		虽然颇为浮云，但毕竟山就在那里。<br></font>',
-		'ach' => Array(1,200,201,28,202,203,204,205,206,207,255),
+		'ach' => Array(1,200,201,28,202,203,204,205,206,207),
 	),
 );
 

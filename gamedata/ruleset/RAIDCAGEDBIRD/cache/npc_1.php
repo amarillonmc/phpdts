@@ -90,6 +90,11 @@
 		'arte' => 1000,
 		'arts' => 1000,
 		'artsk' => 'H',
+		'itm2' => '执行层残余黑匣',
+		'itmk2' => 'RAIDT',
+		'itme2' => 28000,
+		'itms2' => 1,
+		'itmsk2' => 'Z',
 		'sub' => array
 		(
 			0 => array

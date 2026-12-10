@@ -4,26 +4,6 @@ if(!defined('IN_GAME')) exit('Access Denied');
 # 成就大类列表：
 $ach_type = Array
 (
-	'elevator' => Array(
-		'name' => '电梯行程',
-		'desc' => '门开时探索，门关时同行。这里记录 ELEVATOR 行程中留下的足迹。',
-		'ach' => Array(620,621,622,623,624,625,626,627,628,629),
-	),
-	'flash' => Array(
-		'name' => '闪回旅程',
-		'desc' => '十一次呼吸与一只不肯松开衣角的小手。这里记录 FLASH：闪回 中带回的记忆。',
-		'ach' => Array(658,659,660),
-	),
-	'build' => Array(
-		'name' => '湾城营造',
-		'desc' => '在幻境地基上搭起街巷、桥梁与书院。这里记录 BUILD：重构湾城 中留下的灯火。',
-		'ach' => Array(661,662,663,664),
-	),
-	'laika' => Array(
-		'name' => '群星计价',
-		'desc' => '前进、祈愿与加速咬合的齿轮。这里记录在 LAIKAADVENT 的公理之下成立的足迹。',
-		'ach' => Array(665,666,667,668,669),
-	),
 	'daily' => Array(
 		'name' => '每日挑战',
 		'desc' => '<font color="olive">这里是用来为日常游玩调味的佐餐成就。<br>
@@ -46,7 +26,7 @@ $ach_type = Array
 		'name' => '战斗成就',
 		'desc' => '<font color="olive">这里是与击破特定NPC相关的成就。<br>
 		打倒他们来证明自己吧！<br></font>',
-		'ach' => Array(3,56,57,4,13,634,635,636,637,638,639,640,641,642,643,644,645,646,647,648,649,650,651,652,653,654,655,656,657,255),
+		'ach' => Array(3,56,57,4,13,634,635,636,637,638,639,640,641,642,643,644,645,646,647,648,649,650,651,652,653,654,655,656,657),
 	),
 	'mixitem' => Array(
 		'name' => '合成成就',
@@ -60,17 +40,42 @@ $ach_type = Array
 		今天又会遇到些什么呢？<br></font>',
 		'ach' => Array(33,31,32),
 	),
+	'flash' => Array(
+		'name' => '闪回旅程',
+		'desc' => '十一次呼吸与一只不肯松开衣角的小手。这里记录 FLASH：闪回 中带回的记忆。',
+		'ach' => Array(658,659,660),
+	),
+	'elevator' => Array(
+		'name' => '电梯行程',
+		'desc' => '门开时探索，门关时同行。这里记录 ELEVATOR 行程中留下的足迹。',
+		'ach' => Array(620,621,622,623,624,625,626,627,628,629),
+	),
+	'build' => Array(
+		'name' => '湾城营造',
+		'desc' => '在幻境地基上搭起街巷、桥梁与书院。这里记录 BUILD：重构湾城 中留下的灯火。',
+		'ach' => Array(661,662,663,664),
+	),
+	'laika' => Array(
+		'name' => '群星计价',
+		'desc' => '前进、祈愿与加速咬合的齿轮。这里记录在 LAIKAADVENT 的公理之下成立的足迹。',
+		'ach' => Array(665,666,667,668,669),
+	),
+	'raid' => Array(
+		'name' => '樊笼遥测',
+		'desc' => '搜刮、折跃与高能场落点前的倒计时。这里记录在 RAID：暴走笼中鸟 的行动中带回的账页与封印记录。',
+		'ach' => Array(611,670,671,672,673,674),
+	),
 	'lifetime' => Array(
 		'name' => '生涯成就',
 		'desc' => '<font color="olive">这里是记录了你在这个游戏中的积累相关的成就。<br>
 		呜呼——玩家们出发了……<br></font>',
-		'ach' => Array(29,30,53,54,55,208,600,611,255),
+		'ach' => Array(29,30,53,54,55,208,600),
 	),
 	'challenge' => Array(
 		'name' => '挑战成就',
 		'desc' => '<font color="olive">这里是与特定游戏中挑战相关的成就。<br>
 		虽然颇为浮云，但毕竟山就在那里。<br></font>',
-		'ach' => Array(1,200,201,28,204,205,255),
+		'ach' => Array(1,200,201,28,204,205),
 	),
 	'legacy' => Array(
 		'name' => '传承成就',
@@ -173,6 +178,11 @@ $ach_list = Array
 	667 => Array('lvl'=>1,'name'=>Array('第一宇宙速度'),'title'=>Array('逃逸轨道'),'c1'=>Array(200),'c2'=>Array(60),'desc'=>Array('在 LAIKAADVENT 中启动【宇宙公理之齿轮】后，赶在齿轮刻度踏入 65% 重度侵蚀前达成锁定解除或幻境解离获胜。牺牲已被写入体系的核心，但你先一步挣脱了引力井。')),
 	668 => Array('lvl'=>1,'name'=>Array('未登记的公理'),'title'=>Array('✦未登记公理✦'),'c1'=>Array(350),'c2'=>Array(100),'request'=>'已登记不同齿轮路线：[:request:] / 2','desc'=>Array('在 LAIKAADVENT 中累计通过至少 2 条不同齿轮路线达成锁定解除或幻境解离获胜。群星翻遍账页，最终将你的名字记在公理之外。')),
 	669 => Array('lvl'=>1,'name'=>Array('被拒收的归零'),'title'=>Array('✧哇呼～✧'),'c1'=>Array(200),'c2'=>Array(66),'desc'=>Array('在 LAIKAADVENT 中单局累计选择「拒绝支付」被回退进度至少 3 次，最终依然获胜。天幕之上只留下一声毫无波澜的“哇呼～”。')),
+	670 => Array('lvl'=>1,'name'=>Array('黑箱回收员'),'request'=>'单局最多收纳特殊宝藏：[:request:]件','title'=>Array('黑箱估价师'),'c1'=>Array(150),'c2'=>Array(45),'desc'=>Array('在 RAID：暴走笼中鸟 中单局收纳至少 2 件特殊宝藏（★5 及以上）并成功撤离或平息获胜。封存箱深处最烫手的异常样本，从来只留给识货的人。')),
+	671 => Array('lvl'=>1,'name'=>Array('秃鹫的账本'),'request'=>'单局最高继承账本积分：[:request:]点','title'=>Array('遗物清点人'),'c1'=>Array(150),'c2'=>Array(50),'desc'=>Array('在 RAID：暴走笼中鸟 中单局通过尸体「继承RAID积分」累计取得至少 20,000 点积分并成功撤离或平息获胜。战场上没有无主的遗产，只有没来得及合上的账本。')),
+	672 => Array('lvl'=>1,'name'=>Array('在风暴落点之前'),'title'=>Array('越笼飞鸟'),'c1'=>Array(200),'c2'=>Array(60),'desc'=>Array('在 RAID：暴走笼中鸟 中曾自暴走笼中鸟正在充能的区域全身而退，并在高报应锁定下（RP ≥ 150）成功撤离或平息获胜。警报红光在身后吞没了整片街区，而你比落下的樊笼更快一步。')),
+	673 => Array('lvl'=>1,'name'=>Array('白色数据链'),'title'=>Array('✦封笼执行者✦'),'c1'=>Array(350),'c2'=>Array(100),'desc'=>Array('在 RAID：暴走笼中鸟 中亲自参与校准或部署封印部件，协助芙蓉达成【平息笼中鸟】结局。散落的笼架、锁销与校准核重新咬合，失控的风暴终于安静下来。')),
+	674 => Array('lvl'=>1,'name'=>Array('未坠的铁球'),'request'=>'高危残局最高结算积分：[:request:]点','title'=>Array('⚡断裂脚镣⚡'),'c1'=>Array(300),'c2'=>Array(88),'desc'=>Array('在 RAID：暴走笼中鸟 中历经至少 2 次区域充能抹消后，仍以 100,000 点以上最终积分完成结算。沉重的铁球早已崩裂，但你依然从摇摇欲坠的战场带走了全部战利品。')),
 	/*'example' => Array(
 		//成就完成时所处阶段（必填）
 		'lvl' => 3, 
@@ -1158,17 +1168,19 @@ $ach_list = Array
 			'使用一次<span class="sienna">歌唱</span>功能',
 		),
 	),
-	# RAID生涯记录：保存个人曾结算过的最高积分
-	# RAID lifetime record: stores the player's highest settled score.
+	# RAID生涯与成长记录：保存个人曾结算过的最高积分，分三段解锁折叠收纳夹头衔
+	# RAID lifetime & progression record: stores personal best score and unlocks 3-tier pouch titles.
 	611 => Array(
-		'lvl' => 1,
-		'name' => Array('满载而归'),
+		'lvl' => 3,
+		'name' => Array('初载脱出','满载而归','盆满钵满'),
 		'request' => '最高RAID积分：[:request:]点',
-		'title' => Array('Lv.3 鸟类学者'),
-		'c1' => Array(100),
-		'c2' => Array(50),
+		'title' => Array('安全撤离点','战术安全箱','搜刮之王'),
+		'c1' => Array(100,200,350),
+		'c2' => Array(30,60,100),
 		'desc' => Array(
-			'完成一次<span class="sienna">RAID积分结算</span>；成就进度记录个人历史最高RAID积分。',
+			'在 RAID：暴走笼中鸟 中完成一次有效积分结算（结算分 > 0）。活着带出来的东西，才真正写进你的账页。',
+			'在 RAID：暴走笼中鸟 中单局结算积分达到 <span class="sienna">50,000</span> 点。沉甸甸的封存物塞满了行囊，连遥测信道都在为你的胃口报警。',
+			'在 RAID：暴走笼中鸟 中单局结算积分达到 <span class="sienna">150,000</span> 点。风暴过境的废墟里，每一件值得带走的奇珍都姓了你的名字。',
 		),
 	),
 );

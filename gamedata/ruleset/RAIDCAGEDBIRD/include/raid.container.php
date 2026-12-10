@@ -17,9 +17,23 @@ function raid_container_rand($min, $max)
     return $min === $max ? $min : rand($min, $max);
 }
 
-// 从集中配置生成一件普通或特殊纯宝藏。
-// Generate one normal or special pure treasure from centralized configuration.
-function raid_generate_treasure_item($category = '')
+// 取得某子类型容器的分档掉落配置。
+// Fetch the tier-specific drop configuration for a container subtype.
+function raid_get_container_tier_config($container = Array())
+{
+    $cfg = raid_get_config('containers');
+    if (is_array($container) && array_key_exists('sub', $container)) {
+        $sub = intval($container['sub']);
+        if (!empty($cfg['tiers'][$sub]) && is_array($cfg['tiers'][$sub])) {
+            $cfg = array_merge($cfg, $cfg['tiers'][$sub]);
+        }
+    }
+    return $cfg;
+}
+
+// 从集中配置生成一件普通或特殊纯宝藏；itme 直接显示账面积分面额。
+// Generate one normal or special pure treasure; itme directly displays its face score value.
+function raid_generate_treasure_item($category = '', $min_rarity = 1)
 {
     $cfg = raid_get_config('treasure');
     $container_cfg = raid_get_config('containers');
@@ -44,9 +58,15 @@ function raid_generate_treasure_item($category = '')
         $suffixes = !empty($normal['suffixes']) ? $normal['suffixes'] : Array('·原型');
         $name = $prefixes[array_rand($prefixes)].$names[array_rand($names)].$suffixes[array_rand($suffixes)];
         $rarity_range = !empty($normal['rarity_range']) ? $normal['rarity_range'] : Array(1, 4);
-        $value_range = !empty($normal['value_range']) ? $normal['value_range'] : Array(300, 6000);
-        $rarity = raid_container_rand($rarity_range[0], $rarity_range[1]);
-        $value = raid_container_rand($value_range[0], $value_range[1]);
+        $r_min = max(intval($rarity_range[0]), intval($min_rarity));
+        $r_max = max($r_min, intval($rarity_range[1]));
+        $rarity = raid_container_rand($r_min, $r_max);
+        if (!empty($normal['rarity_value_ranges'][$rarity]) && is_array($normal['rarity_value_ranges'][$rarity])) {
+            $v_range = $normal['rarity_value_ranges'][$rarity];
+        } else {
+            $v_range = !empty($normal['value_range']) ? $normal['value_range'] : Array(300, 6000);
+        }
+        $value = raid_container_rand($v_range[0], $v_range[1]);
         $category = 'normal';
     }
 
@@ -60,7 +80,7 @@ function raid_generate_treasure_item($category = '')
     return Array(
         'itm' => $name,
         'itmk' => isset($cfg['item_kind']) ? $cfg['item_kind'] : 'RAIDT',
-        'itme' => $rarity,
+        'itme' => $value,
         'itms' => 1,
         'itmsk' => isset($cfg['item_special']) ? $cfg['item_special'] : 'Z',
         'itmpara' => raid_encode_itempara($para),
@@ -91,24 +111,25 @@ function raid_generate_ordinary_container_item()
     return $item;
 }
 
-// 按容器概率表生成一件掉落。
-// Generate one drop according to the container probability table.
-function raid_generate_container_drop()
+// 按容器子类型概率表生成一件掉落。
+// Generate one drop according to the container subtype probability table.
+function raid_generate_container_drop($container = Array())
 {
-    $cfg = raid_get_config('containers');
+    $cfg = raid_get_container_tier_config($container);
     $special = max(0, intval(isset($cfg['special_treasure_rate']) ? $cfg['special_treasure_rate'] : 8));
     $normal = max(0, intval(isset($cfg['normal_treasure_rate']) ? $cfg['normal_treasure_rate'] : 72));
     $ordinary = max(0, intval(isset($cfg['ordinary_item_rate']) ? $cfg['ordinary_item_rate'] : 20));
+    $min_rarity = max(1, intval(isset($cfg['min_rarity']) ? $cfg['min_rarity'] : 1));
 	$total = $special + $normal + $ordinary;
 	if ($total <= 0) return raid_generate_ordinary_container_item();
     $roll = function_exists('diceroll') ? diceroll($total - 1) : rand(0, $total - 1);
     if ($roll < $special) return raid_generate_treasure_item('special');
-    if ($roll < $special + $normal) return raid_generate_treasure_item('normal');
+    if ($roll < $special + $normal) return raid_generate_treasure_item('normal', $min_rarity);
     return raid_generate_ordinary_container_item();
 }
 
-// 容器被玩家击破时在原地图投放战利品，并移走空壳。
-// Drop loot at the killed container's map and move the empty shell off-map.
+// 容器被玩家击破时将战利品装入容器自身 itm1..itm6 并保留原地图供尸体直拾。
+// Place generated loot directly into container slots itm1..itm6 and leave on-map for corpse pickup.
 function raid_handle_container_kill(&$attacker, &$container, $active)
 {
     global $db, $tablepre, $now, $log, $plsinfo;
@@ -117,23 +138,46 @@ function raid_handle_container_kill(&$attacker, &$container, $active)
     if (!is_array($clbpara) && function_exists('get_clbpara')) $clbpara = get_clbpara($clbpara);
     if (!empty($clbpara['raid']['opened'])) return false;
 
-    $cfg = raid_get_config('containers');
+    $cfg = raid_get_container_tier_config($container);
     $range = !empty($cfg['drop_count_range']) ? $cfg['drop_count_range'] : Array(1, 3);
     $count = raid_container_rand($range[0], $range[1]);
     $pls = intval(isset($container['pls']) ? $container['pls'] : 0);
+
+    // 清空占位武器与旧栏位，使尸体拾取界面仅展示真实战利品。
+    $container['wep'] = '';
+    $container['wepk'] = '';
+    $container['wepe'] = 0;
+    $container['weps'] = 0;
+    $container['wepsk'] = '';
+    if (array_key_exists('weppara', $container)) $container['weppara'] = '';
+    $container['money'] = 0;
+    for ($s = 0; $s <= 6; $s++) raid_clear_item_slot($container, $s);
+
     for ($i = 0; $i < $count; $i++) {
-        $drop = raid_generate_container_drop();
-        $drop['pls'] = $pls;
-        $db->array_insert("{$tablepre}mapitem", $drop);
+        $drop = raid_generate_container_drop($container);
+        $slot = $i + 1;
+        if ($slot <= 6) {
+            $container['itm'.$slot] = $drop['itm'];
+            $container['itmk'.$slot] = $drop['itmk'];
+            $container['itme'.$slot] = $drop['itme'];
+            $container['itms'.$slot] = $drop['itms'];
+            $container['itmsk'.$slot] = $drop['itmsk'];
+            $container['itmpara'.$slot] = isset($drop['itmpara']) ? $drop['itmpara'] : '';
+        } elseif (isset($db, $tablepre)) {
+            $drop['pls'] = $pls;
+            $db->array_insert("{$tablepre}mapitem", $drop);
+        }
     }
 
     raid_event_prepare_clbpara($container);
     $container['clbpara']['raid']['opened'] = 1;
+    $container['clbpara']['raid']['exclude_deathnum'] = 1;
+    $container['hp'] = 0;
     $container['action'] = '';
     $container['bid'] = 0;
-    $container['pls'] = 254;
+    $container['pls'] = $pls;
     if ($active && intval(isset($attacker['type']) ? $attacker['type'] : 1) === 0) {
-        $log .= '<span class="lime">容器崩解，向周围抛出了'.$count.'件可回收物资。</span><br>';
+        $log .= '<span class="lime">容器外壳弹开，露出了 '.$count.' 件可回收物资。</span><br>';
     }
     if (function_exists('addnews')) {
         $place = isset($plsinfo[$pls]) ? $plsinfo[$pls] : $pls;

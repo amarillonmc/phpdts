@@ -1,0 +1,42 @@
+RAID：暴走笼中鸟（RAIDCAGEDBIRD）2.0 机制优化、数值校准、成就重排与跨模式头衔
+记录时间：2026-12-10
+
+一、改动内容与原因
+1. YELLOWKNIFE 基线对齐与废初始道具清理
+   - 从 YELLOWKNIFE/cache 同步 23 号社团「崩坏心核（无主的补缀匣）」相关的 6 份缓存配置至 RAIDCAGEDBIRD/cache（clubskills_1、dialogue_1、itmlist_1、resources_1、shopitem_1、tooltip_1）。
+   - 从 RAIDCAGEDBIRD/cache/stitem_1.php 移除在本模式中已被封禁的无效初始道具「✦【自律AI呼唤器】」。
+
+2. 容器原位直拾、四档分化、战利品经济与可配置 RP（raid_1.php / raid.container.php / raid.core.php / raid.routes.php）
+   - 容器击破后不再移走空壳并向地面盲抛物品，而是清空占位武器「松脱的铰链」，将掉落物装入容器自身 itm1-itm4 并留在原地供战后尸体界面直拾与视野（semo）回捡；在 RAIDCAGEDBIRD/cache/gamecfg_1.php 将 93、94 加入 $no_destory_corpse_type 防误销毁。区域充能抹消保留未开启容器，但会彻底抹消已开启的容器残骸。
+   - 按容器子类型 sub 0-3（简易物资箱 / 加固军需箱 / 加密样本柜 / 异常封存舱）分档配置掉落件数、特殊宝藏率与最低稀有度；普通宝藏按稀有度 1-4 绑定价值区间，并将 RAIDT 的 itme 直接设为账面积分面额以便直观比价。
+   - 新增 YELLOWKNIFE 高阶战利品 trophy_values 保底估值表，并为红暮补充高价值掉落「执行层残余黑匣」（28,000 分）；新增商店购入标记 raid_shop 防金钱买低价装刷分套利；撤离与 end8 结算前自动清点行囊与折叠收纳夹内未手动收纳的 RAIDT 宝藏。
+   - 新增 rp 配置节（container_kill_rp=5、stash_rp_per_1000_score=5、special_treasure_bonus_rp=25、corpse_ledger_rp_per_1000_score=8，设 0 可单独关闭）。
+
+3. PvE【代码源流】遥测提示、防死锁补投、新配置开关与贡献结算（raid_1.php / raid.routes.php）
+   - 保留全图地面盲捞材料玩法，在任务面板动态展示最多 3 处当前仍有指定材料反应的安全地点遥测提示；修正可堆叠材料合并后的按件数折算；在巡检中当可达材料总值因清图或禁区跌破缺口 1.25 倍时自动向安全地点补投并提示。
+   - 新增可配置项 allow_treasure_conversion（默认 false，开启时按 0.6 折算宝藏）、forbid_warp_with_seal_parts（默认 true，禁带部件躲入代码源流）、forbid_warp_during_local_charge（默认 true，鸟正在本地图充能时禁原地折跃逃课）。
+   - end8（平息笼中鸟）队伍获胜时，将个人校准贡献（1.0x）与亲手部署部件奖励（10,000/件）并入 (基数 + 50,000) * 2 结算公式。
+
+4. 暴走笼中鸟动态步频、全渠道播报、同图警报条、BOT 与阳光圣域边界（raid.event.php / ruleset.func.php / raid_status.htm）
+   - boss_action_threshold 按场上存活非 BOT 真人数分档（1-2 人 => 2，3-4 人 => 3，5-6 人 => 4，7+ 人 => 5）。
+   - 入场、每次跨图移动、充能开始、充能倒数、区域抹消及圣域驱散均同步发送带明确地点名的进行状况（addnews）与聊天框（systemputchat）播报。
+   - 新增 templates/default/raid_status.htm 并接入 default / nouveau / mobile 三套 profile.htm，严格仅在玩家存活且与暴走笼中鸟同处同一常规地图时显示近距/充能警报条。
+   - 收口气氛组 BOT 三处边界：真人全部撤离或阵亡后（即便仍有 BOT 存活）立即按 end1 终局；笼中鸟选敌完全排除 BOT；BOT 摸到封印部件原位留于地面。
+   - 保持灵子视界（horizon=1）规避直接遭遇但不免疫区域充能抹消；接入《Sun Is Shining》阳光圣域（鸟刷新与 BFS 寻路不踏入圣域、圣域不吹飞静态容器、在充能图唱出圣域时同步驱散鸟坐标并中断充能）。
+
+5. 成就页分类重排、占位符清理、专属成就「樊笼遥测」与跨模式头衔 9401-9408
+   - 整理成就页分类顺序：每日挑战与结局成就置顶，Ruleset 成就按 ruleset_config.php 顺序（闪回旅程 -> 电梯行程 -> 湾城营造 -> 群星计价 -> 樊笼遥测）置于生涯成就之前，并移除全部 255 号 YELLOWKNIFE 占位符。
+   - 将 611 迁入「樊笼遥测」并无损兼容老存档升级为三段成就（初载脱出 >=1 / 满载而归 >=50,000 / 盆满钵满 >=150,000），依次解锁 1/2/3 格容量的折叠收纳夹头衔（9401 安全撤离点 / 9402 战术安全箱 / 9403 搜刮之王，解除与 7773 QA 头衔撞车）；新增 670-674 共 5 项专属成就与 8 张 100x100 无字 PNG 图标，对应解锁跨模式头衔 9404-9408（黑箱估价师、遗物清点人、越笼飞鸟、✦封笼执行者✦、⚡断裂脚镣⚡ 及纪念饰品「崩裂的铁脚镣挂坠」）。
+
+二、验证情况（测试环境：PHP 7.4.33 CLI）
+- 语法检查：对全部 37 个修改/新增 PHP 文件执行 `php -d short_open_tag=1 -l` 均无语法错误；`git diff --check` 无空白格式错误。
+- 回归测试：
+  - `gamedata/ruleset/RAIDCAGEDBIRD/tests/raid_ruleset_test.php`（含全部 v1 + v2 新增机制、老存档成就升级、折叠收纳夹死亡爆出等断言）全部通过；
+  - `gamedata/ruleset/LAIKAADVENT/tests/laika_ruleset_test.php` 全部通过；
+  - `gamedata/tests/quest_q6_test.php` 全部通过。
+
+三、已知限制与未联调部分
+- 本机未连接真实 MySQL/MariaDB 站点进行浏览器多账号实时联调；数据库并发双行 CAS 继承账本语句维持原有已验证结构，前端 `raid_status.htm` 与 `fcg_skillpanel.htm` 折叠收纳夹按钮需在部署站点清理模板编译缓存后做一次页面实机确认。
+
+Summary (EN):
+Implemented RAIDCAGEDBIRD v2 calibrated to the YELLOWKNIFE baseline: on-map container corpse looting & 4-tier loot tables, face-value RAIDT display, boss trophy floors & shop anti-arbitrage, configurable RP hooks, PvE telemetry hints/watchdog/switches/contribution scoring, human-tiered boss pacing, full news+chat location broadcasts, same-map-only alert bar, BOT/horizon/Sun Is Shining boundaries, reordered achievement categories (removing ID 255 placeholders), upgraded 3-tier achievement 611 + new achievements 670-674 with 8 100x100 PNG icons, and cross-mode titles 9401-9408. Verified on PHP 7.4.33 CLI.

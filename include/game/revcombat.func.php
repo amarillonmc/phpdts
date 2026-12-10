@@ -304,6 +304,7 @@ namespace revcombat
 		\fcg_battle_end($pa,$pd); \fcg_battle_end($pd,$pa);
 		\flash_skills_battle_end($pa); \flash_skills_battle_end($pd);
 		if(function_exists('laika_skills_battle_end')) { \laika_skills_battle_end($pa,$active ? 1 : 0); \laika_skills_battle_end($pd,$active ? 0 : 1); }
+		if(function_exists('raid_skills_battle_end')) { \raid_skills_battle_end($pa); \raid_skills_battle_end($pd); }
 
 		#更新action标记
 		if ($active) 
@@ -708,6 +709,7 @@ namespace revcombat
 			$damage = \fcg_defend_damage($pa,$pd,$c23_damage);
 			$damage = \club24_verdict($pa,$pd,$damage);
 			if(function_exists('laika_watch_adjust_damage')) $damage = \laika_watch_adjust_damage($pa,$pd,$damage);
+			if(function_exists('raid_skill_adjust_damage')) $damage = \raid_skill_adjust_damage($pa,$pd,$damage);
 			$cat_damage = \club25_weapon_damage($pa,$damage);
 			if($cat_damage != $damage) $log .= "<span class=\"yellow\">「暗业」让正面攻击只留下了{$cat_damage}点伤害。</span><br>";
 			$damage = $cat_damage;

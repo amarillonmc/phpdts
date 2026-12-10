@@ -102,6 +102,10 @@ namespace revbattle
 		if(\fcg_attuned($pa,'Y')) $active_r+=8;
 		if(\fcg_attuned($pd,'Y')) $active_r-=8;
 		if(function_exists('laika_active_rate_bonus')) $active_r+=\laika_active_rate_bonus($pa,$pd);
+		if(function_exists('raid_active_rate_override')) {
+			$raid_ar_ov = \raid_active_rate_override($pa,$pd);
+			if($raid_ar_ov !== null) return (int)$raid_ar_ov;
+		}
 
 		# 计算先攻率上下限：
 		$active_r = max(min($active_r,96),4);

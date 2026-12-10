@@ -516,10 +516,15 @@ function itemget(&$data=NULL,$source='pickup')
 	if(function_exists('ruleset_itemget_hook')) {
 		ruleset_itemget_hook($data);
 		extract($data,EXTR_REFS); // 重新提取可能被修改的变量
+		if((empty($itms0) && $itms0 !== $nosta) || empty($itm0)) return;
 	}
 
 	club24_pickup($data,$source);
 	$log .= "获得了物品<span class=\"yellow\">$itm0</span>。<br>";
+	if(!empty($clbpara['raid_ground_find'])) {
+		unset($clbpara['raid_ground_find']);
+		if(function_exists('raid_skill_on_ground_pickup')) raid_skill_on_ground_pickup($data);
+	}
 
 	# 拾取诅咒物品时，触发霉运
 	if(!empty($itmsk0) && in_array('V',get_itmsk_array($itmsk0)))
@@ -869,6 +874,12 @@ function itemmerge($itn1,$itn2){
 
 	if(($it1 == $it2)&&($ite1 == $ite2)) {
 		if(($itk1==$itk2)&&($itsk1==$itsk2)&&preg_match('/^(WC|WD|WF|Y|B|C|TN|GA|GB|V|M)/',$itk1)) {
+			$p1_arr = get_itmpara($itpara1);
+			$p2_arr = get_itmpara($itpara2);
+			if(!empty($p1_arr['raid_shop']) && empty($p2_arr['raid_shop'])) {
+				$p2_arr['raid_shop'] = 1;
+				$itpara2 = compatible_json_encode($p2_arr);
+			}
 			$its2 += $its1;
 			$it1 = $itk1 = $itsk1 = $itpara1 = '';
 			$ite1 = $its1 = 0;
@@ -886,6 +897,12 @@ function itemmerge($itn1,$itn2){
 				if($itsk1 !== ''){
 					$itsk2=$itsk1;
 					}
+			}
+			$p1_arr = get_itmpara($itpara1);
+			$p2_arr = get_itmpara($itpara2);
+			if(!empty($p1_arr['raid_shop']) && empty($p2_arr['raid_shop'])) {
+				$p2_arr['raid_shop'] = 1;
+				$itpara2 = compatible_json_encode($p2_arr);
 			}
 			$its2 += $its1;
 			$it1 = $itk1 = $itsk1 = $itpara1 = '';
@@ -1431,6 +1448,10 @@ function itembuy($item,$shop,$bnum=1,&$data=NULL)
 	$itms0 = $iteminfo['itms']*$bnum;
 	$itmsk0 = $iteminfo['itmsk'];
 	$itmpara0 = $iteminfo['itmpara'];
+	if(function_exists('ruleset_shop_buy_hook')) {
+		ruleset_shop_buy_hook($data,$iteminfo,$bnum);
+		extract($data,EXTR_REFS);
+	}
 
 	itemget($data);
 	return;
@@ -1617,6 +1638,7 @@ function getcorpse($item,&$data=NULL)
 		$log .= '获得了金钱 <span class="yellow">'.$loot_money.'</span>。<br>';
 		if($extra_money>0) $log .= '<span class="lime">「盘缠」额外获得了 '.$extra_money.' 金钱。</span><br>';
 		$edata['money'] = 0;
+		if(function_exists('raid_skill_on_corpse_loot')) raid_skill_on_corpse_loot($data,$edata);
 		player_save($edata);
 		$action = ''; $bid = 0;
 		$mode = 'command';
@@ -1640,6 +1662,7 @@ function getcorpse($item,&$data=NULL)
 				$log .= "<span class=\"lime\">「搜刮」使你从尸体上拾取的<span class=\"yellow\">{$itm0}</span>效果与耐久加倍了！</span><br>";
 			}
 		}
+		if(function_exists('raid_skill_on_corpse_loot')) raid_skill_on_corpse_loot($data,$edata);
 		itemget($data);
 	}
 	$action = ''; $bid = 0;

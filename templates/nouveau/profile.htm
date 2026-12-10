@@ -1,7 +1,8 @@
 {template paperdoll_state}
 {template ending_routes_status}
 {template laika_status}
-<!--{eval $nickinfo = titles_get_desc($nick,1); $fcg_name_class = in_array((int)$nick,array(9111,9112,9113,9344,9384,9385)) ? 'fcg-title fcg-title-'.(int)$nick : ''; $nv_hp_pct = $mhp > 0 ? max(0, min(100, round($hp / $mhp * 100))) : 0; $nv_sp_pct = $msp > 0 ? max(0, min(100, round($sp / $msp * 100))) : 0; $nv_ss_pct = $mss > 0 ? max(0, min(100, round($ss / $mss * 100))) : 0; $nv_exp_pct = $upexp > 0 ? max(0, min(100, round($exp / $upexp * 100))) : 0; $nv_danger_json = !empty($arealist) && isset($areanum) ? json_encode(array_values(array_slice($arealist, 0, $areanum + 1))) : '[]'; $nv_warn_json = !empty($arealist) && isset($areanum) && isset($areaadd) ? json_encode(array_values(array_slice($arealist, $areanum + 1, $areaadd))) : '[]';}-->
+{template raid_status}
+<!--{eval $nickinfo = titles_get_desc($nick,1); $fcg_name_class = in_array((int)$nick,array(9111,9112,9113,9344,9384,9385,9403,9407,9408)) ? 'fcg-title fcg-title-'.(int)$nick : ''; $nv_hp_pct = $mhp > 0 ? max(0, min(100, round($hp / $mhp * 100))) : 0; $nv_sp_pct = $msp > 0 ? max(0, min(100, round($sp / $msp * 100))) : 0; $nv_ss_pct = $mss > 0 ? max(0, min(100, round($ss / $mss * 100))) : 0; $nv_exp_pct = $upexp > 0 ? max(0, min(100, round($exp / $upexp * 100))) : 0; $nv_danger_json = !empty($arealist) && isset($areanum) ? json_encode(array_values(array_slice($arealist, 0, $areanum + 1))) : '[]'; $nv_warn_json = !empty($arealist) && isset($areanum) && isset($areaadd) ? json_encode(array_values(array_slice($arealist, $areanum + 1, $areaadd))) : '[]';}-->
 <script>
 window.shwData = {
     locationName: {eval echo json_encode((string)($hplsinfo[$pgroup][$pls] ?? $plsinfo[$pls] ?? ''), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG);},

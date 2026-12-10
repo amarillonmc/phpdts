@@ -387,6 +387,512 @@ raid_test_assert(strpos($npc_help_template, "get_ruleset_avatar_path(\$help_rule
 include config('addnpc', 1);
 raid_test_assert(intval($anpcinfo[93]['num']) === intval($cfg['containers']['count']), '追加容器数量读取RAID中央配置');
 
+// ============================================================================
+// v2 扩充回归测试：容器直拾与四档分化、经济与RP、PvE开关、动态步频、播报、BOT、圣域、成就与头衔
+// ============================================================================
+
+class RaidTestFakeDb
+{
+    public $players = Array();
+    public $mapitems = Array();
+    public $maptraps = Array();
+    public $users = Array();
+    public $game_rows = Array(0 => Array('groomid' => 0, 'gamevars' => '{}'));
+    private $next_iid = 1;
+    private $last_affected = 0;
+
+    public function query($sql)
+    {
+        $sql_trim = trim($sql);
+        if (stripos($sql_trim, 'SELECT achrev FROM ') === 0) {
+            if (preg_match("/WHERE username = '([^']*)'/", $sql_trim, $m)) {
+                $u = $m[1];
+                $val = isset($this->users[$u]['achrev']) ? $this->users[$u]['achrev'] : '';
+                return Array(Array('achrev' => $val));
+            }
+            return Array();
+        }
+        if (stripos($sql_trim, 'UPDATE ') === 0 && stripos($sql_trim, " SET achrev='") !== false) {
+            if (preg_match("/SET achrev='(.*)' WHERE username='([^']*)'/s", $sql_trim, $m)) {
+                $u = $m[2];
+                if (!isset($this->users[$u])) $this->users[$u] = Array('username' => $u, 'credits' => 0, 'credits2' => 0, 'achrev' => '', 'nicksrev' => '');
+                $this->users[$u]['achrev'] = $m[1];
+                $this->last_affected = 1;
+            }
+            return true;
+        }
+        if (stripos($sql_trim, 'UPDATE ') === 0 && stripos($sql_trim, 'SET credits=credits+') !== false) {
+            if (preg_match("/SET credits=credits\+(\d+) WHERE username=X'([0-9a-fA-F]+)'/", $sql_trim, $m)) {
+                $u = pack('H*', $m[2]);
+                if (!isset($this->users[$u])) $this->users[$u] = Array('username' => $u, 'credits' => 0, 'credits2' => 0, 'achrev' => '', 'nicksrev' => '');
+                $this->users[$u]['credits'] += intval($m[1]);
+            }
+            return true;
+        }
+        if (stripos($sql_trim, 'UPDATE ') === 0 && stripos($sql_trim, 'SET credits2=credits2+') !== false) {
+            if (preg_match("/SET credits2=credits2\+(\d+) WHERE username='([^']*)'/", $sql_trim, $m)) {
+                $u = $m[2];
+                if (!isset($this->users[$u])) $this->users[$u] = Array('username' => $u, 'credits' => 0, 'credits2' => 0, 'achrev' => '', 'nicksrev' => '');
+                $this->users[$u]['credits2'] += intval($m[1]);
+            }
+            return true;
+        }
+        if (stripos($sql_trim, 'UPDATE ') === 0 && stripos($sql_trim, "SET nicksrev='") !== false) {
+            if (preg_match("/SET nicksrev='(.*)' WHERE username='([^']*)'/s", $sql_trim, $m)) {
+                $u = $m[2];
+                if (!isset($this->users[$u])) $this->users[$u] = Array('username' => $u, 'credits' => 0, 'credits2' => 0, 'achrev' => '', 'nicksrev' => '');
+                $this->users[$u]['nicksrev'] = $m[1];
+            }
+            return true;
+        }
+        if (stripos($sql_trim, 'SELECT * FROM ') === 0 && stripos($sql_trim, 'mapitem') !== false) {
+            $rows = Array();
+            $only_pls = null;
+            if (preg_match("/pls='(\d+)'/", $sql_trim, $m)) $only_pls = intval($m[1]);
+            $want_part = stripos($sql_trim, 'raid_part') !== false;
+            $not_part = stripos($sql_trim, 'NOT LIKE') !== false;
+            foreach ($this->mapitems as $it) {
+                if ($only_pls !== null && intval($it['pls']) !== $only_pls) continue;
+                if (stripos($sql_trim, "itms<>'0'") !== false && (string)$it['itms'] === '0') continue;
+                if ($not_part && ($it['itmk'] === 'RAIDT' || strpos((string)$it['itmpara'], 'raid_part') !== false)) continue;
+                if ($want_part && !$not_part && strpos((string)$it['itmpara'], 'raid_part') === false) continue;
+                $rows[] = $it;
+            }
+            if (stripos($sql_trim, 'LIMIT 1') !== false && !empty($rows)) return Array($rows[0]);
+            return $rows;
+        }
+        if (stripos($sql_trim, 'DELETE FROM ') === 0 && stripos($sql_trim, 'mapitem') !== false) {
+            if (preg_match("/iid='(\d+)'/", $sql_trim, $m)) {
+                unset($this->mapitems[intval($m[1])]);
+            } elseif (preg_match("/pls='(\d+)'/", $sql_trim, $m)) {
+                $p = intval($m[1]);
+                foreach ($this->mapitems as $k => $v) if (intval($v['pls']) === $p) unset($this->mapitems[$k]);
+            }
+            return true;
+        }
+        if (stripos($sql_trim, 'DELETE FROM ') === 0 && stripos($sql_trim, 'maptrap') !== false) {
+            return true;
+        }
+        if (stripos($sql_trim, 'SELECT ') === 0 && stripos($sql_trim, 'players') !== false) {
+            $rows = Array();
+            $want_pid = preg_match("/pid='(\d+)'/", $sql_trim, $mp) ? intval($mp[1]) : null;
+            $want_pls = preg_match("/pls='(\d+)'/", $sql_trim, $ml) ? intval($ml[1]) : null;
+            $want_type = preg_match("/type='?(\d+)'?/", $sql_trim, $mt) ? intval($mt[1]) : null;
+            $want_alive = stripos($sql_trim, 'hp>0') !== false;
+            $want_dead = stripos($sql_trim, 'hp<=0') !== false;
+            foreach ($this->players as $p) {
+                if ($want_pid !== null && intval($p['pid']) !== $want_pid) continue;
+                if ($want_pls !== null && intval($p['pls']) !== $want_pls) continue;
+                if ($want_type !== null && intval($p['type']) !== $want_type) continue;
+                if ($want_alive && intval($p['hp']) <= 0) continue;
+                if ($want_dead && intval($p['hp']) > 0) continue;
+                $rows[] = $p;
+            }
+            if (stripos($sql_trim, 'ORDER BY pid DESC') !== false) $rows = array_reverse($rows);
+            if (stripos($sql_trim, 'LIMIT 1') !== false && !empty($rows)) return Array($rows[0]);
+            return $rows;
+        }
+        return Array();
+    }
+
+    public function num_rows($res) { return is_array($res) ? count($res) : 0; }
+    public function fetch_array(&$res) { return is_array($res) && !empty($res) ? array_shift($res) : false; }
+    public function result($res, $idx = 0)
+    {
+        if (!is_array($res) || empty($res[0])) return '';
+        $vals = array_values($res[0]);
+        return isset($vals[$idx]) ? $vals[$idx] : '';
+    }
+    public function affected_rows() { return $this->last_affected; }
+    public function array_insert($table, $row)
+    {
+        if (strpos($table, 'mapitem') !== false) {
+            $iid = $this->next_iid++;
+            $row['iid'] = $iid;
+            $this->mapitems[$iid] = $row;
+            return $iid;
+        }
+        return 0;
+    }
+    public function array_update($table, $updates, $where)
+    {
+        if (strpos($table, 'players') !== false && preg_match("/pid='(\d+)'/", $where, $m)) {
+            $pid = intval($m[1]);
+            if (isset($this->players[$pid])) $this->players[$pid] = array_merge($this->players[$pid], $updates);
+        }
+        return true;
+    }
+}
+
+$GLOBALS['raid_test_news'] = Array();
+$GLOBALS['raid_test_chats'] = Array();
+$GLOBALS['raid_test_gameovers'] = Array();
+function addnews($t = 0, $n = '', $a = '', $b = '', $c = '', $d = '', $e = '')
+{
+    $GLOBALS['raid_test_news'][] = Array('news' => $n, 'a' => $a, 'b' => $b, 'c' => $c);
+}
+function systemputchat($t = 0, $type = '', $msg = '')
+{
+    $GLOBALS['raid_test_chats'][] = Array('type' => $type, 'msg' => $msg);
+}
+function player_save($data)
+{
+    global $db;
+    if (isset($db) && $db instanceof RaidTestFakeDb && !empty($data['pid'])) {
+        $db->players[intval($data['pid'])] = $data;
+    }
+}
+function save_gameinfo() {}
+function gameover($t = 0, $gmode = '', $winname = '')
+{
+    $GLOBALS['raid_test_gameovers'][] = Array('mode' => $gmode, 'winner' => $winname);
+}
+function fetch_userdata_by_username($u)
+{
+    global $db;
+    if (!isset($db->users[$u])) {
+        $db->users[$u] = Array('username' => $u, 'credits' => 0, 'credits2' => 0, 'achrev' => '', 'nicksrev' => '');
+    }
+    return $db->users[$u];
+}
+function get_itmpara($v)
+{
+    if (is_array($v)) return $v;
+    if ($v === '' || $v === null) return Array();
+    $d = json_decode((string)$v, true);
+    return is_array($d) ? $d : Array();
+}
+
+$db = new RaidTestFakeDb();
+$tablepre = 'bra_';
+$gtablepre = 'bra_';
+$groomid = 0;
+$now = 1700000000;
+$gamestate = 20;
+
+// 1. 四档容器原位直拾、明码标价与清图销毁空箱壳测试
+$c_sub3 = raid_test_player();
+$c_sub3['pid'] = 301;
+$c_sub3['type'] = 93;
+$c_sub3['sub'] = 3;
+$c_sub3['pls'] = 2;
+$c_sub3['hp'] = 460;
+$c_sub3['wep'] = '松脱的铰链';
+$c_sub3['wepk'] = 'WP';
+$c_sub3['wepe'] = 1;
+$c_sub3['weps'] = 9999;
+raid_test_assert(raid_handle_container_kill($player, $c_sub3, 1) === true, '异常封存舱击破处理成功');
+raid_test_assert($c_sub3['pls'] === 2 && $c_sub3['hp'] === 0 && $c_sub3['wep'] === '' && empty($db->mapitems),
+    '容器击破后留在原地图供尸体界面直拾、清空松脱的铰链且不再把掉落抛入盲摸地面');
+$sub3_drop_cnt = 0;
+for ($si = 1; $si <= 6; $si++) {
+    if ($c_sub3['itm'.$si] !== '') {
+        $sub3_drop_cnt++;
+        if ($c_sub3['itmk'.$si] === 'RAIDT') {
+            $d_score = raid_calculate_item_score(raid_get_item_from_slot($c_sub3, $si));
+            $d_rarity = raid_get_treasure_rarity(raid_get_item_from_slot($c_sub3, $si));
+            raid_test_assert(intval($c_sub3['itme'.$si]) === $d_score && $d_rarity >= 3,
+                '异常封存舱宝藏itme直接等于账面价值且稀有度保底>=3');
+        }
+    }
+}
+raid_test_assert($sub3_drop_cnt >= 3 && $sub3_drop_cnt <= 4, '异常封存舱固定产出3~4件掉落');
+raid_test_assert(ruleset_killer_rp_hook($player, $c_sub3, 1) === 5 && ruleset_killer_rp_hook($player, $attacker, 1) === NULL,
+    '容器击杀RP读取container_kill_rp配置且不影响普通NPC');
+
+// 未开启容器免疫清图，已开启容器空壳在清图时被抹除
+$c_unopened = $c_sub3;
+$c_unopened['pid'] = 302;
+$c_unopened['hp'] = 260;
+$c_unopened['clbpara'] = Array();
+$bird['pls'] = 2;
+$db->players[94] = $bird;
+$db->players[301] = $c_sub3;
+$db->players[302] = $c_unopened;
+// 同图灵子视界(horizon=1)玩家同样会被清图抹消
+$h1_victim = raid_test_player();
+$h1_victim['pid'] = 11;
+$h1_victim['name'] = 'HorizonHider';
+$h1_victim['pls'] = 2;
+$h1_victim['horizon'] = 1;
+$db->players[11] = $h1_victim;
+$GLOBALS['raid_test_news'] = Array();
+$GLOBALS['raid_test_chats'] = Array();
+raid_boss_map_wipe(2, $h1_victim, $bird);
+raid_test_assert($db->players[302]['pls'] === 2 && $db->players[302]['hp'] === 260
+    && $db->players[301]['pls'] === 254 && $db->players[301]['itm1'] === '',
+    '区域抹消保留未开启容器，但会彻底抹消已开启的容器空壳与内部残余物');
+raid_test_assert($h1_victim['hp'] === 0 && $h1_victim['state'] === 62,
+    '灵子视界(horizon=1)只能规避直接遭遇，不能免疫区域充能抹消');
+$last_wipe_chat = !empty($GLOBALS['raid_test_chats']) ? end($GLOBALS['raid_test_chats']) : Array('msg' => '');
+raid_test_assert(strpos($last_wipe_chat['msg'], '【'.$plsinfo[2].'】') !== false,
+    '区域抹消同时在聊天栏播报明确地点名');
+
+// 2. 强敌战利品保底分、红暮掉落、商店防套利、自动收纳与可配置RP测试
+include config('npc', 1);
+raid_test_assert($npcinfo[1]['itm2'] === '执行层残余黑匣' && $npcinfo[1]['itmk2'] === 'RAIDT' && intval($npcinfo[1]['itme2']) === 28000,
+    '红暮携带高价值RAID回收物「执行层残余黑匣」');
+$stone = Array('itm' => '火水木金土符『贤者之石』', 'itmk' => 'Y', 'itme' => 1, 'itms' => 1, 'itmsk' => '', 'itmpara' => '');
+raid_test_assert(raid_calculate_item_score($stone, true) === 25000, 'YELLOWKNIFE高阶战利品享有trophy_values保底估值');
+
+$shop_buyer = raid_test_player();
+$shop_buyer['itm0'] = '死库水';
+$shop_buyer['itmk0'] = 'DB';
+$shop_buyer['itme0'] = 1;
+$shop_buyer['itms0'] = 75;
+$shop_buyer['itmsk0'] = 'z';
+$shop_buyer['itmpara0'] = '';
+$dummy_shopinfo = Array('item' => '死库水');
+ruleset_shop_buy_hook($shop_buyer, $dummy_shopinfo, 1);
+raid_test_assert(raid_calculate_item_score(raid_get_item_from_slot($shop_buyer, 0), true) === 0
+    && raid_store_item($shop_buyer, 0) === false && $shop_buyer['itm0'] === '死库水',
+    '商店购入物品携带raid_shop标记，估值归零且拒绝误吞收纳');
+
+$rich_evac = raid_test_player();
+$rich_evac['pid'] = 21;
+$rich_evac['name'] = 'EvacHero';
+$rich_evac['rp'] = 10;
+$sp_t1 = raid_generate_treasure_item('special');
+$sp_t2 = raid_generate_treasure_item('special');
+$rich_evac['itm1'] = $sp_t1['itm']; $rich_evac['itmk1'] = $sp_t1['itmk']; $rich_evac['itme1'] = $sp_t1['itme'];
+$rich_evac['itms1'] = 1; $rich_evac['itmsk1'] = 'Z'; $rich_evac['itmpara1'] = $sp_t1['itmpara'];
+raid_test_assert(raid_store_item($rich_evac, 1) === true, '正常收纳特殊宝藏成功');
+$expected_rp = 10 + intval(floor($sp_t1['itme'] / 1000)) * 5 + 25;
+raid_test_assert(intval($rich_evac['rp']) === $expected_rp, '收纳特殊宝藏按配置增加千分比RP与特殊宝藏额外RP');
+
+// 3. PvE材料遥测提示、堆叠材料折算、补量防死锁、折跃限制开关与end8贡献结算测试
+$db->players = Array();
+$db->mapitems = Array();
+$pve_actor = raid_test_player();
+$pve_actor['pid'] = 31;
+$pve_actor['name'] = 'Sealer';
+$pve_actor['pls'] = 1;
+$db->players[31] = $pve_actor;
+$gamevars['raid'] = Array();
+raid_event_initialize_round();
+$db->array_insert('bra_mapitem', Array('itm' => '测试校准芯片', 'itmk' => 'Y', 'itme' => 100, 'itms' => 1, 'itmsk' => '', 'itmpara' => '', 'pls' => 3));
+$mat = raid_initialize_pve_route();
+raid_test_assert(!empty($mat['itm']) && count($db->mapitems) > 1, '开局抽取PvE指定材料并自动补投安全区备用样本');
+$db->mapitems = Array();
+$db->array_insert('bra_mapitem', Array('itm' => '测试校准芯片', 'itmk' => 'Y', 'itme' => 100, 'itms' => 1, 'itmsk' => '', 'itmpara' => '', 'pls' => 3));
+$gamevars['raid']['material'] = Array('itm' => '测试校准芯片', 'itmk' => 'Y', 'itme' => 100, 'itms' => 1, 'itmsk' => '', 'itmpara' => '', 'name' => '测试校准芯片');
+raid_ensure_pve_material_supply($pve_actor, false);
+raid_sync_tasks($pve_actor, false);
+raid_test_assert(strpos($pve_actor['clbpara']['raid']['tasks']['raid_pve']['step_desc'], '芙蓉遥测信号：目前在【') !== false,
+    'PvE面板展示芙蓉探测到的安全区材料地点提示');
+
+// 清空地面样本模拟清图损耗，巡检应自动补投
+$db->mapitems = Array();
+$GLOBALS['raid_test_chats'] = Array();
+raid_reconcile_seal_parts($pve_actor);
+raid_test_assert(!empty($db->mapitems) && !empty($GLOBALS['raid_test_chats']),
+    '当可达材料总值跌破缺口阈值时，巡检自动向安全地点补投并发送芙蓉提示');
+
+// 携带封印部件禁止折跃 + 暴走笼中鸟本地图充能期间禁止折跃
+$beacon = Array('itm' => '【源流折跃信标】', 'itmk' => 'Y', 'itme' => 1, 'itms' => 999, 'itmsk' => 'Z', 'itmpara' => '');
+$pve_actor['itm1'] = $beacon['itm']; $pve_actor['itmk1'] = $beacon['itmk']; $pve_actor['itme1'] = 1; $pve_actor['itms1'] = 999; $pve_actor['itmsk1'] = 'Z';
+$pve_actor['itm2'] = '封印装置部件【笼架】'; $pve_actor['itmk2'] = 'Y'; $pve_actor['itme2'] = 1; $pve_actor['itms2'] = 1; $pve_actor['itmsk2'] = 'Z';
+$pve_actor['itmpara2'] = raid_encode_itempara(Array('raid_part' => Array('id' => 'cage_frame'), 'raid_protected' => 1));
+raid_use_warp_beacon($pve_actor, 1, $beacon);
+raid_test_assert($pve_actor['pls'] === 1 && $pve_actor['pgroup'] === 0, '默认配置禁止携带封印部件折跃躲入【代码源流】');
+raid_clear_item_slot($pve_actor, 2);
+$gamevars['raid']['boss_spawned'] = 1;
+$gamevars['raid']['boss_pls'] = 1;
+$gamevars['raid']['boss_charging'] = 1;
+$gamevars['raid']['boss_charge_remaining'] = 2;
+raid_use_warp_beacon($pve_actor, 1, $beacon);
+raid_test_assert($pve_actor['pls'] === 1 && $pve_actor['pgroup'] === 0, '暴走笼中鸟正在本地图充能时禁止使用折跃信标原地逃课');
+
+// 堆叠材料折算与默认禁喂普通宝藏测试
+$gamevars['raid']['boss_charging'] = 0;
+raid_use_warp_beacon($pve_actor, 1, $beacon);
+raid_test_assert($pve_actor['pls'] === 121 && $pve_actor['pgroup'] === 3, '解除限制后可正常折跃进入【代码源流】');
+$pve_actor['itm2'] = $sp_t1['itm']; $pve_actor['itmk2'] = 'RAIDT'; $pve_actor['itme2'] = $sp_t1['itme']; $pve_actor['itms2'] = 1; $pve_actor['itmsk2'] = 'Z'; $pve_actor['itmpara2'] = $sp_t1['itmpara'];
+raid_test_assert(raid_convert_material_slot($pve_actor, 2) === false, '默认allow_treasure_conversion=false时仅允许喂入指定材料');
+$pve_actor['itm3'] = '测试校准芯片'; $pve_actor['itmk3'] = 'Y'; $pve_actor['itme3'] = 100; $pve_actor['itms3'] = 4; $pve_actor['itmsk3'] = '';
+$pve_actor['itmpara3'] = raid_encode_itempara(Array('raid_pve_supply_value' => 5000));
+raid_test_assert(raid_convert_material_slot($pve_actor, 3) === true
+    && intval($gamevars['raid']['progress']) === 20000
+    && intval($pve_actor['clbpara']['raid']['pve_contribution']) === 20000,
+    '可堆叠补量材料合并后按实际件数乘算校准数据，不会吞没堆叠层数');
+raid_test_assert(raid_calculate_pve_reward(10000, 20000, 2) === 200000,
+    'end8胜利公式将个人校准贡献(1.0x)与部署部件奖励(10000/件)计入结算基数');
+
+// 4. 按存活真人数动态分档步频、全动作播报、BOT三项边界与阳光圣域测试
+$db->players = Array();
+$h_p1 = raid_test_player(); $h_p1['pid'] = 1; $h_p1['name'] = 'Human1'; $h_p1['pls'] = 1; $h_p1['rp'] = 50;
+$bot1 = raid_test_player(); $bot1['pid'] = 2; $bot1['name'] = 'BotA'; $bot1['pass'] = 'bot'; $bot1['pls'] = 3; $bot1['rp'] = 9999;
+$bot2 = raid_test_player(); $bot2['pid'] = 3; $bot2['name'] = 'BotB'; $bot2['pass'] = 'bot'; $bot2['pls'] = 3; $bot2['rp'] = 9999;
+$db->players[1] = $h_p1;
+$db->players[2] = $bot1;
+$db->players[3] = $bot2;
+raid_test_assert(raid_get_boss_action_threshold() === 2, '1名真人+2名BOT时按1~2名真人分档步频为2（不把BOT计入真人数）');
+for ($hi = 10; $hi <= 12; $hi++) { $hp_tmp = raid_test_player(); $hp_tmp['pid'] = $hi; $db->players[$hi] = $hp_tmp; }
+raid_test_assert(raid_get_boss_action_threshold() === 3, '4名存活真人分档步频为3');
+for ($hi = 13; $hi <= 14; $hi++) { $hp_tmp = raid_test_player(); $hp_tmp['pid'] = $hi; $db->players[$hi] = $hp_tmp; }
+raid_test_assert(raid_get_boss_action_threshold() === 4, '6名存活真人分档步频为4');
+$hp_tmp = raid_test_player(); $hp_tmp['pid'] = 15; $db->players[15] = $hp_tmp;
+raid_test_assert(raid_get_boss_action_threshold() === 5, '7名及以上存活真人分档步频为5');
+
+// BOT不入鸟追踪候选 + BOT摸到封印部件立即退回地面 + 真人归零立即end1
+$picked_target = raid_choose_boss_target(array($h_p1, $bot1, $bot2), 100);
+raid_test_assert(intval($picked_target['pid']) === 1, '暴走笼中鸟选敌完全排除高RP气氛组BOT');
+
+$db->mapitems = Array();
+$bot1['itm0'] = '封印装置部件【锁销】'; $bot1['itmk0'] = 'Y'; $bot1['itme0'] = 1; $bot1['itms0'] = 1; $bot1['itmsk0'] = 'Z';
+$bot1['itmpara0'] = raid_encode_itempara(Array('raid_part' => Array('id' => 'lock_bolt'), 'raid_protected' => 1));
+ruleset_itemget_hook($bot1);
+raid_test_assert($bot1['itm0'] === '' && count($db->mapitems) === 1, 'BOT摸到封印部件时自动放回原地mapitem，不会揣走锁死流程');
+
+$db->players = Array(1 => $h_p1, 2 => $bot1, 3 => $bot2);
+raid_test_assert(raid_should_end_for_no_humans() === false, '仍有真人存活时不会提前终局');
+$db->players[1]['hp'] = 0;
+raid_test_assert(raid_should_end_for_no_humans() === true && ruleset_auto_gameover_mode_hook() === 'end1',
+    '真人全部撤离或阵亡后即便场上仍有BOT存活也立即按end1完结');
+
+// 阳光圣域避障 + 圣域驱散暴走笼中鸟打断充能 + 移动聊天播报测试
+$gamevars['sunisshining'] = Array(2 => Array('extra' => 0, 'singer' => 'Human1', 'time' => $now));
+$sis_graph = Array(1 => Array(2, 3), 2 => Array(1, 4), 3 => Array(1, 4), 4 => Array(2, 3));
+raid_test_assert(raid_shortest_path(1, 4, $sis_graph) === Array(1, 3, 4)
+    && raid_shortest_path(1, 2, $sis_graph) === Array(),
+    '暴走笼中鸟BFS寻路将阳光圣域视为不可踏入节点并自动绕行');
+
+$bird_sis = $bird;
+$bird_sis['pid'] = 94;
+$bird_sis['pls'] = 3;
+$bird_sis['icon'] = 203;
+$bird_sis['clbpara']['raid']['charging'] = 1;
+$gamevars['raid']['boss_spawned'] = 1;
+$gamevars['raid']['boss_pid'] = 94;
+$gamevars['raid']['boss_pls'] = 1;
+$gamevars['raid']['boss_charging'] = 1;
+$gamevars['raid']['boss_charge_remaining'] = 2;
+$GLOBALS['raid_test_news'] = Array();
+$GLOBALS['raid_test_chats'] = Array();
+raid_handle_boss_dispersed($bird_sis, 1);
+raid_test_assert(intval($gamevars['raid']['boss_pls']) === 3 && empty($gamevars['raid']['boss_charging'])
+    && intval($bird_sis['icon']) === 201 && !empty($GLOBALS['raid_test_chats']),
+    '在充能地图唱出阳光圣域驱散笼中鸟时，同步更新boss_pls并立即中断充能与播报');
+$gamevars['sunisshining'] = Array();
+
+// 鸟移动时同时发出带地点名的addnews与systemputchat
+$db->players = Array(1 => $h_p1, 94 => $bird_sis);
+$db->players[1]['hp'] = 500; $db->players[1]['pls'] = 3;
+$db->players[94]['pls'] = 1;
+$gamevars['raid']['boss_pls'] = 1;
+$GLOBALS['raid_test_news'] = Array();
+$GLOBALS['raid_test_chats'] = Array();
+$GLOBALS['raid_test_dice'] = 99; // move后不立刻充能
+raid_boss_take_turn($db->players[1]);
+$last_move_chat = !empty($GLOBALS['raid_test_chats']) ? end($GLOBALS['raid_test_chats']) : Array('msg' => '');
+raid_test_assert(!empty($GLOBALS['raid_test_news']) && $GLOBALS['raid_test_news'][0]['news'] === 'raid_boss_move'
+    && strpos($last_move_chat['msg'], '【'.$plsinfo[3].'】') !== false,
+    '暴走笼中鸟每次跨图移动均同步发送带地点名的进行状况与聊天框播报');
+
+// 5. 成就页顺序、255占位符清理、8张图标、611三段老存档兼容、670-674结算及9401-9408跨模式头衔测试
+include GAME_ROOT.'gamedata/cache/achievement_1.php';
+$ach_cat_keys = array_keys($ach_type);
+$idx_daily = array_search('daily', $ach_cat_keys, true);
+$idx_end = array_search('end', $ach_cat_keys, true);
+$idx_flash = array_search('flash', $ach_cat_keys, true);
+$idx_elev = array_search('elevator', $ach_cat_keys, true);
+$idx_build = array_search('build', $ach_cat_keys, true);
+$idx_laika = array_search('laika', $ach_cat_keys, true);
+$idx_raid = array_search('raid', $ach_cat_keys, true);
+$idx_life = array_search('lifetime', $ach_cat_keys, true);
+raid_test_assert($idx_daily === 0 && $idx_end === 1
+    && $idx_flash < $idx_elev && $idx_elev < $idx_build && $idx_build < $idx_laika && $idx_laika < $idx_raid
+    && $idx_raid === $idx_life - 1,
+    '成就页分类顺序：每日挑战与结局成就置顶，Ruleset成就按ruleset_config顺序紧邻生涯成就之前');
+$has_255 = false;
+foreach ($ach_type as $cat_def) {
+    if (in_array(255, $cat_def['ach'], true)) $has_255 = true;
+}
+raid_test_assert(!$has_255 && !in_array(611, $ach_type['lifetime']['ach'], true)
+    && $ach_type['raid']['ach'] === Array(611, 670, 671, 672, 673, 674),
+    'YELLOWKNIFE 255号占位符已全部移除，且611已迁入樊笼遥测分类');
+
+foreach (Array('raid_N.png', '611_2.png', '611_3.png', '670_1.png', '671_1.png', '672_1.png', '673_1.png', '674_1.png') as $icon_file) {
+    $icon_path = GAME_ROOT.'img/ach/'.$icon_file;
+    $img_sz = file_exists($icon_path) ? @getimagesize($icon_path) : false;
+    raid_test_assert(is_array($img_sz) && $img_sz[0] === 100 && $img_sz[1] === 100 && $img_sz['mime'] === 'image/png',
+        '成就图标 '.$icon_file.' 为100x100 PNG');
+}
+
+require_once GAME_ROOT.'include/resources.func.php';
+require_once GAME_ROOT.'include/game/titles.func.php';
+require GAME_ROOT.'gamedata/cache/titles_1.php';
+require_once GAME_ROOT.'include/game/raid_skills.func.php';
+raid_test_assert(isset($titles_list[9401], $titles_list[9403], $titles_list[9407], $titles_list[9408])
+    && isset($cskills['tl_raid_pouch_3'], $cskills['tl_raid_shackle']),
+    'raid_titles.php 正确注册 9401-9408 头衔与 8 项跨模式头衔技');
+
+// 模拟旧版已达成1段611(l=1, v=12000)老账号在新版打出160000分并满足670..674全部条件
+$db->users['VetTester'] = Array(
+    'username' => 'VetTester', 'credits' => 0, 'credits2' => 0,
+    'achrev' => json_encode(Array(611 => Array('l' => 1, 'v' => 12000))),
+    'nicksrev' => json_encode(Array('nicks' => Array(0))),
+);
+$vet_player = raid_test_player();
+$vet_player['name'] = 'VetTester';
+$vet_player['rp'] = 180;
+$vet_player['clbpara']['raid']['special_stashed'] = 2;
+$vet_player['clbpara']['raid']['corpse_inherited_score'] = 25000;
+$vet_player['clbpara']['raid']['escaped_charging_map'] = 1;
+$vet_player['clbpara']['raid']['peak_rp'] = 180;
+$vet_player['clbpara']['raid']['pve_contribution'] = 18000;
+$vet_player['clbpara']['raid']['parts_deployed'] = 1;
+$gamevars['raid']['boss_wipes'] = 2;
+raid_settle_achievements($vet_player, 160000, true);
+$vet_nicks = json_decode($db->users['VetTester']['nicksrev'], true);
+foreach (range(9401, 9408) as $tid_expect) {
+    raid_test_assert(in_array($tid_expect, $vet_nicks['nicks']), '结算解锁并幂等补齐头衔 '.$tid_expect);
+}
+$credits_after_first = $db->users['VetTester']['credits'];
+$credits2_after_first = $db->users['VetTester']['credits2'];
+// 阶段1是老存档已领过，不应重复发阶段1的100/30；应精确发放611阶段2+3(200+350=550, 60+100=160)与670..674(150+150+200+350+300=1150, 45+50+60+100+88=343)
+raid_test_assert($credits_after_first === (550 + 1150) && $credits2_after_first === (160 + 343),
+    '611老存档l=1升级3段时不重复发1段货币且精确发放2/3段及670-674奖励');
+raid_settle_achievements($vet_player, 200000, true);
+raid_test_assert($db->users['VetTester']['credits'] === $credits_after_first
+    && $db->users['VetTester']['credits2'] === $credits2_after_first,
+    '重复完成结算只刷新最高分，不重复发放积分与切糕');
+
+// 跨模式头衔技实机行为：折叠收纳夹3格存取、撤离自动清点夹内宝藏、阵亡爆出地面与铁脚镣挂坠对话佩戴
+$sk_p = raid_test_player();
+$sk_p['name'] = 'PouchMaster';
+$sk_p['pls'] = 2;
+$sk_p['money'] = 20;
+$sk_p['clbpara'] = Array('skill' => Array('tl_raid_pouch_3', 'tl_raid_appraise', 'tl_raid_ledger', 'tl_raid_evade', 'tl_raid_seal', 'tl_raid_shackle'));
+$depot_overflow = Array();
+raid_skills_initialize($sk_p, Array('uid' => 88), $depot_overflow);
+raid_test_assert($sk_p['money'] === 320 && $sk_p['wp'] === 18 && $sk_p['itm6'] === '武器师安雅的奖赏' && $sk_p['itm5'] === '崩裂的铁脚镣挂坠',
+    'raid_skills_initialize 正确发放300入场金、+18全系熟练、安雅奖赏与崩裂的铁脚镣挂坠');
+
+// 点击挂坠触发不耗耐久对话，选0佩戴至art
+raid_test_assert(raid_special_item_use(5, $sk_p) === true && $sk_p['clbpara']['dialogue'] === 'raid_shackle_pendant' && $sk_p['itms5'] === 1,
+    '使用崩裂的铁脚镣挂坠弹出表设定纪念对话且不消耗耐久');
+raid_shackle_apply_choice($sk_p, 0);
+raid_test_assert($sk_p['art'] === '崩裂的铁脚镣挂坠' && $sk_p['itm5'] === '', '对话选择佩戴可将挂坠装备至饰品栏');
+
+// 折叠收纳夹禁存灵魂绑定物、允许存普通物并在普通阵亡时爆落地面
+$sk_p['itm1'] = '灵魂绑定测试刀'; $sk_p['itmk1'] = 'WK'; $sk_p['itme1'] = 50; $sk_p['itms1'] = 10; $sk_p['itmsk1'] = 'v';
+raid_skill_command($sk_p, 'rdskill_pouch_put_1', Array('rdskill_nonce' => '0'), false);
+raid_test_assert(empty($sk_p['clbpara']['raid_tl']['pouch']) && $sk_p['itm1'] === '灵魂绑定测试刀',
+    '折叠收纳夹拒绝存入灵魂绑定或受保护物品');
+$sk_p['itm2'] = '备用磨刀石'; $sk_p['itmk2'] = 'Y'; $sk_p['itme2'] = 30; $sk_p['itms2'] = 2; $sk_p['itmsk2'] = '';
+raid_skill_command($sk_p, 'rdskill_pouch_put_2', Array('rdskill_nonce' => '1'), false);
+raid_test_assert(count($sk_p['clbpara']['raid_tl']['pouch']) === 1 && $sk_p['itm2'] === '',
+    '折叠收纳夹可将普通背包物品折入夹中腾出格子');
+raid_skill_command($sk_p, 'rdskill_pouch_take_0', Array('rdskill_nonce' => '2'), false);
+raid_test_assert(empty($sk_p['clbpara']['raid_tl']['pouch']) && $sk_p['itm2'] === '备用磨刀石',
+    '折叠收纳夹可将物品无损取回空背包槽');
+raid_skill_command($sk_p, 'rdskill_pouch_put_2', Array('rdskill_nonce' => '3'), false);
+$db->mapitems = Array();
+raid_skill_drop_pouch_on_death($sk_p);
+raid_test_assert(empty($sk_p['clbpara']['raid_tl']['pouch']) && count($db->mapitems) === 1,
+    '玩家普通阵亡时折叠收纳夹内物品全部照常掉落在死亡地点mapitem');
+
 echo "All RAIDCAGEDBIRD tests passed.\n";
 
 ?>
