@@ -426,6 +426,8 @@ function  nparse_news($start = 0, $range = 0  ){//$type = '') {
 			$newsinfo .= "<li>{$hour}时{$min}分{$sec}秒，<span class=\"orange\">{$a}发送了控制指令，全部禁区解除！</span><br>\n";
 		} elseif($news == 'csl_addarea') {
 			$newsinfo .= "<li>{$hour}时{$min}分{$sec}秒，<span class=\"orange\">{$a}发送了控制指令，下一回禁区提前到来了！</span><br>\n";
+		} elseif($news === 'set_proto') {
+			$newsinfo .= "<li>{$hour}时{$min}分{$sec}秒，<span class=\"clan\">【天使队移动格纳库】{$a}所参与的新型装备实战测试取得了圆满成功。</span><br>\n";
 		} elseif(strpos($news,'ask_')===0) {
 			$ask = substr($news,4);
 			$aname = $cskills[$ask]['name'];

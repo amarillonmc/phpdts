@@ -22,7 +22,10 @@ function club25_consume_slot(&$data,$slot,$amount)
 	if($data[$key] !== $nosta && $data[$key] > $amount) { $data[$key] -= $amount; return; }
 	foreach(Array('itm'=>'','itmk'=>'k','itme'=>'e','itms'=>'s','itmsk'=>'sk','itmpara'=>'para') as $field=>$suffix)
 		$data[$slot === 'wep' ? 'wep'.$suffix : $field.$slot] = in_array($field,Array('itme','itms')) ? 0 : '';
-	if($slot === 'wep') reload_equip_items($data);
+	if($slot === 'wep') {
+		reload_equip_items($data);
+		if(!empty($data['clbpara']['setitems'])) process_set_item_effects($data);
+	}
 }
 
 function club25_owned($item,$pid)

@@ -710,8 +710,12 @@ function parse_nameinfo_desc($info, $subinfo='', $short='', $tiptype='', $itmpar
 	}
 	elseif(isset($tps_name[$tinfo]))
 	{
-		$info_f = isset($tps_name[$tinfo]['class']) ? $tps_name[$tinfo]['class'] : '';
-		$info_tp = isset($tps_name[$tinfo]['title']) ? $tps_name[$tinfo]['title'] : '';
+		$tip = $tps_name[$tinfo];
+		$kind = $itmk ? substr($itmk,0,$itmk[0] === 'D' ? 2 : 1) : '';
+		if(empty($tip['set_kinds']) || ($info === $tinfo && (!$kind || in_array($kind,$tip['set_kinds'],true)))) {
+			$info_f = $tip['class'] ?? '';
+			$info_tp = $tip['title'] ?? '';
+		}
 	}
 
 	# 灵子视界内，可以看到特殊信息

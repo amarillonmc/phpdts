@@ -175,6 +175,7 @@ include GAME_ROOT.'include/game/item.recovery.php';
 include config('resources'); include config('gamecfg'); include config('combatcfg');
 include config('clubskills'); include config('titles'); include config('achievement'); include config('audio');
 $baseexp = 10000; $chase_obbs = $dfight_obbs = 0;
+if(defined('C24_FIXTURES_ONLY')) return;
 
 c24_assert($clubinfo[24] === '神骰叛军' && count($club_skillslist[24]) === 8 && !in_array(24,valid_getclublist_t2(Array())),'仅由称号卡加入，注册八项升级技能');
 c24_assert(isset($hidden_ach_type[209]) && $titles_list[123] === '神骰叛军' && $title_valid[123]['itmsk6'] === 'v','隐藏成就与绑定入场奖励');

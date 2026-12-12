@@ -658,12 +658,10 @@ function npc_changewep_rev(&$pa,&$pd,$acitve)
 			$oldwep = $pa['wep'];
 			shuffle($weplist);
 			$chosen = $weplist[0];$c = $chosen[0];
-			# 刷新套装效果
-			reload_single_set_item($pa,'wep',$oldwep);
-			reload_single_set_item($pa,'wep',$chosen[1],1);
 			$pa['itm'.$c] = $pa['wep']; $pa['itmk'.$c] = $pa['wepk']; $pa['itmsk'.$c] = $pa['wepsk'];
 			$pa['itme'.$c] = $pa['wepe']; $pa['itms'.$c] = $pa['weps'];
 			$pa['wep'] = $chosen[1]; $pa['wepk'] = $chosen[2]; $pa['wepe'] = $chosen[3]; $pa['weps'] = $chosen[4]; $pa['wepsk'] = $chosen[5];
+			process_set_item_effects($pa);
 			# 重载基础攻击信息
 			\revattr\get_wep_kind($pa);
 			$pa['wep_range'] = \revattr\get_wep_range($pa);

@@ -49,7 +49,7 @@ function song_echo_cleanup()
 	if(isset($gamevars['worldecho']) && $gamevars['worldecho']['expire'] <= $now) unset($gamevars['worldecho']);
 }
 
-function song_echo_place($sn,$power,$pls,$world=false)
+function song_echo_place($sn,$power,$pls,$world=false,$save=true)
 {
 	global $gamevars,$now;
 	song_echo_cleanup();
@@ -66,8 +66,42 @@ function song_echo_place($sn,$power,$pls,$world=false)
 		if($sn === '一剪梅') $echo['double'] = 1;
 		$gamevars['worldecho'] = $echo;
 	} else $gamevars['songecho'][$pls] = $echo;
-	save_gameinfo();
+	if($save) save_gameinfo();
 	return $echo;
+}
+
+function set_season_lines()
+{
+	return Array(
+		20 => '春之镇，花瓣从没有风的天空飘落。',
+		12 => '夏之镇，有人听见了遥远的潮声。',
+		18 => '秋之镇，空无一人的街道上传来了脚步声。',
+		3 => '雪之镇，有人在雪地里哼唱着一首没有歌词的歌。',
+	);
+}
+
+function set_season_perform(&$data)
+{
+	global $gamevars,$log;
+	if($data['type'] || $data['hp'] <= 0 || !set_skill_equipped($data,'set_season')) {
+		$log .= '需要同时装备四季流转的咏叹调和【春雨夏海，秋叶冬雪】才能巡演。<br>';
+		return false;
+	}
+
+	// 消耗整件乐器。这里只留下歌声，不触发《恋歌》本身的效果或学歌。
+	destory_single_equip($data,'wep');
+	reload_set_items($data);
+	$log .= '<span class="yellow">四季流转的咏叹调化作了《恋歌》的旋律。</span><br>';
+	$power = song_costs()['恋歌'];
+	foreach(set_season_lines() as $place=>$line) {
+		song_echo_place('恋歌',$power,$place,false,false);
+		$gamevars['songecho'][$place]['season'] = 1;
+		$log .= $line.'<br>';
+	}
+	save_gameinfo();
+	$log .= '<span class="clan">这一刻，四个季节同时到来了。</span><br>';
+	$data['clbpara']['achvars']['ach506'] = 1;
+	return true;
 }
 
 function song_echo_claim(&$data,$pls)
@@ -88,6 +122,7 @@ function song_echo_claim(&$data,$pls)
 		$data['ss'] += $gain;
 		$data['mss'] = max($data['mss'],$data['ss']);
 		$song = htmlspecialchars($echo['song'],ENT_QUOTES,'UTF-8');
+		if(!empty($echo['season'])) $log .= set_season_lines()[$pls].'<br>';
 		$log .= "<span class=\"clan\">你在风中听见了《{$song}》的残响，获得了{$gain}点歌魂。</span><br>";
 		break; // 地点残响优先；下一次行动仍可领取尚未听过的全岛残响。
 	}
@@ -491,9 +526,6 @@ function song_sis_final_sing(&$data,$submitted_order=null)
 	save_gameinfo();
 	song_echo_place('Sun Is Shining', 80 + 10 * $extra, $pls);
 
-	if(function_exists('reload_single_set_item')) {
-		reload_single_set_item($data,'art',$data['art']);
-	}
 	$data['art'] = $data['artk'] = $data['artsk'] = '';
 	$data['arte'] = $data['arts'] = 0;
 	$data['artpara'] = '';

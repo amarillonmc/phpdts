@@ -16,7 +16,7 @@ function item_weapon($itmn, &$data) {
 	$itme = & ${'itme' . $itmn};
 	$itms = & ${'itms' . $itmn};
 	$itmsk = & ${'itmsk' . $itmn};
-	$itmpara = & get_itmpara(${'itmpara' . $itmn});
+	$itmpara = get_itmpara(${'itmpara' . $itmn});
 
 	if(strpos($itmk, 'W') === 0) {
 		$eqp = 'wep';
@@ -86,10 +86,6 @@ function item_weapon($itmn, &$data) {
 	}
 	if (($noeqp && strpos(${$eqp.'k'}, $noeqp) === 0) || (empty(${$eqp.'s'}) && ${$eqp.'s'} !== $nosta)) {
 
-		// 装备道具时，进行单次套装检测
-		include_once GAME_ROOT.'./include/game/itemmain.func.php';
-		reload_single_set_item($data,$eqp,$itm,1);
-
 		${$eqp} = $itm;
 		${$eqp.'k'} = $itmk;
 		${$eqp.'e'} = $itme;
@@ -102,13 +98,6 @@ function item_weapon($itmn, &$data) {
 		// 清除背包中的itmpara字段，但保留itmpara变量中的值
 		${'itmpara' . $itmn} = '';
 	} else {
-
-		// 替换装备时，进行单次套装检测
-		// 先检测目前穿的装备
-		include_once GAME_ROOT.'./include/game/itemmain.func.php';
-		reload_single_set_item($data,$eqp,${$eqp});
-		// 再检测要替换的装备，类型为1，表示装备
-		reload_single_set_item($data,$eqp,$itm,1);
 
 		$itmt = ${$eqp};
 		$itmkt = ${$eqp.'k'};
@@ -132,5 +121,7 @@ function item_weapon($itmn, &$data) {
 		${'itmpara' . $itmn} = $itmparat;
 		$log .= "卸下了<span class=\"red\">$itm</span>，装备了<span class=\"yellow\">{${$eqp}}</span>。<br>";
 	}
+	include_once GAME_ROOT.'./include/game/setitems.func.php';
+	process_set_item_effects($data,true);
 	club25_item_trip($data,$eqp);
 }

@@ -18,6 +18,14 @@
 			$data = &$pdata;
 		}
 		extract($data,EXTR_REFS);
+		if($event === 'set_nurse') {
+			include_once GAME_ROOT.'./include/game/special.func.php';
+			return set_nurse_cure($data);
+		}
+		if($event === 'set_season') {
+			include_once GAME_ROOT.'./include/game/song.inc.php';
+			return set_season_perform($data);
+		}
 		if($event == 'ending_talisman') {
 			include_once GAME_ROOT.'./include/game/ending_combat.func.php';
 			return erc_active_skill($data,'npc_talisman');

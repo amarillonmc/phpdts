@@ -1,0 +1,5 @@
+<!--{if in_array('set_nurse',$clbpara['skill'] ?? array(),true)}-->
+<input type="button" class="cmdbutton" value="临床实习" tooltip="消耗针筒1耐，治疗一项异常状态" onclick="if(postCmd('gamecmd','command.php',{data:{mode:'revskpts',command:'upgskill_set_nurse'}}))this.disabled=true;">
+<!--{elseif in_array('set_season',$clbpara['skill'] ?? array(),true)}-->
+<input type="button" class="cmdbutton" value="四季巡演" tooltip="消耗整件四季流转的咏叹调，在四季小镇留下《恋歌》的残响" onclick="if(postCmd('gamecmd','command.php',{data:{mode:'revskpts',command:'upgskill_set_season'}}))this.disabled=true;">
+<!--{/if}-->

@@ -1879,12 +1879,28 @@ function check_item_achievement_rev($nn,$i,$ie,$is,$ik,$isk)
 	return;
 }
 
+// 208 的收藏随账号跨房间保存，旧规则集也要认得在大房间集齐的套装。
+function achievement_set_names($ids,$info=NULL)
+{
+	$names = Array();
+	if(!is_array($ids)) return $names;
+	if($info === NULL) $info = get_set_items_info();
+	include GAME_ROOT.'./gamedata/cache/setitems_1.php';
+	$info += $set_items_info;
+	foreach($ids as $sid) {
+		if(is_string($sid) && ($info[$sid]['active'][1] ?? 0) > 1) {
+			$names[$sid] = $info[$sid]['name'];
+		}
+	}
+	return $names;
+}
+
 //杂项成就，在将数据保存回数据库时统一检查
 function check_misc_achievement_rev(&$pa)
 {
 	global $gamestate,$gamecfg,$db,$gtablepre;
-	
 
+	$c1 = $c2 = 0;
 	$done = 0;
 	$atotal = Array();
 	// 旧版成就参数兼容
@@ -1936,26 +1952,24 @@ function check_misc_achievement_rev(&$pa)
 		// 208.套装收集成就
 		if(!empty($pa['clbpara']['setitems']))
 		{
-			$aid = 208;
-			$alvl = check_achievement_rev($aid,$nn);
-			$achlist = get_achlist($aid);
-			$avars = fetch_achievement_rev($aid,$nn);
-			if($alvl < 3)
+			include_once GAME_ROOT.'./include/game/setitems.func.php';
+			include config('setitems',1);
+			$complete = Array();
+			foreach(set_item_counts($pa,$set_items) as $sid=>$count)
 			{
-				// 成就未完成的情况下，检查是否有新集齐的套装需要加入成就记录
-				if(!is_array($avars)) $avars = Array();
-				$set_items_info = get_set_items_info();
-				foreach($pa['clbpara']['setitems'] as $sid => $snums)
-				{
-					// 检查凑齐完整效果的套装
-					if($snums == $set_items_info[$sid]['active'][1] && !in_array($sid,$avars))
-					{
-						//echo "成就 {$aid} 变动：将套装 {$sid}保存入成就进度。";
-						$avars[] = $sid;
-					}
-				}
-				update_achievement_rev($aid,$nn,$avars);
-				$anums = count($avars);
+				$full = $set_items_info[$sid]['active'][1] ?? 0;
+				if($full > 1 && $count >= $full) $complete[] = $sid;
+			}
+			if($complete)
+			{
+				$aid = 208;
+				$old = fetch_achievement_rev($aid,$nn);
+				$avars = is_array($old) ? $old : Array();
+				foreach($complete as $sid) if(!in_array($sid,$avars,true)) $avars[] = $sid;
+				if($avars !== $old) update_achievement_rev($aid,$nn,$avars);
+				$alvl = check_achievement_rev($aid,$nn);
+				$achlist = get_achlist($aid);
+				$anums = count(achievement_set_names($avars,$set_items_info));
 				while((!$alvl && $anums) || ($alvl == 1 && $anums >= 3) || ($alvl == 2 && $anums >=5))
 				{
 					if(!empty($achlist['title'][$alvl])) get_title($achlist['title'][$alvl],$nn);
@@ -2051,13 +2065,14 @@ function check_misc_achievement_rev(&$pa)
 				}
 			}
 		}
-		// 505.一击秒杀【守卫者 静流】
-		if(!empty($pa['clbpara']['achvars']['ach505']))
+		// 505.一击秒杀【守卫者 静流】；506.完成四季巡演
+		foreach(Array(505,506) as $aid)
 		{
-			unset($pa['clbpara']['achvars']['ach505']);
-			$aid = 505;
-			$alvl = check_achievement_rev($aid,$nn);
+			if(empty($pa['clbpara']['achvars']['ach'.$aid])) continue;
+			unset($pa['clbpara']['achvars']['ach'.$aid]);
 			$achlist = get_achlist($aid);
+			if(empty($achlist['lvl'])) continue;
+			$alvl = check_achievement_rev($aid,$nn);
 			// 增加一次完成次数
 			$avars = fetch_achievement_rev($aid,$nn)+1;
 			update_achievement_rev($aid,$nn,$avars);

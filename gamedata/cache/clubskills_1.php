@@ -74,6 +74,57 @@ $sktpemsdmg = "<span class=\"gold\" tooltip2=\"【亮晶晶】：造成纯粹伤
 # 技能登记：
 $cskills = Array
 (
+	'set_jm' => Array(
+		'name' => '空欢喜', 'tags' => Array('passive'),
+		'desc' => '「是寂寞...」体力不足，燃烧生命原地探索却一无所获时，返还本次探索花费的生命。中毒、烧伤等伤害照常结算。',
+	),
+	'set_jc' => Array(
+		'name' => '丢节操', 'tags' => Array('passive'),
+		'desc' => '「有节操！」吃到有毒补给时，消耗饰品「节操」1耐吐掉这一口，免受这口毒物的伤害和中毒，也不会恢复。',
+	),
+	'set_fan' => Array(
+		'name' => '假如', 'tags' => Array('passive'),
+		'desc' => '「幻想之遗」攻击全部落空时，幻想自己手持另一把套装武器，以对应熟练度再攻击一次。幻想不会再次触发。',
+	),
+	'set_ete' => Array(
+		'name' => '永恒', 'tags' => Array('passive'),
+		'desc' => '「永恒之物」穿齐时，战斗损耗会为永恒之桶和四件配套防具留下最后1点耐久。',
+	),
+	'set_xhl' => Array(
+		'name' => '年度总结', 'tags' => Array('battle'),
+		'desc' => '「业务员」消耗整件新华里的增员，用六种新华里武器按各自的原始效果和你的相应熟练度依次攻击。感谢各位领导的聆听！',
+		'bdesc' => '消耗整件新华里的增员，依次使用六种新华里武器攻击。',
+	),
+	'set_proto' => Array(
+		'name' => '紧急脱出', 'tags' => Array('passive'),
+		'desc' => '「试作一号机」穿齐时受到致命的普通战斗伤害，六件装备全部报废，保留1点生命并结束交战。',
+	),
+	'set_paper' => Array(
+		'name' => '纸上谈兵', 'tags' => Array('passive'),
+		'desc' => '受武器攻击而损失生命后，在纸铠甲上写下对应的单系防御。只能保留最后写下的一种，拆套后消失。',
+		'svars' => Array('choice' => ''),
+	),
+	'set_bandage' => Array(
+		'name' => '撕布条', 'tags' => Array('passive'),
+		'desc' => '「见习护士」戴上护士帽、穿上白衣，体力不够包扎一处普通伤口时，改用白衣1耐支付。',
+	),
+	'set_nurse' => Array(
+		'name' => '临床实习', 'tags' => Array('active'),
+		'desc' => '「见习护士」消耗针筒1耐，依次优先治疗中毒、烧伤、冻结、麻痹、混乱中的一项。',
+		'input' => '治疗', 'events' => Array('set_nurse'), 'log' => '', 'no_reload_page' => 1,
+	),
+	'set_card' => Array(
+		'name' => '好人卡', 'tags' => Array('battle'),
+		'desc' => '「好人卡13连击」一次送出13张好人卡，进行13段连击。命中率逐段衰减。',
+		'bdesc' => '消耗13张好人卡，进行13段连击。',
+		'unlock' => Array('weps' => 'is_numeric([:weps:]) && [:weps:] >= 13'),
+		'lockdesc' => Array('weps' => '需要至少13张好人卡。'),
+	),
+	'set_season' => Array(
+		'name' => '四季巡演', 'tags' => Array('active'),
+		'desc' => '消耗整件四季流转的咏叹调，在春之镇、夏之镇、秋之镇与雪之镇同时留下《恋歌》的残响，供过路的人拾取歌魂。',
+		'input' => '巡演', 'events' => Array('set_season'), 'log' => '', 'no_reload_page' => 1,
+	),
 	'fireseed1' => Array
 	(
 		'name' => '种火I',

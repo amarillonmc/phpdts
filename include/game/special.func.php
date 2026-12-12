@@ -354,8 +354,36 @@ function weaponswap(){
 	}
 	$log.="<span class=\"yellow\">{$oldw}</span>由于改造或其他原因不能变换。<br>";
 }
+
+function set_nurse_cure(&$data)
+{
+	global $log,$exdmginf;
+	if($data['hp'] <= 0 || !set_skill_equipped($data,'set_nurse') || (int)$data['weps'] <= 0)
+	{
+		$log .= '需要穿上白衣、戴好护士帽并手持针筒才能进行临床实习。<br>';
+		return false;
+	}
+	foreach(Array('p','u','i','e','w') as $status)
+	{
+		if(strpos($data['inf'],$status) === false) continue;
+		$data['inf'] = str_replace($status,'',$data['inf']);
+		if($status == 'p') unset($data['clbpara']['c25_poison_owner']);
+		if($status == 'u') unset($data['clbpara']['phosphorus_burn']);
+		$log .= "你给自己打了一针，{$exdmginf[$status]}状态解除了。<br>";
+		if(--$data['weps'] <= 0)
+		{
+			$log .= '针筒用光了。<br>';
+			destory_single_equip($data,'wep');
+			reload_set_items($data);
+		}
+		return true;
+	}
+	$log .= '你没有需要打针治疗的异常状态。<br>';
+	return false;
+}
+
 function chginf($infpos){
-	global $log,$mode,$inf,$inf_sp,$inf_sp_2,$sp,$infinfo,$exdmginf,$club,$clbpara;
+	global $log,$mode,$inf,$inf_sp,$inf_sp_2,$sp,$infinfo,$exdmginf,$club,$clbpara,$pdata;
 	$normalinf = Array('h','b','a','f');
 	if(!$infpos){$mode = 'command';return;}
 	if($infpos == 'A'){  
@@ -397,6 +425,13 @@ function chginf($infpos){
 			return;
 		}
 		if($sp <= $inf_sp) {
+			if(set_skill_equipped($pdata,'set_bandage')) {
+				armor_hurt($pdata,'arb',1);
+				$inf = str_replace($infpos,'',$inf);
+				$log .= "你从白衣上撕下一条布，包扎好了{$infinfo[$infpos]}部的伤口！<br>";
+				$mode = 'command';
+				return;
+			}
 			$log .= "包扎伤口需要{$inf_sp}点体力，先回复体力吧！";
 			$mode = 'command';
 			return;
@@ -514,7 +549,7 @@ function shoplist($sn,$getlist=NULL) {
 		if(function_exists('build_shop_price')) $itemdata[$i]['price'] = build_shop_price($itemdata[$i]['price'],$pdata);
 		$itemdata[$i]['area']=$itemlist['area'];
 		$itemdata[$i]['item']=$itemlist['item'];
-		$itemdata[$i]['item_words']= parse_nameinfo_desc($itemdata[$i]['item'],$horizon);
+		$itemdata[$i]['item_words']= parse_nameinfo_desc($itemdata[$i]['item'],$horizon,'','','',$itemlist['itmk']);
 		$itemdata[$i]['itme']=$itemlist['itme'];
 		$itemdata[$i]['itms']=$itemlist['itms'];
 

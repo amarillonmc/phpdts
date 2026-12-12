@@ -114,6 +114,39 @@ $tps_name = Array
 
 );
 
+# 套装提示沿用对应部位的登记，食物、合成材料等同名道具不涂色。
+(static function(&$tps_name) {
+	// 部分模式关闭了技能，工具和资料页也可能单独载入提示表。
+	if(isset($GLOBALS['cskills']) && !$GLOBALS['cskills']) return;
+	include (function_exists('config') ? config('setitems',1) : __DIR__.'/setitems_1.php');
+	$tips = Array(
+		'jc' => Array('spitem','节操炸弹＋头、身、腕、足、饰品各一份节操。'."\r".'「丢节操」吃到毒物时，牺牲饰品1耐吐掉这一口。'),
+		'jm' => Array('blueseed','任一系寂寞武器＋头、腕、足三个部位的寂寞。'."\r".'「空欢喜」体力不够，燃烧生命原地探索却扑空时，返还探索花掉的生命。'),
+		'fan' => Array('spitem2','幻之盔、甲、手镯、靴＋幻之刃或武器版幻之使魔。'."\r".'「假如」攻击全部落空时，幻想出另一把武器再试一次。'),
+		'ete' => Array('spitem2','永恒之盔、甲、手镯、靴＋武器版永恒之桶。'."\r".'「永恒」战斗中，五件装备的最后1耐都不会耗尽。'),
+		'xhl' => Array('minirainbow','新华里的领带、西服、手表、皮鞋、增员＋任一新华里武器。'."\r".'「年度总结」消耗整件增员，用六种武器依次向领导汇报。'),
+		'proto' => Array('glitch1','任一原型武器＋实验装甲B、H、A、F＋实验饰品A。'."\r".'「紧急脱出」受到普通战斗致命伤时，六件全毁，保留1点生命并结束交战。'),
+		'paper' => Array('blueseed','纸铠甲＋电子马克笔。'."\r".'「纸上谈兵」受伤后写下对应的单系防御，只保留最后一种。'),
+		'nurse' => Array('lime','护士帽＋白衣可「撕布条」，体力不够包扎时消耗白衣1耐。'."\r".'再拿起针筒可「临床实习」，消耗针筒1耐治疗一项异常状态。'),
+		'card' => Array('tmagenta','「好人卡」一次送出13张好人卡，进行13段连击。单件不计入套装收集。'."\r".'我们还是做朋友吧。'),
+		'season' => Array('minirainbow','四季流转的咏叹调＋【春雨夏海，秋叶冬雪】。'."\r".'「四季巡演」消耗整件咏叹调，让四季小镇同时响起《恋歌》。'),
+		'fs2' => Array('spitem','同阶的篝火、埋火、残火、永火。战斗最终伤害降至75%。'),
+		'fs3' => Array('spitem2','同阶的篝火、埋火、残火、永火。战斗最终伤害降至50%。'),
+		'fs4' => Array('spitem2','同阶的篝火、埋火、残火、永火。战斗最终伤害降至1。'),
+		'fs5' => Array('minirainbow','同阶的篝火、埋火、残火、永火。获得「种火IV」，受到的伤害降至0。'),
+	);
+	$kinds = Array('wep'=>'W','arb'=>'DB','arh'=>'DH','ara'=>'DA','arf'=>'DF','art'=>'A');
+	foreach($set_items as $slot=>$parts) foreach($parts as $item=>$sid) {
+		if(!isset($tips[$sid])) continue;
+		$info = $set_items_info[$sid];
+		$total = $info['active'][1];
+		$label = $total == 1 ? '单件技能' : '套装·'.$info['name'].' '.$total.'件';
+		$tps_name[$item]['class'] = $tips[$sid][0];
+		$tps_name[$item]['title'] = '【'.$label."】\r".$tips[$sid][1];
+		$tps_name[$item]['set_kinds'][] = $kinds[$slot];
+	}
+})($tps_name);
+
 $tps_name_lore = Array
 (
 	# 来自mtkkk的怪主意

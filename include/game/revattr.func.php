@@ -186,8 +186,8 @@ namespace revattr
 				# 检查是否需要addnews
 				addnews($now,'bsk_'.$bsk,$pa['name'],$pd['name']);
 				# 检查是否需要进行logsave
-				if(!$pd['type'] && $pd['nm']!='你') $pd['logsave'] .= "<span class=\"yellow\">{$pa['name']}</span>对你发动了技能<span class=\"red\">「{$bsk_name}」</span>！";
-				elseif(!$pa['type'] && $pa['nm']!='你') $pa['logsave'] .= "你对<span class=\"yellow\">{$pd['name']}</span>发动了技能<span class=\"red\">「{$bsk_name}」</span>！";
+				if(!$pd['type'] && $pd['nm']!='你') $pd['logsave'] = ($pd['logsave'] ?? '')."<span class=\"yellow\">{$pa['name']}</span>对你发动了技能<span class=\"red\">「{$bsk_name}」</span>！";
+				elseif(!$pa['type'] && $pa['nm']!='你') $pa['logsave'] = ($pa['logsave'] ?? '')."你对<span class=\"yellow\">{$pd['name']}</span>发动了技能<span class=\"red\">「{$bsk_name}」</span>！";
 			}
 			else
 			{
@@ -340,6 +340,11 @@ namespace revattr
 	function get_extra_ex_array(&$pa)
 	{
 		global $log,$itemspkinfo;
+		# 纸上谈兵只在穿齐时生效，不改纸铠甲本身的属性。
+		if(isset($pa['skill_set_paper']) && \set_skill_equipped($pa,'set_paper')) {
+			$choice = get_skillpara('set_paper','choice',$pa['clbpara']);
+			if($choice) $pa['ex_keys'][] = $choice;
+		}
 		# 「百战」效果判定：
 		if(isset($pa['skill_c1_veteran']))
 		{
@@ -557,6 +562,7 @@ namespace revattr
 		// 模式只调整段数，命中衰减、耐久和每段伤害仍走下面的公共计算。
 		if(function_exists('ruleset_hit_count_hook')) $atk_t = max(1,(int)ruleset_hit_count_hook($pa,$pd,$active,$atk_t));
 		if(!empty($pa['flash_tickled'])) $atk_t = max(1,$atk_t-2);
+		if(isset($pa['bskill_set_card'])) $atk_t = 13;
 		//对于消耗型武器，命中次数不能超过武器耐久
 		if($wep_imp < 0)
 		{
@@ -1196,7 +1202,7 @@ namespace revattr
 			$p = isset($r_dmg_p[$pa['hitrate_times']]) ? $r_dmg_p[$pa['hitrate_times']] : 2.8 + ($pa['hitrate_times']-3)*0.6;
 			$dmg_p[]= $p;
 			//输出log
-			$log .= "{$pa['hitrate_max_times']}次连续攻击命中<span class=\"yellow\">{$pa['hitrate_times']}</span>次！";
+			if(!isset($pa['bskill_set_card'])) $log .= "{$pa['hitrate_max_times']}次连续攻击命中<span class=\"yellow\">{$pa['hitrate_times']}</span>次！";
 		}
 
 		#「猛击」判定：

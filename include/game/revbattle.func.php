@@ -23,6 +23,10 @@ namespace revbattle
 			$data = &$pdata;
 		}
 		extract($data,EXTR_REFS);
+		if(!is_string($command)) {
+			$log .= '无效的战斗指令。<br>';
+			return;
+		}
 		# 检查是否存在战斗动作
 		if(empty($action) || empty($bid) || !in_array($action,$action_list))
 		{
@@ -208,6 +212,15 @@ namespace revbattle
 				\revcombat\rev_combat_prepare($data,$edata,1);
 			}
 			return;
+		}
+		if(strpos($command,'bskill_set_') === 0) {
+			$sk = substr($command,7);
+			$encounter = in_array($action,Array('enemy','chase','pchase','dfight'),true);
+			if(!$encounter || !\revcombat\can_use_set_attack($data,$sk)) {
+				$log .= '现在无法发动这项套装战斗技。<br>';
+				if($encounter && $hp > 0) findenemy_rev($edata);
+				return;
+			}
 		}
 		if($command === 'bskill_c25_net') {
 			global $c25_net_item;

@@ -233,11 +233,21 @@ if($hp > 0){
 			} else $mode = 'command';
 			goto wheelchair_command_finished;
 		}
-		if($mode === 'club25') {
-			include_once GAME_ROOT.'./include/game/club25.func.php';
-			if($coldtimeon && $rmcdtime > 0 && $command !== 'board') {
+		$set_action = $mode === 'revskpts' && in_array($command,Array('upgskill_set_nurse','upgskill_set_season'),true);
+		if($mode === 'club25' || $set_action) {
+			if($set_action) {
+				$sk = substr($command,9);
+				if(!empty($action) && !in_array($action,Array('corpse','pacorpse','focus'),true)) {
+					$log .= '请先处理当前遭遇。<br>';
+				} elseif(empty($cskills[$sk]) || !in_array($sk,$clbpara['skill'] ?? Array(),true)) {
+					$log .= '没有穿齐这套装备。<br>';
+				} else {
+					upgclbskills($sk);
+				}
+			} elseif($coldtimeon && $rmcdtime > 0 && $command !== 'board') {
 				$log .= '冷却时间尚未结束！<br>';
 			} else {
+				include_once GAME_ROOT.'./include/game/club25.func.php';
 				club25_skill(is_string($command) ? $command : '',$pdata,is_scalar($c25_target ?? '') ? (string)($c25_target ?? '') : '');
 			}
 			// 物品和尸体页面保留真正的交互状态，不信任客户端指定的返回模板。

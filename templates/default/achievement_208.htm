@@ -55,14 +55,8 @@
         <br>
         <!-- 当前阶段成就完成情况 -->
         <font color="yellow">
-        <!--{eval $nums = is_array($prc[208]) ? count($prc[208]) : 0; }-->
-        <!--{if $nums>0 }-->
-            <!--{eval $sname = "已集齐套装：\r";}-->
-            <!--{loop $prc[208] $sid}-->
-                 <!--{eval $sname .= get_set_items_info()[$sid]['name']."\r";}-->
-            <!--{/loop}-->
-        <!--{/if}-->
-               <span <!--{if !empty($sname) }-->tooltip="{$sname}"<!--{/if}-->>已集齐套装种类：{$nums}种</span>
+        <!--{eval $set_names = achievement_set_names($prc[208]); $nums = count($set_names); $sname = "已集齐套装：\r".implode("\r",$set_names);}-->
+        <span <!--{if $nums }-->tooltip="{$sname}"<!--{/if}-->>已集齐套装种类：{$nums}种</span>
         </font>
         <br>
         <!-- 当前阶段达成奖励 -->

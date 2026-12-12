@@ -25,6 +25,10 @@ namespace revcombat
 	function rev_combat_prepare(&$pa,&$pd,$active,$wep_kind='',$log_print=1) 
 	{
 		global $db,$tablepre,$log,$mode,$main,$cmd,$battle_title;
+		if(strpos($wep_kind,'bskill_set_') === 0 && !can_use_set_attack($pa,substr($wep_kind,7))) {
+			$log .= '现在无法发动这项套装战斗技。<br>';
+			return;
+		}
 		if(function_exists('ending_routes_enabled') && \ending_routes_enabled() && ((int)$pa['type']===36 || (int)$pd['type']===36)) {
 			$log .= '动物团成员正在忙于送行，不能与他们交战。<br>';
 			return;
@@ -143,8 +147,26 @@ namespace revcombat
 		# 打击流程
 		# 这里的第一个参数指的是进攻方(造成伤害的一方)；第二个参数指的是防守方(承受伤害的一方)。active已经没用了。
 		# 传参的时候只用考虑参数位置，不用管pa、pd具体是谁。
+		if(isset($pa['bskill_set_xhl'])) {
+			$report = Array(
+				Array('新华里的眼神','WF',120,80,'cw','首先，他向你投来了新华里的眼神。'),
+				Array('新华里的手势','WK',120,80,'cw','随后，他做出了新华里的手势。'),
+				Array('新华里的呐喊','WG',120,80,'cwo','伴随着新华里的呐喊，'),
+				Array('新华里的投入','WC',120,80,'cw','他展现出了新华里的投入。'),
+				Array('新华里的乱舞','WP',120,80,'cw','接下来是新华里的乱舞。'),
+				Array('新华里的震撼','WD',120,80,'cwd','最后，他带给了你新华里的震撼。'),
+			);
+			$log .= "<span class=\"yellow\">业务员{$pa['name']}开始了本年度的工作总结。</span><br>";
+			$report_damage = 0;
+			if(!$pd['type']) $pd['logsave'] = ($pd['logsave'] ?? '').implode('',array_column($report,5)).'感谢各位领导的聆听！<br>';
+			destory_single_equip($pa,'art');
+			reload_set_items($pa);
+		}
 		att_loop_flag:
-		$att_dmg = rev_attack($pa,$pd,$active);
+		$weapon = isset($report) ? array_shift($report) : NULL;
+		if($weapon) $log .= $weapon[5].'<br>';
+		$proto = isset($pd['skill_set_proto']) && \set_skill_equipped($pd,'set_proto');
+		$att_dmg = attack_with_set($pa,$pd,$active,$weapon);
 		$att_result = 1;
 		# 存在暴毙标识：进攻方(pa)在进攻过程中未造成伤害就暴毙，可能是因为触发了武器直死。
 		if(!empty($pa['c25_net_settled'])) {
@@ -168,22 +190,25 @@ namespace revcombat
 		# 没有暴毙，结算打击伤害
 		elseif(!empty($att_dmg))
 		{
-			//扣血
-			$att_dmg = \binglai_absorb($pd,$att_dmg);
-			if(($pd['gg_flag'] ?? 0)==61 && $att_dmg<$pd['hp']) unset($pd['gg_flag'],$pd['clbpara']['severe_head']);
-			$pd['hp'] = max(0,$pd['hp']-$att_dmg);
-			//判断是否触发击杀或复活：1-继续战斗；0-中止战斗
-			$att_result = rev_combat_result($pa,$pd,$active);
+			$att_result = weapon_damage_result($pa,$pd,$active,$att_dmg,$proto);
 		} 
 		elseif(\ai93_hitrun($pa,$pd) || \ai93_react($pa,$pd)) {
 			// 落空/零伤害也已交手；只补高级小兵反应，不触发其他命中效果。
 			$att_result = 0;
 		}
 
+		if(isset($pa['set_strike'])) finish_set_strike($pa);
 		if($att_result && !\fcg_battle_after_attack($pa,$pd,max(0,$att_dmg),$active)) $att_result=0;
 		if($att_result && !\flash_skills_after_attack($pa,$pd,max(0,$att_dmg),$active)) $att_result=0;
 		# 检查是否循环打击流程：一些特殊技能可能需要此效果
-		if(!empty($att_result) && empty($pa['c25_net_settled']))
+		if(isset($report)) {
+			$report_damage += max(0,$att_dmg);
+			if($att_result && $report && $pa['hp'] > 0 && $pd['hp'] > 0) goto att_loop_flag;
+			// 即使听众已经倒下，工作总结也要念完。
+			foreach($report as $line) $log .= $line[5].'<br>';
+			$log .= '<span class="yellow">感谢各位领导的聆听！</span><br>';
+		}
+		elseif(!empty($att_result) && empty($pa['c25_net_settled']) && !isset($pa['bskill_set_card']))
 		{
 			$att_loop = attack_check_can_loop($pa,$pd,$active);
 			if($att_loop) goto att_loop_flag;
@@ -206,7 +231,8 @@ namespace revcombat
 				$pd['is_counter'] = 1; 
 				# 执行反击打击
 				# 因为这时候进攻方(造成伤害)的一方是pd，所以向第一个位置传入pd，向第二个位置(防守方)传入pa
-				$def_dmg = rev_attack($pd,$pa,1);
+				$proto = isset($pa['skill_set_proto']) && \set_skill_equipped($pa,'set_proto');
+				$def_dmg = attack_with_set($pd,$pa,1);
 			}
 			else
 			{
@@ -237,17 +263,13 @@ namespace revcombat
 		# 没有暴毙，结算反击伤害
 		elseif(!empty($def_dmg))
 		{
-			//扣血
-			$def_dmg = \binglai_absorb($pa,$def_dmg);
-			if(($pa['gg_flag'] ?? 0)==61 && $def_dmg<$pa['hp']) unset($pa['gg_flag'],$pa['clbpara']['severe_head']);
-			$pa['hp'] = max(0,$pa['hp']-$def_dmg);
-			//判断是否触发击杀或复活。增补：$active已经没有用了，不用管它。
-			$def_result = rev_combat_result($pd,$pa,1-$active);
+			$def_result = weapon_damage_result($pd,$pa,1-$active,$def_dmg,$proto);
 		}
 		elseif(!empty($counter_flag) && (\ai93_hitrun($pd,$pa) || \ai93_react($pd,$pa))) {
 			$def_result = 0;
 		}
 
+		if(isset($pd['set_strike'])) finish_set_strike($pd);
 		if(!empty($counter_flag) && (!isset($def_result) || $def_result) && !\fcg_battle_after_attack($pd,$pa,max(0,$def_dmg),1-$active)) $def_result=0;
 		if(!empty($counter_flag) && (!isset($def_result) || $def_result) && !\flash_skills_after_attack($pd,$pa,max(0,$def_dmg),1-$active)) $def_result=0;
 		\club23_vacancy($pa,$pd);
@@ -273,6 +295,7 @@ namespace revcombat
 		}
 
 		# 敌人是玩家，更新logsave
+		if(isset($report_damage)) $att_dmg = $report_damage;
 		if($active && !$pd['type'])
 		{
 			$w_log = "手持<span class=\"red\">{$pa['wep_name']}</span>的<span class=\"yellow\">{$pa['name']}</span>向你袭击！<br>";
@@ -292,6 +315,7 @@ namespace revcombat
 
 		# 战斗准备事件中触发了跳过战斗标记，直接goto跳转到这个位置。
 		battle_finish_flag:
+		if(in_array($pa['bskill'] ?? '',Array('set_card','set_xhl'),true)) unset($pa['bskill'],$pa['bskilllog'],$pa['bskill_set_xhl'],$pa['bskill_set_card']);
 		$pa['clbpara'] = get_clbpara($pa['clbpara']); $pd['clbpara'] = get_clbpara($pd['clbpara']);
 		\erc_finish($pa,$pd); \erc_finish($pd,$pa);
 		unset($pa['binglai_roll'],$pa['binglai_hits'],$pa['bskill_tl_binglai'],$pa['clbpara']['binglai_shield']);
@@ -735,21 +759,33 @@ namespace revcombat
 		else 
 		{
 			$pa['final_damage'] = $damage = 0;
-			$log .= "但是没有击中！<br>";
+			if(!isset($pa['bskill_set_card'])) $log .= "但是没有击中！<br>";
 		}
 		attack_settlement:
+		// 末次投掷等会在武器损耗时改成徒手，纸铠甲应记录本次实际命中的系别。
+		if(isset($pd['skill_set_paper']) && $damage > 0) $pd['paper_attack_kind'] = $pa['wep_kind'];
 		//经验结算
 		expup_rev($pa,$pd,$active);
 		//怒气结算
 		rgup_rev($pa,$pd,$active);
 		//计算武器损耗
-		if(!empty($pa['wep_imp_times'])) {
+		if(isset($pa['bskill_set_card'])) {
+			// 十三张是技能消耗，不能靠武器保养节省。
+			$log .= '你是个好人。我们还是做朋友吧。我一直把你当哥哥。我暂时还不想谈恋爱。……<br>';
+			$log .= "13次连续攻击，命中了{$pa['hitrate_times']}次！".($pa['hitrate_times'] ? '' : '看来你们确实不太合适。').'<br>';
+			$pa['weps'] -= 13;
+			if(!$pa['weps']) {
+				destory_single_equip($pa,'wep');
+				reload_set_items($pa);
+			}
+		}
+		elseif(!isset($pa['set_strike']) && !empty($pa['wep_imp_times'])) {
 			$loss = $pa['wep_imp_times'];
 			$care = function_exists('talent_bonus') ? \talent_bonus($pa,'weapon_care') : 0;
 			if($care && $pa['weps'] !== $nosta && diceroll(99)<$care) $loss=max(0,$loss-1);
 			weapon_loss($pa,$loss);
 		}
-		if(function_exists('check_swordmaster_rp')) check_swordmaster_rp($pa);
+		if(!isset($pa['set_strike']) && function_exists('check_swordmaster_rp')) check_swordmaster_rp($pa);
 		//发出声音
 		addnoise ( $pa['wep_kind'], $pa['wepsk'], $now, $pa['pls'], $pa['pid'], $pd['pid'], $pa['wep_kind'] );
 

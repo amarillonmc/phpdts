@@ -215,7 +215,7 @@ function search(&$data=NULL)
 	}
 
 	# 计算并扣除移动所需SP/HP
-	$flag = calc_move_search_sp_cost($data,'search');
+	$flag = calc_move_search_sp_cost($data,'search',$burnhp);
 	if(!$flag) return;
 	unset($club23_contacts[$data['pid']]);
 
@@ -261,7 +261,12 @@ function search(&$data=NULL)
 	}
 
 	$enemyrate = \revbattle\calc_meetman_rate($data);
-	discover($enemyrate,$data);
+	$empty_search = discover($enemyrate,$data) === false;
+	if($empty_search && !$moved && $burnhp > 0 && $hp > 0 && set_skill_equipped($data,'set_jm'))
+	{
+		$hp += $burnhp;
+		$log .= "你搜了个寂寞。寂寞与你同在，生命恢复了<span class=\"lime\">{$burnhp}</span>点。<br>";
+	}
 	// QUEST周期与分配 / QUEST tick and assignment
 	quest_tick($data);
 	quest_try_assign($data);
@@ -274,10 +279,11 @@ function search(&$data=NULL)
 }
 
 # 计算移动 & 探索消耗的SP & HP
-function calc_move_search_sp_cost(&$data,$act)
+function calc_move_search_sp_cost(&$data,$act,&$burnhp=NULL)
 {
 	global $log,$movesp,$movehp,$inf_move_sp,$actlog;
 	extract($data,EXTR_REFS);
+	$burnhp = 0;
 	if(function_exists('ending_routes_enabled') && ending_routes_enabled()) {
 		if(dissociation_timeout($data) || !erc_can_action($data,$act==='move') || ($act==='move' && !severe_can_move($data))) return false;
 	}
@@ -349,6 +355,8 @@ function calc_move_search_sp_cost(&$data,$act)
 	{
 		$$subpoint -= $costsp;
 		$flag = $subpoint;
+		// 只记录体力不足时用生命代付的部分，视界反转直接消耗生命不算。
+		if($subpoint == 'hp') $burnhp = $costsp;
 	}
 	else
 	{
@@ -831,6 +839,7 @@ function move_search_events(&$data,$act)
 	return;
 }
 
+// 仅在本次探索落空时返回 false。没遇到人和对方成功隐藏同样处理。
 function discover($schmode = 0,&$data=NULL,$catstep=false)
 {
 	//global $pdata;
@@ -930,7 +939,7 @@ function discover($schmode = 0,&$data=NULL,$catstep=false)
 			$log .= '<span class="yellow">周围一个人都没有。</span><br>';
 			if(CURSCRIPT == 'botservice') echo "noenemy=1\n";
 			$mode = 'command';
-			return;
+			return false;
 		}
 
 		$enemynum = $db->num_rows($result);
@@ -1118,7 +1127,7 @@ function discover($schmode = 0,&$data=NULL,$catstep=false)
 			else $log .= '<span class="yellow">周围一个人都没有。</span><br>';
 		}
 		$mode = 'command';
-		return;
+		return false;
 	}
 	else
 	{
@@ -1136,12 +1145,14 @@ function discover($schmode = 0,&$data=NULL,$catstep=false)
 			{
 				$log .= '<span class="yellow">周围找不到任何物品。</span><br>';
 				$mode = 'command';
-				return;
+				return false;
 			}
 		}
 		else
 		{
 			$log .= "但是什么都没有发现。<br>";
+			$mode = 'command';
+			return false;
 		}
 	}
 	$mode = 'command';
@@ -1221,6 +1232,7 @@ function focus_item(&$data=NULL,$id=NULL,$any_pls=false)
 		if($data['pass'] == 'bot')
 		{
 			itemget($data);
+			return 1;
 		}
 		else
 		{

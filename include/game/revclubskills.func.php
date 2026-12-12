@@ -680,6 +680,11 @@
 				$sk_desc = str_replace("[:{$snm}:]",$svars,$sk_desc);
 			}
 		}
+		if($sk === 'set_paper' && !$shortdesc) {
+			global $itemspkinfo;
+			$choice = get_skillpara($sk,'choice',$data['clbpara']);
+			$sk_desc .= isset($itemspkinfo[$choice]) ? '纸上写着「'.$itemspkinfo[$choice].'」。' : '纸上还是空白的。';
+		}
 		return $sk_desc;
 	}
 

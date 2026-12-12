@@ -110,6 +110,8 @@ $hidden_ach_type = Array
 	504 => 'explore',
 	//KEY系隐藏成就：一击秒杀【守卫者 静流】
 	505 => 'explore',
+	//KEY系隐藏成就：让四座小镇同时响起《恋歌》
+	506 => 'explore',
 
 	//元素大师隐藏成就：通过元素合成获得G.A.M.E.O.V.E.R
 	103 => 'legacy',
@@ -891,6 +893,15 @@ $ach_list = Array
 			'亲身让<span class="sienna">守卫者的尖兵 中津静流</span>了解到何为无奈。',
 		),
 	),
+	506 => Array(
+		'lvl' => 1,
+		'name' => Array('四季巡演'),
+		'request' => '巡演次数：[:request:]次',
+		'title' => Array('✦四季同歌✦'),
+		'c1' => Array(0),
+		'c2' => Array(0),
+		'desc' => Array('消耗<span class="sienna">四季流转的咏叹调</span>完成巡演，让《恋歌》同时响彻春之镇、夏之镇、秋之镇与雪之镇。'),
+	),
 
 	# 挑战成就
 	# key男
@@ -973,9 +984,9 @@ $ach_list = Array
 		'c1' => Array(0,0,0),
 		'c2' => Array(233,234,235),
 		'desc' => Array( 
-			'触发过任1种<span class="sienna">套装</span>的完整效果',
-			'触发过3种不同<span class="sienna">套装</span>的完整效果',
-			'触发过5种不同<span class="sienna">套装</span>的完整效果',
+			'集齐过任1种<span class="sienna">套装</span>（单件装备不计）',
+			'集齐过3种不同<span class="sienna">套装</span>（单件装备不计）',
+			'集齐过5种不同<span class="sienna">套装</span>（单件装备不计）',
 		),
 	),
 	# 使用混沌武器打满伤害

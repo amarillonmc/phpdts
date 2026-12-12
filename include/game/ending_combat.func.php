@@ -577,8 +577,8 @@ function erc_arsenal_swap(&$data,&$enemy)
 	}
 	if(!$choices) return;
 	$slot='itm'.$choices[array_rand($choices)]; $old=erc_slot_item($data,'wep'); $next=erc_slot_item($data,$slot);
-	if(function_exists('reload_single_set_item')) { reload_single_set_item($data,'wep',$data['wep']); reload_single_set_item($data,'wep',$next['itm'],1); }
 	erc_write_slot($data,'wep',$next); erc_write_slot($data,$slot,$old);
+	if(function_exists('process_set_item_effects')) process_set_item_effects($data);
 	$data['weppara']=get_itmpara($data['weppara']);
 	\revattr\get_wep_kind($data); $data['wep_range']=\revattr\get_wep_range($data); $data['wep_skill']=\revattr\get_wep_skill($data); $data['wep_name']=$data['wep'];
 	$data['change_wep_log']='灵翼调整了弹种，将手中的武器切换为<span class="yellow">'.$data['wep'].'</span>。<br>';

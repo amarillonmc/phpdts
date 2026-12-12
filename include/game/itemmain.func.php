@@ -13,6 +13,7 @@ if(!defined('IN_GAME')) {
 }
 
 include_once GAME_ROOT.'./include/game/aievent_minion.func.php';
+include_once GAME_ROOT.'./include/game/setitems.func.php';
 include_once GAME_ROOT.'./include/game/club24.func.php';
 include_once GAME_ROOT.'./include/game/club25.func.php';
 require_once GAME_ROOT.'./include/game/race.func.php';
@@ -756,9 +757,6 @@ function itemoff($item){
 		return;
 	}
 
-	//卸下装备时，进行单次套装检测
-	reload_single_set_item($pdata,$item,$itm);
-
 	$log .= "你卸下了装备<span class=\"yellow\">$itm</span>。<br>";
 
 	$itm0 = $itm;
@@ -779,6 +777,7 @@ function itemoff($item){
 	$itm = $itmk = $itmsk = $itmpara = '';
 	$itme = $itms = 0;
 	}
+	process_set_item_effects($pdata,true);
 	itemget();
 	return;
 }
@@ -1728,6 +1727,7 @@ function change_subwep($s=2,&$data=NULL)
 
     if(!$sweplog) $log .= '你左手交叠右手，大喝一声：“我特殊召唤两个拳头！”<br>';
     else $log .= $sweplog."。<br>";
+    process_set_item_effects($data,true);
 
     return;
 }
@@ -1808,22 +1808,9 @@ function reload_equip_items(&$pa)
 # 初始化玩家/NPC数据时，重载套装效果
 function reload_set_items(&$pa)
 {
-	# 身上登记过套装效果，先重置
-	if(!empty($pa['clbpara']['setitems']))
+	process_set_item_effects($pa);
+	foreach(get_equip_list() as $eqp)
 	{
-		# TODO：失去对应的套装效果
-		$pa['clbpara']['setitems'] = Array();
-	}
-	$set_items = get_set_items();
-	$equip_list = get_equip_list();
-	# 遍历身上的装备信息 检查是否为套装的组成部分
-	foreach($equip_list as $eqp)
-	{
-		if(!empty($pa[$eqp.'s']) && isset($set_items[$eqp][$pa[$eqp]]))
-		{
-			$sid = $set_items[$eqp][$pa[$eqp]];
-			$pa['clbpara']['setitems'][$sid] += 1;
-		}
 		# 身上存在诅咒装备时，触发霉运效果
 		if(!empty($pa[$eqp.'sk']) && in_array('V',get_itmsk_array($pa[$eqp.'sk'])))
 		{
@@ -1839,50 +1826,8 @@ function reload_set_items(&$pa)
 	{
 		if(!check_skill_unlock('inf_cursed',$pa)) lostclubskill('inf_cursed',$pa['clbpara']);
 	}
-	# 身上存在套装效果
-	if(!empty($pa['clbpara']['setitems']))
-	{
-		//获得对应的套装效果
-		include_once GAME_ROOT.'./include/game/setitems.func.php';
-		process_set_item_effects($pa);
-	}
 	return;
 }
-
-# 装备/替换/破坏装备时，进行单件套装效果变更
-# eqp → 装备部位；eqm → 装备名；active 1 → 装备；active 0 → 卸下/损坏
-function reload_single_set_item(&$pa,$eqp,$enm,$active=0)
-{
-	global $log;
-	$set_items = get_set_items();
-	# 检查装备是否为套装组成部分
-	if(isset($set_items[$eqp][$enm]))
-	{
-		$sid = $set_items[$eqp][$enm];
-		$set_items_info = get_set_items_info();
-		if($active)
-		{
-			$pa['clbpara']['setitems'][$sid] += 1;
-			$nownums = $pa['clbpara']['setitems'][$sid];
-			//获得对应的套装效果
-			include_once GAME_ROOT.'./include/game/setitems.func.php';
-			process_set_item_effects($pa);
-			//$log .= "激活了套装{$set_items_info[$sid]['name']}{$nownums}件套的效果。<br>";
-			//检查是否解锁对应套装成就
-		}
-		else
-		{
-			$pa['clbpara']['setitems'][$sid] -= 1;
-			$nownums = $pa['clbpara']['setitems'][$sid];
-			//失去对应的套装效果
-			include_once GAME_ROOT.'./include/game/setitems.func.php';
-			process_set_item_effects($pa);
-			//$log .= "套装{$set_items_info[$sid]['name']}组件数-1，重新激活{$nownums}件套的效果。<br>";
-		}
-	}
-	return;
-}
-
 
 //在包裹内寻找道具进行编辑
 function check_item_edit_event($pa,&$pd,$event)
@@ -1947,6 +1892,11 @@ function weapon_loss(&$pa,$hurtvalue,$force_imp=0,$check_sk=0)
 
 	//小开不算开 以后再做弹药相关吧
 	if($pa['pass'] == 'bot' && ($pa['wep_kind'] == 'G' || $pa['wep_kind'] == 'J')) $hurtvalue = 0;
+
+	// 只保护桶的最后一次普通消耗，强制削减效果仍照常结算。
+	if(!$force_imp && $hurtvalue > 0 && $pa['wep'] === '永恒之桶' && $pa['weps'] != $nosta
+		&& $hurtvalue >= $pa['weps'] && set_skill_equipped($pa,'set_ete'))
+		$hurtvalue = $pa['weps'] - 1;
 
 	if($hurtvalue && $pa['wep_kind'] != 'N')
 	{
@@ -2039,6 +1989,7 @@ function weapon_loss(&$pa,$hurtvalue,$force_imp=0,$check_sk=0)
 
 			$pa['wep'] = '拳头'; $pa['wep_kind'] = 'N'; $pa['wepk'] = 'WN';
 			$pa['wepe'] = 0; $pa['weps'] = $nosta; $pa['wepsk'] = ''; $pa['weppara'] = '';
+			if(!empty($pa['clbpara']['setitems'])) process_set_item_effects($pa);
 			return -1;
 		}
 	}
@@ -2055,6 +2006,13 @@ function armor_hurt(&$pa,$which,$hurtvalue,$check_sk=0)
 
 	if(!empty($pa[$which.'s']) && !empty($hurtvalue))
 	{
+		$nm = $pa['nm'] ?? '你';
+		if($which != 'art' && $pa[$which.'s'] != $nosta && $hurtvalue >= $pa[$which.'s']
+			&& strpos($pa[$which],'永恒之') === 0 && set_skill_equipped($pa,'set_ete'))
+		{
+			$hurtvalue = $pa[$which.'s'] - 1;
+			if(!$hurtvalue) return 0;
+		}
 		//无限耐久的防具可以抵挡1次任意点损耗
 		if ($pa[$which.'s'] == $nosta)
 		{
@@ -2063,17 +2021,14 @@ function armor_hurt(&$pa,$which,$hurtvalue,$check_sk=0)
 		//扣除耐久
 		$x = min($pa[$which.'s'], $hurtvalue);
 		$pa[$which.'s'] = $pa[$which.'s']-$x;
-		if(!$pa['type']) $log .= "<span class=\"grey\">{$pa['nm']}的".$pa[$which]."的耐久度下降了{$x}！</span><br>";
+		if(!$pa['type']) $log .= "<span class=\"grey\">{$nm}的".$pa[$which]."的耐久度下降了{$x}！</span><br>";
 		//耐久为0 装备损坏
 		if($pa[$which.'s'] <= 0)
 		{
-			$log .= "{$pa['nm']}的<span class=\"red\">".$pa[$which]."</span>受损过重，无法再装备了！<br>";
+			$log .= "{$nm}的<span class=\"red\">".$pa[$which]."</span>受损过重，无法再装备了！<br>";
 
 			//剔除防具属性
 			if($check_sk && !empty($pa[$which.'sk'])) unset_ex_from_array($pa,get_itmsk_array($pa[$which.'sk']));
-
-			//装备损坏后 重新检查套装属性
-			reload_single_set_item($pa,$which,$pa[$which]);
 
 			if($which == 'arb')
 			{
@@ -2085,6 +2040,7 @@ function armor_hurt(&$pa,$which,$hurtvalue,$check_sk=0)
 				$pa[$which] = $pa[$which.'k'] = $pa[$which.'sk'] = ''; $pa[$which.'para'] = '';
 				$pa[$which.'e'] = $pa[$which.'s'] = 0;
 			}
+			if(!empty($pa['clbpara']['setitems'])) process_set_item_effects($pa);
 			return -1;
 		}
 	}

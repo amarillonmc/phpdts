@@ -4,6 +4,7 @@ if (! defined ( 'IN_GAME' )) {
 	exit ( 'Access Denied' );
 }
 include_once GAME_ROOT.'./include/game/club25.func.php';
+include_once GAME_ROOT.'./include/game/itemmain.func.php';
 
 // Handle poison items
 function item_poison($itmn, &$data) {
@@ -38,6 +39,13 @@ function item_poison($itmn, &$data) {
 				$itme = $itms = 0;
 			}
 		}
+		return;
+	}
+
+	if (set_skill_equipped($data,'set_jc')) {
+		$log .= "你果断地把节操吐了出来。你的节操减少了1点。<br>";
+		armor_hurt($data,'art',1);
+		if ($itms != $nosta && --$itms <= 0) destory_single_item($data,$itmn,1);
 		return;
 	}
 

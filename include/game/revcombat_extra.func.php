@@ -13,6 +13,87 @@ namespace revcombat
 	include_once GAME_ROOT.'./include/game/revattr_extra.func.php';
 	include_once GAME_ROOT.'./include/game/quest.func.php';
 
+	function can_use_set_attack($pa,$sk)
+	{
+		return in_array($sk,Array('set_card','set_xhl'),true) && $pa['hp'] > 0
+			&& \set_skill_equipped($pa,$sk) && !check_skill_unlock($sk,$pa) && !check_skill_cost($sk,$pa);
+	}
+
+	# 两套借用武器的攻击都走普通命中、伤害和熟练结算。临时武器不进背包，也不消耗真武器。
+	function attack_with_set(&$pa,&$pd,$active,$weapon=NULL)
+	{
+		global $log;
+		if(!$weapon) {
+			if(!isset($pa['skill_set_fan']) || !\set_skill_equipped($pa,'set_fan')) return rev_attack($pa,$pd,$active);
+			$original = $pa['wep'];
+			unset($pa['hitrate_times']);
+			$damage = rev_attack($pa,$pd,$active);
+			// 未能出手、命中但伤害归零，都不算落空。
+			if($damage || ($pa['hitrate_times'] ?? NULL) !== 0 || !empty($pa['c24_self_damage']) || !empty($pa['c25_net_settled'])) return $damage;
+			$weapon = $original === '幻之刃' ? Array('幻之使魔','WD',80,40,'d') : Array('幻之刃','WK',80,40,'');
+			$log .= "<span class=\"yellow\">「假如」……假如当时{$pa['nm']}拿的是{$weapon[0]}呢？</span><br>";
+		}
+
+		// 角色的装备栏可能与全局变量互相引用，逐项按值保留。击杀判定仍需本次的武器名和系别。
+		foreach(Array('wep','wepk','wepe','weps','wepsk','weppara') as $key) $real[$key] = $pa[$key];
+		$pa['set_strike'] = Array($pa['wep_name'],$pa['wep_kind'],$pa['wep_range'],$pa['wep_skill'],isset($pa['is_wpg']));
+		$skill = $pa['bskill'] ?? '';
+		if($skill) {
+			$used = $pa['bskill_'.$skill] ?? NULL;
+			unset($pa['bskill_'.$skill],$pa['bskilllog'],$pa['bskilllog2']);
+		}
+		list($pa['wep'],$pa['wepk'],$pa['wepe'],$pa['weps'],$pa['wepsk']) = $weapon;
+		$pa['weppara'] = Array();
+		$pa['wep_name'] = $pa['wep'];
+		\revattr\get_wep_kind($pa);
+		$pa['wep_range'] = \revattr\get_wep_range($pa);
+		$pa['wep_skill'] = \revattr\get_wep_skill($pa);
+		unset($pd['armor_hurt'],$pd['inf_hurt'],$pd['phy_def_flag'],$pd['ex_def_flag'],$pa['charge_flag'],$pa['pierce_flag'],$pa['ex_pierce_flag']);
+		$damage = rev_attack($pa,$pd,$active);
+		foreach($real as $key=>$value) $pa[$key] = $value;
+		if(isset($used)) $pa['bskill_'.$skill] = $used;
+		return $damage;
+	}
+
+	function finish_set_strike(&$pa)
+	{
+		list($pa['wep_name'],$pa['wep_kind'],$pa['wep_range'],$pa['wep_skill'],$was_wpg) = $pa['set_strike'];
+		if($was_wpg) $pa['is_wpg'] = 1;
+		else unset($pa['is_wpg']);
+		unset($pa['set_strike']);
+	}
+
+	# 在护盾吸收后按实际伤害结算。实验装甲只有一点耐久，挨打前就要确定是否齐套。
+	function weapon_damage_result(&$pa,&$pd,$active,&$damage,$proto)
+	{
+		global $log,$now,$def_kind,$itemspkinfo;
+		$damage = \binglai_absorb($pd,$damage);
+		if(($pd['gg_flag'] ?? 0)==61 && $damage<$pd['hp']) unset($pd['gg_flag'],$pd['clbpara']['severe_head']);
+		$pd['hp'] = max(0,$pd['hp']-$damage);
+		if($proto && $pd['hp'] <= 0 && $damage > 0 && empty($pd['gg_flag']) && empty($pd['sp_death_flag']) && empty($pd['clbpara']['kimi_overloaded']) && $pa['type'] != 15) {
+			$log .= '<span class="red">【警告】机体损伤超过设计极限！</span><br>';
+			foreach(Array('H','A','F','B') as $part) $log .= "实验装甲{$part}……应答消失。<br>";
+			$log .= '原型武器……脱落。<br>实验饰品A……紧急脱出程序启动。<br><span class="lime">试验结束。驾驶员生还。</span><br>';
+			if(!$pd['type']) $pd['logsave'] = ($pd['logsave'] ?? '').'试作一号机全毁。你紧急脱出，保住了最后1点生命。<br>';
+			$pd['hp'] = 1;
+			foreach(Array('arh','ara','arf','arb','wep','art') as $slot) destory_single_equip($pd,$slot);
+			reload_set_items($pd);
+			unset($pa['coveratk_flag'],$pd['coveratk_flag']);
+			addnews($now,'set_proto',$pd['name']);
+			return 0;
+		}
+		if($damage > 0 && $pd['hp'] > 0 && isset($pd['paper_attack_kind']) && \set_skill_equipped($pd,'set_paper')) {
+			$choice = $def_kind[$pd['paper_attack_kind']] ?? '';
+			if($choice && $choice !== get_skillpara('set_paper','choice',$pd['clbpara'])) {
+				set_skillpara('set_paper','choice',$choice,$pd['clbpara']);
+				$log .= "{$pd['nm']}在纸铠甲上工工整整地写下了「{$itemspkinfo[$choice]}」两个字。获得了<span class=\"yellow\">{$itemspkinfo[$choice]}</span>属性。<br>";
+				if(!$pd['type']) $pd['logsave'] = ($pd['logsave'] ?? '')."你在纸铠甲上写下了「{$itemspkinfo[$choice]}」。<br>";
+			}
+		}
+		unset($pd['paper_attack_kind']);
+		return rev_combat_result($pa,$pd,$active);
+	}
+
 	# 初始化双方的攻击相关参数：
 	# 依以下次序判定：
 	# 1.防守方防守方式、防守方被动技能参数、武器射程、攻击熟练度、武器名； 
