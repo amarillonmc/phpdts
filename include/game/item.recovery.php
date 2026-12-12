@@ -4,6 +4,23 @@ if (! defined ( 'IN_GAME' )) {
 	exit ( 'Access Denied' );
 }
 include_once GAME_ROOT.'./include/game/club25.items.php';
+require_once GAME_ROOT.'./include/game/title_rewards.func.php';
+
+// 只在确实吃下并存活的分支调用。成就会清掉两次食用标记，头衔的完食记录另计。
+function title_reward_breakfast(&$data,$food)
+{
+	global $log;
+	if($data['hp'] <= 0 || !title_reward_has($data,100)) return;
+	$foods = array('像围棋子一样的饼干'=>'cookie','桔黄色的果酱'=>'jam');
+	if(!isset($foods[$food]) || !empty($data['clbpara']['tr_100'][$foods[$food]])) return;
+	$data['clbpara']['tr_100'][$foods[$food]] = 1;
+	$hpup = empty($data['clbpara']['kimi_no_hp']) ? max(0,min(200,$data['mhp']-$data['hp'])) : 0;
+	$spup = max(0,min(200,$data['msp']-$data['sp']));
+	$data['hp'] += $hpup;
+	$data['sp'] += $spup;
+	$log .= "早餐约定让你额外恢复了{$hpup}点生命和{$spup}点体力。<br>";
+	if(count($data['clbpara']['tr_100']) == 2) $log .= '<span class="lime">早餐约定，盖章「完食」！</span><br>';
+}
 
 // Handle stamina recovery items
 function item_recovery_stamina($itmn, &$data) {
@@ -40,7 +57,10 @@ function item_recovery_stamina($itmn, &$data) {
 		if(function_exists('erc_cap_sp')) { erc_cap_sp($data); $addsp=max(0,$sp-$oldsp); }
 		$log .= "你使用了<span class=\"red\">$itm</span>，恢复了<span class=\"yellow\">$addsp</span>点体力。<br>";
 		//吃了无毒果酱
-		if($itm == '桔黄色的果酱') $clbpara['achvars']['eat_jelly'] = 1;
+		if($itm == '桔黄色的果酱') {
+			$clbpara['achvars']['eat_jelly'] = 1;
+			title_reward_breakfast($data,$itm);
+		}
 		if ($itms != $nosta) {
 			$itms --;
 			if ($itms <= 0) {
@@ -275,7 +295,10 @@ function item_recovery_both($itmn, &$data) {
 		else $addhp = 0;
 		$log .= "你使用了<span class=\"red\">$itm</span>，恢复了<span class=\"yellow\">$addhp</span>点生命和<span class=\"yellow\">$addsp</span>点体力。<br>";
 		//吃了无毒的围棋子饼干 真勇啊！
-		if($itm == '像围棋子一样的饼干') $clbpara['achvars']['eat_weiqi'] = 1;
+		if($itm == '像围棋子一样的饼干') {
+			$clbpara['achvars']['eat_weiqi'] = 1;
+			title_reward_breakfast($data,$itm);
+		}
 		if ($itms != $nosta) {
 			$itms --;
 			if ($itms <= 0) {

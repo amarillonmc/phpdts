@@ -5,6 +5,8 @@ if(!defined('IN_GAME')) {
 }
 
 include_once GAME_ROOT.'./include/game/itemmain.func.php';
+require_once GAME_ROOT.'./include/game/title_rewards.func.php';
+require_once GAME_ROOT.'./gamedata/cache/title_entry.php';
 
 $mix_type = Array('normal' => '通常','sync' => '同调', 'overlay' => '超量');
 
@@ -377,6 +379,13 @@ function itemmix_proc($mlist, $minfo, $itmstr, &$data=NULL)
 	}
 	$uip['mixcls'] = !empty($minfo['class']) ? $minfo['class'] : '';
 	$uip['mixtp'] = $minfo['type'];
+	// 认证发生在新闻和成就之前，只记录一张真卡。仮卡的同调星级不写进成品参数。
+	if($minfo['type'] === 'sync' && $itm0 === '流星龙 ★10 -仮' && empty($clbpara['tr_36']) && title_reward_has($data,36)) {
+		$itm0 = '流星龙 ★10'; $itmk0 = 'WC10'; $itme0 = 700; $itms0 = '∞'; $itmsk0 = 'crj'; $itmpara0 = '';
+		$clbpara['tr_36'] = 1;
+		$wc += 60;
+		$log .= '<span class="lime">聚集的祈愿让流星龙通过了十星认证！投系熟练度提高了60点。</span><br>';
+	}
 	//合成成功
 	$main = '';
 	//“通常”合成当动词实在是太奇怪了
@@ -388,10 +397,11 @@ function itemmix_proc($mlist, $minfo, $itmstr, &$data=NULL)
 	//执行合成合成成功时会触发的额外事件
 	itemmix_events($data);
 	if(function_exists('build_on_itemmix')) build_on_itemmix($data);
+	itemmix_title_reward($data,$fcg_material);
 
 	//检查成就
 	include_once GAME_ROOT.'./include/game/achievement.func.php';
-	check_mixitem_achievement_rev($name,$itm0);
+	check_mixitem_achievement_rev($name,$itm0,$data);
 	// 幻影材料可以正常使用，产物继承绑定，不能通过合成转交给其他玩家。
 	if($fcg_material) {
 		$itm0='★幻影·'.$itm0;
@@ -401,6 +411,56 @@ function itemmix_proc($mlist, $minfo, $itmstr, &$data=NULL)
 
 	unset($clbpara['c24_pickup']);
 	itemget($data,'mix');
+}
+
+// 社团加成结算后再加固定效耐。附送的成品不触发第二次合成或成就。
+function itemmix_title_reward(&$data,$fcg_material)
+{
+	global $log,$now,$starttime;
+	$id = (int)($data['nick'] ?? 0);
+	if(!in_array($id,array(25,27,28,32,39,42,106),true) || !empty($data['clbpara']['tr_'.$id]) || !title_reward_has($data,$id)) return;
+	$result = $data['itm0'];
+	if($id == 25 && $result === 'Azurewrath') {
+		$data['itme0'] += 30;
+		$log .= '<span class="lime">苍蓝之光照亮了剑身，Azurewrath的效果提高了30点。</span><br>';
+	} elseif(($id == 27 || $id == 28) && ($result === '『Oathkeeper』' || $result === '『Oblivion』')) {
+		$other = $result === '『Oathkeeper』' ? '『Oblivion』' : '『Oathkeeper』';
+		if($id == 27) {
+			$data['wk'] += 25;
+			$log .= "斩系熟练度提高了25点。找到冰封的{$other}，用火把或解冻药水就能取出另一把钥刃！<br>";
+		} else {
+			$extra = array($other,'WK',300,10,$other === '『Oblivion』' ? 'i' : 'u');
+		}
+	} elseif($id == 32 && $result === '☆金色闪光☆') {
+		$data['itms0'] = 3;
+		$log .= '<span class="lime">余光尚未消散，☆金色闪光☆的耐久变为3。</span><br>';
+	} elseif($id == 39 && $result === '莫洛托夫鸡尾酒') {
+		$data['itms0'] += 20;
+		$log .= '这瓶莫洛托夫鸡尾酒的耐久增加了20。<br>';
+	} elseif($id == 42 && $result === '★BIUBIUBIU★') {
+		$data['wd'] += 60;
+		$log .= '<span class="lime">三响齐发！爆系熟练度提高了60点。</span><br>';
+	} elseif($id == 106 && $now >= $starttime && $now - $starttime <= 900) {
+		$cards = title_element_cards();
+		$index = array_search($result,array_column($cards,0),true);
+		if($index === false) return;
+		unset($cards[$index]);
+		$extra = $cards[array_rand($cards)];
+	} else return;
+
+	if(isset($extra)) {
+		if($fcg_material) {
+			$extra[0] = '★幻影·'.$extra[0];
+			$extra[4] .= 'v';
+			$extra[5] = array('fcg_phantom'=>1);
+		}
+		if(!title_reward_give($data,$extra)) {
+			$log .= '包裹放不下额外的成品，留到下次合成时再试吧。<br>';
+			return;
+		}
+		$log .= "额外获得了<span class=\"yellow\">{$extra[0]}</span>！<br>";
+	}
+	$data['clbpara']['tr_'.$id] = 1;
 }
 
 //合成成功时会触发的额外事件

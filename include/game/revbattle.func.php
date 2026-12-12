@@ -10,6 +10,7 @@ namespace revbattle
 	include_once GAME_ROOT.'./include/game/revbattle.calc.php';
 	include_once GAME_ROOT.'./include/game/revcombat.func.php';
 	include_once GAME_ROOT.'./include/game/quest.func.php';
+	include_once GAME_ROOT.'./include/game/title_search.func.php';
 
 	# 处理从界面传回的战斗相关指令，包含以下两种情况：
 	# 1.主动遇敌先制发现敌人；
@@ -114,6 +115,7 @@ namespace revbattle
 		# 重新遭遇视野中的敌人
 		if ($command == 'focus') 
 		{
+			title_search_meet($data,$edata);
 			// 迎战视野中的敌人先制率-40
 			$active_r = min(4,calc_active_rate($data,$edata)-40);
 			// RuleSet钩子：被动容器在视野重遇时也必须由玩家先制。
@@ -387,8 +389,18 @@ namespace revbattle
 	{
 		global $fog,$action,$bid,$clbpara,$chase_escape_obbs,$log;
 		//include_once GAME_ROOT.'./include/game/dice.func.php';
+		$can_leave = $bid == $pd['pid'] && $pd['hp'] > 0 && empty($pa['clbpara']['hydraulic_mark']);
+		if($can_leave && $action === 'enemy' && in_array((int)$pd['type'],array(90,91,92),true)
+			&& empty($pa['clbpara']['achvars']['kill_minion']) && title_reward_has($pa,116)) {
+			$times = $pa['clbpara']['tr_116'] ?? 0;
+			if($times < 10) {
+				$pa['clbpara']['tr_116'] = $times + 1;
+				$pa['sp'] = min($pa['msp'],$pa['sp']+30);
+				$log .= '「请让一让」恢复30点体力。<br>';
+			}
+		}
 		# 在受追击/鏖战状态下逃跑有概率失败
-		if($action == 'pchase' || $action == 'dfight' || !empty($pa['clbpara']['hydraulic_mark']) || !empty($pa['clbpara']['wire']) || strpos($pa['inf'] ?? '','l')!==false)
+		elseif($action == 'pchase' || $action == 'dfight' || !empty($pa['clbpara']['hydraulic_mark']) || !empty($pa['clbpara']['wire']) || strpos($pa['inf'] ?? '','l')!==false)
 		{
 			$escape_dice = diceroll(99);
 			$escape_success=100-$chase_escape_obbs;
@@ -397,9 +409,15 @@ namespace revbattle
 			if(!empty($pa['clbpara']['hydraulic_mark'])) $escape_success=0;
 			if($escape_dice >= $escape_success)
 			{
-				$log .= "你尝试逃跑，但是敌人在你身后紧追不舍！<br>";
-				$pa['fail_escape'] = 1;
-				return 0;
+				if($can_leave && in_array($action,array('enemy','chase','pchase','dfight'),true)
+					&& ($pa['clbpara']['tr_65'] ?? 0) < 2 && title_reward_has($pa,65)) {
+					$pa['clbpara']['tr_65'] = ($pa['clbpara']['tr_65'] ?? 0)+1;
+					$log .= '「留条退路」你甩开了紧追不舍的敌人！<br>';
+				} else {
+					$log .= "你尝试逃跑，但是敌人在你身后紧追不舍！<br>";
+					$pa['fail_escape'] = 1;
+					return 0;
+				}
 			}
 		}
 		$log .= "你逃跑了。<br>";

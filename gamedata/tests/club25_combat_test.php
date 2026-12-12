@@ -82,7 +82,7 @@ class C25CombatDb {
 		if(preg_match("/^SELECT \\* FROM test_players WHERE pid='(\\d+)'/",$sql,$m)) return new C25CombatResult(isset($this->players[$m[1]]) ? Array($this->players[$m[1]]) : Array());
 		if(preg_match("/^SELECT \\* FROM test_players WHERE pls='(\\d+)' AND pid!='(\\d+)'/",$sql,$m)) return new C25CombatResult(array_filter($this->players,function($row) use($m){return $row['pls']==$m[1] && $row['pid']!=$m[2];}));
 		if(preg_match("/^SELECT (achrev|nicksrev|\*) FROM test_users WHERE username\s*=\s*'([^']+)'/",$sql,$m)) {
-			$row = $this->users[$m[2]] ?? Array('achrev'=>'','nicksrev'=>'');
+			$row = ($this->users[$m[2]] ?? Array()) + Array('achrev'=>'','nicksrev'=>'');
 			return new C25CombatResult(Array($m[1] === '*' ? $row : Array($m[1]=>$row[$m[1]])));
 		}
 		if(preg_match("/^UPDATE test_users SET (achrev|nicksrev)='(.*)' WHERE username='([^']+)'/",$sql,$m)) {

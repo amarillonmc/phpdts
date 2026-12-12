@@ -103,6 +103,10 @@ function item_poison($itmn, &$data) {
 		//吃了像围棋子一样的饼干但是活下来了……怎么做到的！
 		if($itm == '像围棋子一样的饼干') $clbpara['achvars']['eat_weiqi'] = 1;
 		if($itm == '桔黄色的果酱') $clbpara['achvars']['eat_jelly'] = 1;
+		if($itm == '像围棋子一样的饼干' || $itm == '桔黄色的果酱') {
+			require_once GAME_ROOT.'./include/game/item.recovery.php';
+			title_reward_breakfast($data,$itm);
+		}
 	}
 	if ($itms != $nosta) {
 		$itms --;

@@ -4,6 +4,19 @@ if (! defined ( 'IN_GAME' )) {
 	exit ( 'Access Denied' );
 }
 
+require_once GAME_ROOT.'./include/game/title_search.func.php';
+
+function item_radar_spend(&$data,&$charge)
+{
+	global $log;
+	$charge--;
+	if(($data['clbpara']['tr_48'] ?? 0) < 3 && title_reward_has($data,48)) {
+		$data['clbpara']['tr_48'] = ($data['clbpara']['tr_48'] ?? 0)+1;
+		$charge++;
+		$log .= '「知人和」补回了1点电力。<br>';
+	}
+}
+
 // Handle old radar items
 function item_radar_old($itmn, &$data) {
 	global $log;
@@ -20,7 +33,7 @@ function item_radar_old($itmn, &$data) {
 		$log .= "使用了<span class=\"red\">$itm</span>。<br>";
 		include_once GAME_ROOT . './include/game/item2.func.php';
 		newradar($itmsk);
-		$itme --;
+		if(!title_search_window($data,87)) item_radar_spend($data,$itme);
 		if ($itme <= 0) {
 			$log .= $itm . '的电力用光了，请使用电池充电。<br>';
 		}
@@ -45,18 +58,18 @@ function item_radar_new($itmn, &$data) {
 		$log .= "使用了<span class=\"red\">$itm</span>。<br>";
 		include_once GAME_ROOT . './include/game/item2.func.php';
 		newradar($itmsk);
-		//global $club;
+		if(title_search_window($data,87)) return;
 		if($club == 7){
 			$e_dice = rand(0,1);
 			if($e_dice == 1){
-				$itme--;
 				$log .= "消耗了<span class=\"yellow\">$itm</span>的电力。<br>";
+				item_radar_spend($data,$itme);
 			}else{
 				$log .= "由于操作迅速，<span class=\"yellow\">$itm</span>的电力没有消耗。<br>";
 			}
 		}else{
-			$itme--;
 			$log .= "消耗了<span class=\"yellow\">$itm</span>的电力。<br>";
+			item_radar_spend($data,$itme);
 		}
 		if ($itme <= 0) {
 			$log .= $itm . '的电力用光了，请使用电池充电。<br>';

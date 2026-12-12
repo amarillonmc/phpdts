@@ -4,6 +4,7 @@ if(!defined('IN_GAME')) {
 }
 
 include_once GAME_ROOT.'./include/game/aievent_minion.func.php';
+require_once GAME_ROOT.'./include/game/title_rewards.func.php';
 
 
 function use_func_item($usemode,$item)
@@ -26,7 +27,7 @@ function use_func_item($usemode,$item)
 }
 
 function poison($itmn = 0) {
-	global $mode,$log,$nosta,$art,$club,$pid;
+	global $mode,$log,$nosta,$art,$club,$pid,$pdata;
 	global $itmp,${'itm'.$itmp},${'itms'.$itmp},${'itmk'.$itmp},${'itme'.$itmp},${'itmsk'.$itmp}, ${'itmpara'. $itmp};
 	$poison = & ${'itm'.$itmp};
 	$poisonk = & ${'itmk'.$itmp};
@@ -49,6 +50,8 @@ function poison($itmn = 0) {
 		$mode = 'command';
 		return;
 	}
+	$sample_kind = $poisonk === 'Y' && $poisons > 0 && !empty($pdata['itms'.$itmn])
+		&& preg_match('/^H[HSBMTR]/',$itmk) ? substr($itmk,0,2) : '';
 	$itmk = substr_replace($itmk,'P',0,1);
 	if($club == 8){ $itmk = substr_replace($itmk,'2',2,1); }
 	elseif($art == '毒物说明书'){$itmk = substr_replace($itmk,'1',2,1);};
@@ -68,7 +71,15 @@ function poison($itmn = 0) {
 		$log .= "<span class=\"red\">$poison</span> 用光了。<br>";
 		$poison = $poisonk = '';$poisone = $poisons = 0;
 	}
-
+	// 用完的毒药可能刚好腾出最后一格。净化和重复下毒都不留样。
+	if($sample_kind && strpos($itmk,'P') === 0 && ($pdata['clbpara']['tr_82'] ?? 0) < 3 && title_reward_has($pdata,82)) {
+		if(title_reward_give($pdata,array('安全口粮',$sample_kind,100,1,''))) {
+			$pdata['clbpara']['tr_82'] = ($pdata['clbpara']['tr_82'] ?? 0) + 1;
+			$log .= '下毒前你为自己留了一份安全口粮。<br>';
+		} else {
+			$log .= '没有地方存放安全口粮，这次留样机会保留。<br>';
+		}
+	}
 
 	$mode = 'command';
 	return;
@@ -126,6 +137,7 @@ function wthchange($itm,$itmsk,$wlog=1,$data=NULL){
 }
 
 function hack($itmn = 0) {
+	global $gamevars,$current_ruleset_config;
 	global $log,$hack,$hack_obbs,$club,$clbpara,$now,$name,$alivenum,$deathnum,$hp,$state,$nick;
 	
 	global ${'itm'.$itmn},${'itmk'.$itmn},${'itme'.$itmn},${'itms'.$itmn},${'itmsk'.$itmn}, ${'itmpara'. $itmn};
@@ -168,6 +180,7 @@ function hack($itmn = 0) {
 			$clbpara['achvars']['hack'] = 0;
 		}
 		$clbpara['achvars']['hack'] += 1;
+		if(($current_ruleset_config['title_system'] ?? 2) >= 2) $gamevars['tr_86'] = 1;
 		$log .= '入侵禁区控制系统成功了！全部禁区都被解除了！<br>';
 		//include_once GAME_ROOT.'./include/system.func.php';
 		//movehtm();

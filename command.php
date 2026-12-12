@@ -57,6 +57,9 @@ $wheelchair_original_command = is_string($command ?? null) ? $command : '';
 $dialogue_skipped = false;
 $gamedata = array();
 init_playerdata();
+$title_hp_before = $hp;
+$title_body = $pid;
+title_search_sync($pdata);
 if(ending_routes_enabled()) dissociation_tick($pdata);
 
 //读取玩家互动信息
@@ -129,6 +132,7 @@ if($hp > 0){
 		goto cd_flag;
 	}
 
+	if($gamestate == 50) title_reward_duel($pdata);
 	// 未定义RuleSet动作钩子时，保持原有追击优先级不变。
 	// Preserve the original chase priority when the active ruleset has no action hook.
 	if(!function_exists('ruleset_command_prepare_hook') && !empty($action) && in_array($action,Array('chase','pchase','dfight','cover')) && $mode !== 'revcombat')
@@ -234,8 +238,11 @@ if($hp > 0){
 			goto wheelchair_command_finished;
 		}
 		$set_action = $mode === 'revskpts' && in_array($command,Array('upgskill_set_nurse','upgskill_set_season'),true);
-		if($mode === 'club25' || $set_action) {
-			if($set_action) {
+		$title_action = $mode === 'revskpts' && is_string($command) && strpos($command,'title_use_') === 0;
+		if($mode === 'club25' || $set_action || $title_action) {
+			if($title_action) {
+				title_reward_use($pdata,substr($command,10),$_POST['title_turn'] ?? null);
+			} elseif($set_action) {
 				$sk = substr($command,9);
 				if(!empty($action) && !in_array($action,Array('corpse','pacorpse','focus'),true)) {
 					$log .= '请先处理当前遭遇。<br>';
@@ -1184,6 +1191,10 @@ if($hp > 0){
 		$log .= "行动冷却时间：<span id=\"timer\" class=\"yellow\">0.0</span>秒<br>";
 	}
 	wheelchair_review_after($pdata,$wheelchair_before,$wheelchair_original_command);
+	if($pid == $title_body) title_reward_half_hp($pdata,$title_hp_before);
+	title_search_sync($pdata);
+	if(isset($clbpara['tr_92']) && is_array($clbpara['tr_92'])
+		&& ($clbpara['tr_92']['pls'] != $pls || $clbpara['tr_92']['pgroup'] != $pgroup)) unset($clbpara['tr_92']);
 	race_ai_sync_master($pdata);
 	player_save($pdata);
 }

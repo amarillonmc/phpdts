@@ -121,6 +121,7 @@ function item_weapon($itmn, &$data) {
 		${'itmpara' . $itmn} = $itmparat;
 		$log .= "卸下了<span class=\"red\">$itm</span>，装备了<span class=\"yellow\">{${$eqp}}</span>。<br>";
 	}
+	if($eqp === 'wep' && (int)($data['nick'] ?? 0) === 115) title_reward_weapon($data);
 	include_once GAME_ROOT.'./include/game/setitems.func.php';
 	process_set_item_effects($data,true);
 	club25_item_trip($data,$eqp);

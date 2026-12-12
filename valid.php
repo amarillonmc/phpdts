@@ -313,6 +313,9 @@ if($mode == 'enter') {
 
 	# 初始化头衔的入场效果
 	$nickarr =  get_title_valid($nick);
+	// 新头衔占用第六格时，保留原本应发的新手盒子。
+	$title_box = isset($title_rewards[$nick],$nickarr['itm6']) && $itm6 === '银白盒子'
+		? Array('itm'=>$itm6,'itmk'=>$itmk6,'itme'=>$itme6,'itms'=>$itms6,'itmsk'=>$itmsk6,'itmpara'=>$itmpara6) : NULL;
 	if(!empty($nickarr))
 	{
 		foreach($nickarr as $nkey => $nvue)
@@ -357,6 +360,11 @@ if($mode == 'enter') {
 	# 初始化套装信息
 	$wheelchair_depot_items = wheelchair_entry($ndata,$llm_assist);
 	$wheelchair_entry_text = $ndata['clbpara']['wheelchair']['entry_notice'] ?? '';
+	$title_box_notice = '';
+	if($title_box && !title_reward_keep_box($ndata,$title_box,$wheelchair_depot_items)) {
+		$title_box_notice = '背包已满，银白盒子已寄存安全箱，首次取出免费。';
+		$wheelchair_entry_text .= $title_box_notice;
+	}
 	// 入场确认页展示替换后的背包，避免仍将已经寄存的物品显示为随身携带。
 	for($i=1;$i<=6;$i++) $itm[$i] = $ndata['itm'.$i];
 	include_once GAME_ROOT.'./include/game/itemmain.func.php';
@@ -369,6 +377,7 @@ if($mode == 'enter') {
 	build_skills_initialize($ndata,$udata,$wheelchair_depot_items);
 	laika_skills_initialize($ndata,$udata,$wheelchair_depot_items);
 	raid_skills_initialize($ndata,$udata,$wheelchair_depot_items);
+	title_search_sync($ndata,true);
 	for($i=1;$i<=6;$i++) $itm[$i] = $ndata['itm'.$i];
 
 	$ndata = player_format_with_db_structure($ndata);

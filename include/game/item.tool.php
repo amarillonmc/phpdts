@@ -20,7 +20,12 @@ function item_tool($itmn, &$data) {
     $itms = & ${'itms' . $itmn};
     $itmsk = & ${'itmsk' . $itmn};
     
-    if ($itm == '电池') {
+    if ($itm === '退信' && $itmk === 'Y' && $itms > 0 && $itms !== $nosta) {
+        $log .= '你签收了退信。信封上写着「上次的眼泪，原件奉还」。拆开一看，里面是一包纸巾。<br>';
+        $itm = '纸巾';
+        $itmk = 'HH';
+        $itme = 105;
+    } elseif ($itm == '电池') {
         // 功能需要修改，改为选择道具使用YE类型道具可充电
         $flag = false;
         for($i = 1; $i <= 6; $i++) {

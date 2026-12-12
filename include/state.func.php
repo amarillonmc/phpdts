@@ -3,6 +3,7 @@
 	if (! defined ( 'IN_GAME' )) {
 		exit ( 'Access Denied' );
 	}
+	require_once GAME_ROOT.'./include/game/title_battle.func.php';
 
 	# 没有目标击杀，自然死亡时的事件（可能也不是那么“自然”……）
 	function death($death, $kname = '', $ktype = 0, $annex = '',&$data=NULL)
@@ -465,6 +466,7 @@
 
 		# 杀人rp结算
 		get_killer_rp($pa,$pd,$active);
+		title_battle_kill($pa,$pd);
 		# 执行死亡事件（灵魂绑定等）
 		check_death_events($pa,$pd,$active);
 		# 检查成就 大补丁：击杀者是玩家时才会检查成就
@@ -513,7 +515,7 @@
 		# 保存击杀女主的记录
 		if($pd['type'] == 14)
 		{
-			$pa['clbpara']['achvars']['kill_n14'] += 1;
+			$pa['clbpara']['achvars']['kill_n14'] = ($pa['clbpara']['achvars']['kill_n14'] ?? 0) + 1;
 			# 不一定是一击秒杀……但是先这样吧^ ^;
 			if($pd['name'] == '守卫者 静流' && $pa['final_damage'] >= $pd['mhp']) $pa['clbpara']['achvars']['ach505'] = 1;
 		}

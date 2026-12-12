@@ -355,16 +355,6 @@ if(!defined('IN_GAME')) exit('Access Denied');
       - 入场奖励：佩戴一个「★闪耀护符★」入场，但它有什么用呢？
       - 获取方式：承受一次一百万以上的伤害。
     "),
-    # 121. ◎胜利之光◎
-    121 => Array('class' => "tmagenta", 'title'=>" “以光之创造神之名！”
-      - 入场奖励：暂无
-      - 获取方式：完成成就「真正的决斗者」的阶段二「◎胜利之光◎」
-    "),
-    # 122. 善有善报
-    122 => Array('class' => "tlime", 'title'=>" “出来混，总是要还的。”
-      - 入场奖励：暂无
-      - 获取方式：触发成就「Return to Sender」时的被反杀方纪念头衔
-    "),
     
     # 123. 神骰叛军
     123 => Array('class'=>'tmagenta', 'title'=>"反叛随机数大神吧！
@@ -378,10 +368,6 @@ if(!defined('IN_GAME')) exit('Access Denied');
       - 获取方式：完成成就「请勿投喂」
     "),
 
-    # 125. 四季同歌
-    125 => Array('class'=>'tmagenta', 'title'=>"“这一刻，四个季节同时到来了。”
-      - 获取方式：完成隐藏成就「四季巡演」
-    "),
 
     # 120. 弱子
     120 => Array('img'=>"img/nicktest.png",),
@@ -588,6 +574,19 @@ if(!defined('IN_GAME')) exit('Access Denied');
       'itm6' => '「ПΑЫЙΨ」的记事本', 'itmk6' => 'ZB', 'itme6' => 22,  'itms6' => 1, 'itmsk6' => '',
     ),
   );
+
+// 随机物品等实际入场再抽，查看头衔和重读资源不会消耗随机数。
+require_once __DIR__.'/title_entry.php';
+$title_quotes = Array(121=>'“以光之创造神之名！”',122=>'“出来混，总是要还的。”',125=>'“这一刻，四个季节同时到来了。”');
+$title_rewards = require __DIR__.'/title_rewards_1.php';
+foreach($title_rewards as $tid => $reward) {
+    $title_desc[$tid] = Array('class'=>($tid == 122 ? 'tlime' : (isset($title_quotes[$tid]) ? 'tmagenta' : 'tclan')),
+        'title'=>($title_quotes[$tid] ?? '').($reward[0] ? '「'.$reward[0].'」' : '').$reward[1]."\n获取方式：".$reward[2]);
+    if(($current_ruleset_config['title_system'] ?? 2) < 2) continue;
+    $title_valid[$tid] = in_array($tid,TITLE_RANDOM_ENTRIES,true) ? Array() : title_reward_entry($tid);
+    if($reward[0]) $title_valid[$tid]['clbpara']['skill'] = Array('tl_reward_'.$tid);
+}
+unset($tid,$reward,$title_quotes);
 
 require GAME_ROOT.'./gamedata/cache/fcg_titles.php';
 require GAME_ROOT.'./gamedata/cache/mianhuping.php';

@@ -23,7 +23,13 @@ function c25_command_file($path,$content) {
 	global $testroot,$written;
 	file_put_contents($testroot.$path,$content); $written[]=$testroot.$path;
 }
-c25_command_file('include/common.inc.php','<?php');
+c25_command_file('include/common.inc.php','<?php require '.var_export($repo.'include/game/title_search.func.php',true).';');
+c25_command_file('include/game/title_rewards.func.php','<?php require '.var_export($repo.'include/game/title_rewards.func.php',true).';');
+c25_command_file('include/talent.func.php','<?php require '.var_export($repo.'include/talent.func.php',true).';');
+require $repo.'include/game/race.func.php';
+require $repo.'include/game/ending_routes.func.php';
+require $repo.'include/game/flash_skills.func.php';
+require $repo.'include/game/build_skills.func.php';
 c25_command_file('include/game.func.php','<?php');
 c25_command_file('include/game/song.inc.php','<?php function song_sis_panel_visible($data) { return false; }');
 foreach(Array('club25.func.php','club25.items.php') as $file)

@@ -438,6 +438,7 @@ function save_gameinfo()
 	$gameinfo['afktime'] = $afktime;
 	$gameinfo['optime'] = $optime;
 	$gameinfo['weather'] = $weather;
+	if(function_exists('title_search_room_update')) title_search_room_update();
 	//$gamevars0 = ($gamevars['sanmaact'] ? 1 : 0) + ($gamevars['sanmadead'] ? 2 : 0);
 	$gameinfo['gamevars'] = json_encode($gamevars,JSON_UNESCAPED_UNICODE);
 	$gameinfo['hack'] = $hack;

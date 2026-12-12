@@ -125,10 +125,9 @@ function binglai_splash(&$pa,&$pd,$pool)
 			$pa['hp'] -= $damage;
 			$pa['clbpara'] = $player['clbpara'];
 		} else {
-			$hp = (int)($player['hp']-$damage);
-			$pid = (int)$player['pid'];
-			$para = bin2hex(json_encode($player['clbpara'],JSON_UNESCAPED_UNICODE));
-			$db->query("UPDATE {$tablepre}players SET hp='$hp',clbpara=X'$para' WHERE pid='$pid'");
+			$before = $player['hp'];
+			$player['hp'] -= $damage;
+			title_battle_save_splash($player,$before);
 		}
 	}
 	return $main_damage;

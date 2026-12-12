@@ -101,6 +101,7 @@ namespace revcombat
 		global $db,$tablepre,$now,$mode,$main,$cmd,$log;
 		global $hdamage,$hplayer;
 		global $infinfo,$plsinfo,$hplsinfo,$nosta,$chase_obbs,$dfight_obbs;
+		$before_pa = $pa['hp']; $before_pd = $pd['hp'];
 		unset($pa['ai93_panic_done'],$pd['ai93_panic_done']);
 		unset($pa['c24_verdict_done'],$pa['c24_rapid'],$pa['c24_selfshot'],$pa['c24_self_damage'],$pd['c24_verdict_done'],$pd['c24_rapid']);
 		if($pa['club'] == 24) unset($pa['is_counter']);
@@ -118,6 +119,8 @@ namespace revcombat
 		\fcg_battle_begin($pa); \fcg_battle_begin($pd);
 		\flash_skills_battle_begin($pa,$pd);
 		if(!\fcg_battle_opening($pa,$pd,$active,true) || !\fcg_battle_opening($pd,$pa,1-$active,false)) goto battle_finish_flag;
+		\title_battle_prepare($pa,$pd,true,$active);
+		\title_battle_prepare($pd,$pa,false,$active);
 
 		// 交战前的 S 独立结算，反击/连击不追加掷骰，之后新增的 S 留到下次交战。
 		$pa['club23_landed'] = $pd['club23_landed'] = false;
@@ -232,6 +235,8 @@ namespace revcombat
 				# 执行反击打击
 				# 因为这时候进攻方(造成伤害)的一方是pd，所以向第一个位置传入pd，向第二个位置(防守方)传入pa
 				$proto = isset($pa['skill_set_proto']) && \set_skill_equipped($pa,'set_proto');
+				// 用实际损失的生命计数，包含追加攻击，排除护盾吸收和反击自身反噬。
+				$received = max(0,$before_pd-$pd['hp']);
 				$def_dmg = attack_with_set($pd,$pa,1);
 			}
 			else
@@ -264,6 +269,11 @@ namespace revcombat
 		elseif(!empty($def_dmg))
 		{
 			$def_result = weapon_damage_result($pd,$pa,1-$active,$def_dmg,$proto);
+			if($received > 0 && $def_dmg > 0 && \title_reward_has($pd,99) && empty($pd['clbpara']['tr_99'])) {
+				$pd['clbpara']['tr_99'] = 1;
+				$return = min(500,round($received/4));
+				if($def_result && $return && !\fcg_direct_hit($pd,$pa,$return,1-$active,'原件退回',false)) $def_result = 0;
+			}
 		}
 		elseif(!empty($counter_flag) && (\ai93_hitrun($pd,$pa) || \ai93_react($pd,$pa))) {
 			$def_result = 0;
@@ -317,6 +327,8 @@ namespace revcombat
 		battle_finish_flag:
 		if(in_array($pa['bskill'] ?? '',Array('set_card','set_xhl'),true)) unset($pa['bskill'],$pa['bskilllog'],$pa['bskill_set_xhl'],$pa['bskill_set_card']);
 		$pa['clbpara'] = get_clbpara($pa['clbpara']); $pd['clbpara'] = get_clbpara($pd['clbpara']);
+		\title_battle_end($pa,$before_pa);
+		\title_battle_end($pd,$before_pd);
 		\erc_finish($pa,$pd); \erc_finish($pd,$pa);
 		unset($pa['binglai_roll'],$pa['binglai_hits'],$pa['bskill_tl_binglai'],$pa['clbpara']['binglai_shield']);
 		unset($pd['binglai_roll'],$pd['binglai_hits'],$pd['bskill_tl_binglai'],$pd['clbpara']['binglai_shield']);
@@ -462,6 +474,9 @@ namespace revcombat
 		global $now,$nosta,$log,$infobbs,$infinfo,$attinfo,$skillinfo,$wepimprate,$specialrate;
 		global $db,$tablepre;
 		
+		// 还没完呢只看首击，二度打则允许追加攻击补上第一次命中。
+		$title_base = $pa['tr_base'] ?? 0;
+		if($title_base && \title_reward_has($pa,102)) unset($pa['tr_base']);
 		if(isset($pa['bskill_c25_net'])) return \club25_net_attack($pa,$pd);
 		if(!\erc_before_attack($pa,$pd)) {
 			$pa['final_damage']=0;
@@ -594,6 +609,14 @@ namespace revcombat
 				$damage = \revattr\get_original_dmg_rev ($pa,$pd,$active);
 				//获取攻击方(pa)在原始伤害基础上附加的固定伤害（重枪、灵武固伤）
 				$damage +=  \revattr\get_original_fix_dmg_rev($pa,$pd,$active);
+				if($title_base) {
+					$damage += $title_base;
+					if(\title_reward_has($pa,75)) {
+						$pa['clbpara']['tr_75']['used'] = ($pa['clbpara']['tr_75']['used'] ?? 0)+1;
+						unset($pa['tr_base']);
+					}
+					$log .= "{$pa['nm']}的基础伤害增加了{$title_base}点！<br>";
+				}
 				//获取攻击方(pa)对伤害倍率施加的变化（连击、必杀、灵力武器发挥了x%的威力） 返回的是一个数组 每个值是一个单独的系数
 				$damage_p = \revattr\get_damage_p_rev ($pa,$pd,$active);
 				//获取攻击方(pa)在造成伤害前触发的事件（检查pd身上是否有防御属性，pa是否触发了贯穿、冲击）
@@ -742,6 +765,7 @@ namespace revcombat
 				$log .= '<span class="lime">《Sun Is Shining》的温暖阳光化解了敌意，玩家之间的伤害归零！</span><br>';
 			}
 			$damage = \erc_damage($pa,$pd,$damage);
+			$damage = \title_battle_guard($pd,$damage);
 			\erc_hit($pa,$pd,$damage);
 			//将造成的最终伤害登记在$pa['final_damage']内
 			$pa['final_damage'] = $damage;
@@ -764,6 +788,7 @@ namespace revcombat
 		attack_settlement:
 		// 末次投掷等会在武器损耗时改成徒手，纸铠甲应记录本次实际命中的系别。
 		if(isset($pd['skill_set_paper']) && $damage > 0) $pd['paper_attack_kind'] = $pa['wep_kind'];
+		if($pd['type'] && $damage >= $pd['hp'] && (\title_reward_has($pa,103) || \title_reward_has($pa,104))) $pa['tr_weapon_kind'] = $pa['wep_kind'];
 		//经验结算
 		expup_rev($pa,$pd,$active);
 		//怒气结算
@@ -822,7 +847,7 @@ namespace revcombat
 	# 战斗结算流程：返回1=继续战斗；返回0=中止战斗；
 	# 这里第一个参数pa指的是杀人者(敌对方)视角，第二个参数pd指的是死者(受到伤害者)视角。不需要考虑papd具体是谁，只要按照这个规则传参就行
 	# active已经没用了……大概吧
-	function rev_combat_result(&$pa,&$pd,$active)
+	function rev_combat_result(&$pa,&$pd,$active,$weapon_hit=false)
 	{
 		global $log,$now;
 		if(function_exists('ruleset_combat_result_hook')) {
@@ -835,6 +860,19 @@ namespace revcombat
 		# 死者(受伤者)pd血量低于0时 结算击杀/复活事件
 		if($pd['hp']<= 0)
 		{
+			// 先用已有的免死和复活，留场时不登记死亡、遗言或击杀。
+			if($weapon_hit && !empty($pd['tr_last_two']) && empty($pd['clbpara']['tr_62'])
+				&& empty($pd['gg_flag']) && empty($pd['sp_death_flag']) && empty($pd['clbpara']['kimi_overloaded']) && $pa['type'] != 15) {
+				if(!revive_process($pa,$pd,$active)) {
+					$pd['clbpara']['tr_62'] = 1;
+					$pd['hp'] = 1;
+					$pd['state'] = 0;
+					$log .= "「活到最后」让{$pd['nm']}保住了最后1点生命，交战结束！<br>";
+					$pd['logsave'] = ($pd['logsave'] ?? '').'「活到最后」让你保住了最后1点生命！<br>';
+				}
+				unset($pa['coveratk_flag'],$pd['coveratk_flag']);
+				return 0;
+			}
 			# NPC二阶段处理：
 			# Adding additional check for 百命猫 here to prevent she coming back if she's killed enough times.
 			if($pd['club'] == 99 && $pd['type'] && ($pd['clbpara']['lifedestroyed'] ?? 0) < 111)

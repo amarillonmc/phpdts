@@ -3,6 +3,7 @@
 if (! defined('IN_GAME')) {
     exit('Access Denied');
 }
+require_once GAME_ROOT.'./include/game/title_rewards.func.php';
 
 /**
  * 处理社团卡物品
@@ -119,6 +120,18 @@ function item_club_card($itmn, &$data) {
             // 初始化元素合成缓存文件
             include_once GAME_ROOT . './include/game/elementmix.func.php';
             emix_spawn_info();
+            if ($club == 20 && empty($clbstatusa) && empty($clbpara['tr_74']) && title_reward_has($data,74)) {
+                global $gamecfg, $gamevars;
+                include config('elementmix',$gamecfg);
+                for ($i=0; $i<6; $i++) $data['element'.$i] += 100;
+                // 笔记将固定组合排在随机组合前面，按合并后的编号登记本局的两条。
+                $offset = count($submix_list);
+                foreach (array_rand($gamevars['rand_emixsubres'],2) as $key) {
+                    $clbpara['elements']['info']['sd']['sd'.($offset+$key)] = 1;
+                }
+                $clbpara['tr_74'] = 1;
+                $log .= '<br>失而复得的口袋里，六种元素各多了100份。笔记上还夹着两条本局的次要特征组合式！<br>';
+            }
         } elseif ($itme == 21) { // 码语行人特殊处理
             // Let's have some fun !
             $clbpara['dialogue'] = 'club21entry';

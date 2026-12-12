@@ -1,5 +1,6 @@
 <?php
 if(!defined('IN_GAME')) exit('Access Denied');
+require_once GAME_ROOT.'./include/game/title_rewards.func.php';
 
 function song_costs()
 {
@@ -599,6 +600,14 @@ function sing($sn){
 
 	// 记录唱歌动作
 	$pdata['clbpara']['achvars']['sing'] = 1;
+	// 按起唱地点和实扣歌魂返还，后续曲目自身的星标回传、歌魂槽变更照常生效。
+	if(empty($pgroup) && empty($clbpara['tr_125']) && title_reward_has($pdata,125) && isset(set_season_lines()[$pls])) {
+		$ss += $r;
+		$clbpara['tr_125'] = 1;
+		$chorus = array();
+		foreach(set_season_lines() as $town=>$line) if($town != $pls) $chorus[] = $plsinfo[$town];
+		$log .= '<span class="lime">'.implode('、',$chorus)."传来和声，为你送回了{$r}点歌魂！</span><br>";
+	}
 	if($sn !== 'Sun Is Shining' && empty($clbpara['songbook'][$sn])) {
 		$clbpara['songbook'][$sn] = 1;
 		$log .= '这首歌已铭刻在你的歌簿之中，今后无需装备卡片也能歌唱。<br>';

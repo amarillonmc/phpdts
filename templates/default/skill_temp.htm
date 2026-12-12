@@ -20,6 +20,13 @@
                         <span class="skilldesc">
                             <!--{eval $cdesc = parse_skilldesc($skid,$uidata);}-->
                             {$cdesc}
+                            <!--{if empty($no_skill_input) && in_array($skid,Array('tl_reward_46','tl_reward_85','tl_reward_112'),true)}-->
+                                <!--{if !empty($uidata['clbpara']['tr_'.$uidata['nick']])}-->
+                                    <span class="grey">本局已使用</span>
+                                <!--{else}-->
+                                    {template title_actions}
+                                <!--{/if}-->
+                            <!--{/if}-->
                         </span>
                     </td>
                     <td class="skilldesc_right b3">

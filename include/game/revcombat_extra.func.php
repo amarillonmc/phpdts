@@ -69,7 +69,10 @@ namespace revcombat
 		global $log,$now,$def_kind,$itemspkinfo;
 		$damage = \binglai_absorb($pd,$damage);
 		if(($pd['gg_flag'] ?? 0)==61 && $damage<$pd['hp']) unset($pd['gg_flag'],$pd['clbpara']['severe_head']);
+		$before = $pd['hp'];
 		$pd['hp'] = max(0,$pd['hp']-$damage);
+		if($damage < 0 && !empty($pa['tr_chaos_heal'])) $pa['clbpara']['tr_50'] = 1;
+		unset($pa['tr_chaos_heal']);
 		if($proto && $pd['hp'] <= 0 && $damage > 0 && empty($pd['gg_flag']) && empty($pd['sp_death_flag']) && empty($pd['clbpara']['kimi_overloaded']) && $pa['type'] != 15) {
 			$log .= '<span class="red">【警告】机体损伤超过设计极限！</span><br>';
 			foreach(Array('H','A','F','B') as $part) $log .= "实验装甲{$part}……应答消失。<br>";
@@ -91,7 +94,11 @@ namespace revcombat
 			}
 		}
 		unset($pd['paper_attack_kind']);
-		return rev_combat_result($pa,$pd,$active);
+		$result = rev_combat_result($pa,$pd,$active,$damage > 0);
+		// 脉冲等技能在扣血后的 attack_result_events 里才追加异常。
+		\title_reward_half_hp($pd,$before);
+		unset($pa['tr_weapon_kind']);
+		return $result;
 	}
 
 	# 初始化双方的攻击相关参数：

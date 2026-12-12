@@ -3,6 +3,7 @@
 if (! defined ( 'IN_GAME' )) {
 	exit ( 'Access Denied' );
 }
+require_once GAME_ROOT.'./include/game/title_rewards.func.php';
 
 // Handle gift box items
 function item_giftbox($itmn, &$data) {
@@ -100,12 +101,20 @@ function item_giftbox($itmn, &$data) {
 			$itemflag = explode("\r\n",$itemflag);
 			$rand = rand(0,count($itemflag)-1);
 			list($in,$ik,$ie,$is,$isk) = explode(',',$itemflag[$rand]);
-			if($clbpara['opened_pack']){
+			if(!empty($clbpara['opened_pack'])){
 				$in = '乌黑的脸'; # 给一个惩罚用物品
 				$ik = 'X';
 				$ie = 1;
 				$is = 1;
 				$isk = '';
+			} elseif($dice <= 888) {
+				$refund = 0;
+				if(title_reward_has($data,94)) $refund = $dice <= 550 ? 600 : 300;
+				elseif($dice <= 550 && title_reward_has($data,93)) $refund = 300;
+				if($refund) {
+					$money += $refund;
+					$log .= "福袋底还压着<span class=\"yellow\">{$refund}元</span>的回礼！<br>";
+				}
 			}
 			$clbpara['opened_pack'] = $oitm; //记录打开福袋
 		}

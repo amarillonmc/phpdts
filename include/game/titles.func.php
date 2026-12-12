@@ -169,6 +169,8 @@ function get_title_valid($n)
 {
 	global $title_valid;
 
+	if(isset($title_valid[$n]) && defined('TITLE_RANDOM_ENTRIES') && in_array((int)$n,TITLE_RANDOM_ENTRIES,true))
+		return $title_valid[$n] + title_reward_entry((int)$n);
 	if(!empty($title_valid[$n]))
 	{
 		return $title_valid[$n];

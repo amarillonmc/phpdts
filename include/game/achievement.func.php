@@ -5,6 +5,7 @@ if(!defined('IN_GAME')) {
 }
 include_once GAME_ROOT.'./include/game/wheelchair.func.php';
 include_once GAME_ROOT.'./include/game/achievement_routes.func.php';
+require_once __DIR__.'/title_rewards.func.php';
 
 # 初始化单个成就页面
 function init_achtabledata($ach)
@@ -166,14 +167,13 @@ function reset_daily_achievement($who)
 	return Array($daily['st']+$reset_daily_cd,$daily['ach']);
 }
 
-function check_mixitem_achievement_rev($nn,$item)
+function check_mixitem_achievement_rev($nn,$item,&$player=NULL)
 {
 	if(function_exists('get_current_ruleset_id') && get_current_ruleset_id() === 'FLASH') return;
 	global $now,$validtime,$starttime,$gamecfg,$name,$db,$gtablepre;
 	if(function_exists('race_account_name')) $nn = race_account_name($nn);
 	
-	$done = 0;
-	$atotal = Array();
+	$c1 = $c2 = $done = $daily_count = 0;
 	//1. 快速KEY弹成就
 	if ($item=="【KEY系催泪弹】")
 	{
@@ -199,7 +199,7 @@ function check_mixitem_achievement_rev($nn,$item)
 				$alvl ++;
 				done_achievement_rev($aid,$alvl,$nn);
 				//日常任务统计成就 600 计数+1
-				$atotal[600] += 1;
+				$daily_count++;
 			}
 		}
 	}
@@ -729,11 +729,7 @@ function check_mixitem_achievement_rev($nn,$item)
 	//新版成就切糕、积分结算汇总到此
 	if(!empty($c1)) $db->query("UPDATE {$gtablepre}users SET credits=credits+$c1 WHERE username='".$nn."'" );
 	if(!empty($c2)) wheelchair_award_credits2($nn,$c2);
-	if(!empty($atotal))
-	{
-		foreach($atotal as $aid => $anums) 
-			check_nums_achievement($nn,$aid,$anums);
-	}
+	if($daily_count) check_nums_achievement($nn,600,$daily_count,$player);
 	return;
 }
 
@@ -779,7 +775,7 @@ function check_club25_achievement($who,$winmode,$data=NULL)
 
 //新版结局成就检测机制：加入团队胜利兼容
 //function check_end_achievement_rev($w,$m)
-function check_end_achievement_rev($w,$m,$data=NULL)
+function check_end_achievement_rev($w,$m,&$data=NULL)
 {
 	global $now,$validtime,$starttime,$gamecfg,$name,$db,$gtablepre;
 	$w = ending_routes_achievement_account($data, $w);
@@ -787,7 +783,7 @@ function check_end_achievement_rev($w,$m,$data=NULL)
 	$c1 = $c2 = 0;
 
 	$done = 0;
-	$atotal = Array();
+	$daily_count = 0;
 	if(!empty($data['clbpara']) && !is_array($data['clbpara'])) $data['clbpara'] = get_clbpara($data['clbpara']);
 	check_club24_achievement($data);
 	check_club25_achievement($w,$m,$data);
@@ -975,23 +971,19 @@ function check_end_achievement_rev($w,$m,$data=NULL)
 			$alvl ++;
 			done_achievement_rev($aid,$alvl,$w);
 			//日常任务统计成就 600 计数+1
-			$atotal[600] += 1;
+			$daily_count++;
 		}
 	}
 	//新版成就切糕、积分结算汇总到此
 	if(!empty($c1)) $db->query("UPDATE {$gtablepre}users SET credits=credits+$c1 WHERE username='".$w."'" );
 	if(!empty($c2)) wheelchair_award_credits2($w,$c2);
-	if(!empty($atotal))
-	{
-		foreach($atotal as $aid => $anums) 
-			check_nums_achievement($nn,$aid,$anums);
-	}
+	if($daily_count) check_nums_achievement($w,600,$daily_count,$data);
 	return;
 }
 
 //新版击杀成就检测：pa击杀pd
 //function check_battle_achievement_rev($n,$is_npc,$killname,$wp)
-function check_battle_achievement_rev($pa,$pd)
+function check_battle_achievement_rev(&$pa,$pd)
 {
 	if(function_exists('get_current_ruleset_id') && get_current_ruleset_id() === 'FLASH') return;
 	global $gamestate,$gamecfg,$db,$gtablepre;
@@ -1007,8 +999,8 @@ function check_battle_achievement_rev($pa,$pd)
 	$is_tplayer = $pa['ip'] == $pd['ip'] ? 0 : 1;
 	// 获取pa当前的每日任务列表
 	$daily = check_daily_achievement($nn,1);
-	//是否需要将完成过的成就统计到另一个成就里，如果有，将成就编号和完成次数汇总到下面这个数组里，在函数尾部一同处理
-	$atotal = Array();
+	// 一次击杀可能同时完成多项日常，按新完成的项数结算。
+	$c1 = $c2 = $daily_count = 0;
 
 	# 击杀玩家成就
 	if (!$is_npc && $pd['name'] != $nn)
@@ -1046,7 +1038,7 @@ function check_battle_achievement_rev($pa,$pd)
 				$alvl ++;
 				done_achievement_rev($aid,$alvl,$nn);
 				//日常任务统计成就 600 计数+1
-				$atotal[600] += 1;
+				$daily_count++;
 			}
 		}
 
@@ -1148,7 +1140,7 @@ function check_battle_achievement_rev($pa,$pd)
 				$alvl ++;
 				done_achievement_rev($aid,$alvl,$nn);
 				//日常任务统计成就 600 计数+1
-				$atotal[600] += 1;
+				$daily_count++;
 			}
 		}
 
@@ -1369,7 +1361,7 @@ function check_battle_achievement_rev($pa,$pd)
 			$alvl ++;
 			done_achievement_rev($aid,$alvl,$nn);
 			//日常任务统计成就 600 计数+1
-			$atotal[600] += 1;
+			$daily_count++;
 		}
 	}
 	//4. 推倒红暮成就
@@ -1546,7 +1538,7 @@ function check_battle_achievement_rev($pa,$pd)
 			$alvl ++;
 			done_achievement_rev($aid,$alvl,$nn);
 			//日常任务统计成就 600 计数+1
-			$atotal[600] += 1;
+			$daily_count++;
 		}
 	}
 	//57. 击杀回声成就 
@@ -1578,20 +1570,16 @@ function check_battle_achievement_rev($pa,$pd)
 	if(!empty($c1)) $db->query("UPDATE {$gtablepre}users SET credits=credits+$c1 WHERE username='".$nn."'" );
 	if(!empty($c2)) wheelchair_award_credits2($nn,$c2);
 	//成就计数结算
-	if(!empty($atotal))
-	{
-		foreach($atotal as $aid => $anums) 
-			check_nums_achievement($nn,$aid,$anums);
-	}
+	if($daily_count) check_nums_achievement($nn,600,$daily_count,$pa);
 }
 
 
-function check_item_achievement_rev($nn,$i,$ie,$is,$ik,$isk)
+function check_item_achievement_rev($nn,$i,$ie,$is,$ik,$isk,&$player=NULL)
 {
 	if(function_exists('race_account_name')) $nn = race_account_name($nn);
 	global $gamecfg,$name,$db,$gtablepre,$now,$starttime,$gamestate;
 	
-	$atotal = Array();
+	$c1 = $c2 = $daily_count = 0;
 
 	//解离相关
 	if($i == '『G.A.M.E.O.V.E.R』')
@@ -1670,7 +1658,7 @@ function check_item_achievement_rev($nn,$i,$ie,$is,$ik,$isk)
 				$alvl ++;
 				done_achievement_rev($aid,$alvl,$nn);
 				//日常任务统计成就 600 计数+1
-				$atotal[600] += 1;
+				$daily_count++;
 			}
 		}
 	}
@@ -1703,7 +1691,7 @@ function check_item_achievement_rev($nn,$i,$ie,$is,$ik,$isk)
 				$alvl ++;
 				done_achievement_rev($aid,$alvl,$nn);
 				//日常任务统计成就 600 计数+1
-				$atotal[600] += 1;
+				$daily_count++;
 			}
 		}
 	}
@@ -1871,11 +1859,7 @@ function check_item_achievement_rev($nn,$i,$ie,$is,$ik,$isk)
 	if(!empty($c1)) $db->query("UPDATE {$gtablepre}users SET credits=credits+$c1 WHERE username='".$nn."'" );
 	if(!empty($c2)) wheelchair_award_credits2($nn,$c2);
 	//成就计数结算
-	if(!empty($atotal))
-	{
-		foreach($atotal as $aid => $anums) 
-			check_nums_achievement($nn,$aid,$anums);
-	}
+	if($daily_count) check_nums_achievement($nn,600,$daily_count,$player);
 	return;
 }
 
@@ -1902,7 +1886,7 @@ function check_misc_achievement_rev(&$pa)
 
 	$c1 = $c2 = 0;
 	$done = 0;
-	$atotal = Array();
+	$daily_count = 0;
 	// 旧版成就参数兼容
 	$is_player = $pa['type'] ? 0 : 1;
 	$nn = ending_routes_achievement_account($pa);
@@ -2101,7 +2085,7 @@ function check_misc_achievement_rev(&$pa)
 					$alvl ++;
 					done_achievement_rev($aid,$alvl,$nn);
 					//日常任务统计成就 600 计数+1
-					$atotal[600] += 1;
+					$daily_count++;
 				}
 			}
 		}
@@ -2121,7 +2105,7 @@ function check_misc_achievement_rev(&$pa)
 					$alvl ++;
 					done_achievement_rev($aid,$alvl,$nn);
 					//日常任务统计成就 600 计数+1
-					$atotal[600] += 1;
+					$daily_count++;
 				}
 			}
 		}
@@ -2130,16 +2114,12 @@ function check_misc_achievement_rev(&$pa)
 	if(!empty($c1)) $db->query("UPDATE {$gtablepre}users SET credits=credits+$c1 WHERE username='".$nn."'" );
 	if(!empty($c2)) wheelchair_award_credits2($nn,$c2);
 	//成就计数结算
-	if(!empty($atotal))
-	{
-		foreach($atotal as $aid => $anums) 
-			check_nums_achievement($nn,$aid,$anums);
-	}
+	if($daily_count) check_nums_achievement($nn,600,$daily_count,$pa);
 	return;
 }
 
 //为其他成就计数的成就
-function check_nums_achievement($nn,$aid,$anums=1)
+function check_nums_achievement($nn,$aid,$anums=1,&$player=NULL)
 {
 	if(function_exists('race_account_name')) $nn = race_account_name($nn);
 	global $gamestate,$gamecfg,$db,$gtablepre;
@@ -2148,6 +2128,8 @@ function check_nums_achievement($nn,$aid,$anums=1)
 	//每日任务计数成就
 	if($aid == 600)
 	{
+		$c1 = $c2 = $done = 0;
+		if($player) title_reward_daily($player,$anums);
 		$alvl = check_achievement_rev($aid,$nn);
 		$achlist = get_achlist($aid);
 		$avars = fetch_achievement_rev($aid,$nn)+$anums;

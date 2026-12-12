@@ -10,6 +10,7 @@ namespace revattr
 	include_once GAME_ROOT.'./include/game/revattr.calc.php';
 	include_once GAME_ROOT.'./include/game/revattr_extra.func.php';
 	include_once GAME_ROOT.'./include/game/ending_combat.func.php';
+	require_once GAME_ROOT.'./include/game/title_battle.func.php';
 
 	# 获取真实攻击类别
 	function get_wep_kind(&$pa,$wep_kind='',$pd_range=NULL)
@@ -779,6 +780,14 @@ namespace revattr
 					do{
 						$pa['wep_imp_times'] = generate_ndnumbers($min_imp_times,$max_imp_times)[0];
 					}while(empty($pa['wep_imp_times']));
+				}
+			}
+			if(title_reward_has($pa,50)) {
+				if($damage < 0) $pa['tr_chaos_heal'] = 1;
+				elseif(!empty($pa['clbpara']['tr_50'])) {
+					unset($pa['clbpara']['tr_50']);
+					$damage = min($maxdmg,$damage*2);
+					$log .= '「加倍下注」让这次混沌伤害翻倍，最多达到混沌上限！<br>';
 				}
 			}
 			# 结算
@@ -1843,6 +1852,12 @@ namespace revattr
 			if($ex_dmg)
 			{
 				$ex_dmg = ceil($ex_dmg);
+				if(in_array($ex,Array('u','i','f','k'),true) && title_reward_has($pd,72) && ($pd['clbpara']['tr_72'] ?? 0) < 2) {
+					$pd['clbpara']['tr_72'] = ($pd['clbpara']['tr_72'] ?? 0)+1;
+					$ex_dmg -= min(600,floor($ex_dmg/2));
+					$pd['rage'] = min(255,$pd['rage']+30);
+					$log .= "被「冰炎合练」削弱，{$pd['nm']}获得了30点怒气！";
+				}
 				if(!empty($pa['ex_dmgdef_log'])) $log .= "被防御效果抵消了！仅";
 				$log .= "造成了<span class=\"red\">{$ex_dmg}</span>点伤害！";
 				if(!empty($pa['ex_dmginf_log'])) $log .= "并使{$pd['nm']}{$exdmginf[$pa['ex_dmginf_log']]}了！";
@@ -2524,6 +2539,12 @@ namespace revattr
 
 		# 检查成就502
 		if ($pa['wep_name'] == '翼人的羽毛') $pa['clbpara']['achvars']['ach502'] = $pa['final_damage'];
+		if($pa['wep_name'] === '翼人的羽毛' && $pa['wep'] === '翼人的羽毛' && $pa['final_damage'] >= 7230
+			&& title_reward_has($pa,101) && empty($pa['clbpara']['tr_101'])) {
+			$pa['clbpara']['tr_101'] = 1;
+			$pa['wepe'] += 72;
+			$log .= "「空真理」让{$pa['nm']}手中的翼人的羽毛效果提高了72！<br>";
+		}
 
 		# 「劫掠」技能判定（最后一步头衔）：攻击NPC命中时有概率直接汲取NPC携带的金钱
 		if (isset($pa['skill_tl_finalloot']) && $pd['type'] > 0 && $pd['money'] > 0 && $pa['hitrate_times'] > 0)
@@ -2720,9 +2741,7 @@ namespace revattr
 				} elseif($player['pid'] == $pd['pid']) {
 					$pd['hp'] = $player['hp']; $pd['clbpara'] = $player['clbpara'];
 				} else {
-					$hp = (int)$player['hp']; $pid = (int)$player['pid'];
-					$para = bin2hex(json_encode($player['clbpara'],JSON_UNESCAPED_UNICODE));
-					$db->query("UPDATE {$tablepre}players SET hp='$hp',clbpara=X'$para' WHERE pid='$pid'");
+					\title_battle_save_splash($player,$new_hp+$actual_damage);
 				}
 			}
 		}
@@ -2740,6 +2759,7 @@ namespace revattr
 
 		if(strpos($pa['inf'],$infnm) === false)
 		{
+			if($infnm === 'h' && title_helmet_block($pa)) return 0;
 			if($infnm === 'p') unset($pa['clbpara']['c25_poison_owner']);
 			$pa['inf'] .= $infnm;
 			//$pa['combat_inf'] .= $infnm;

@@ -71,6 +71,7 @@ function item_npc($itmn, &$data) {
         $log .= '世界响应着这旋律，产生了异变……<br>';
         wthchange($itm, $itmsk, 1, $data);
         addnews($now, 'thiphase', $name, $nick);
+        if(($GLOBALS['current_ruleset_config']['title_system'] ?? 2) >= 2) $gamevars['tr_90'] = ($gamevars['tr_90'] ?? 0) + 1;
         $hack = 1;
         $gamevars['apis'] = $gamevars['api'] = 3;
         $log .= '因为破灭之歌的作用，全部锁定被打破了！<br>';

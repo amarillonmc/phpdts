@@ -7,6 +7,8 @@ function event(){
 	global $mode,$log,$hp,$sp,$inf,$pls,$rage,$money;
 	global $mhp,$msp,$wp,$wk,$wg,$wc,$wd,$wf;
 	global $rp,$killnum,$state;
+	global $pdata;
+	$had_head_injury = strpos($inf,'h') !== false;
 	//没有事件的地图返回默认值0，有事件的地图返回1。地图内没有事件会继续推进探索判定。
 	$event = 0;
 	$dice1 = rand(0,5);
@@ -67,7 +69,6 @@ function event(){
 		$event = 1;	
 	} elseif($pls == 4) { //索拉利斯
 	} elseif($pls == 5) { //指挥中心
-		global $pdata;
 		if(function_exists('ending_routes_enabled') && ending_routes_enabled() && empty($pdata['clbpara']['xharmer_event']) && rand(1,100)<=25) {
 			$pdata['clbpara']['xharmer_event']=1;
 			$pdata['clbpara']['dialogue']='xharmer_meet';
@@ -635,6 +636,11 @@ function event(){
 	}else {
 	}
 
+	// 部分地图事件直接写入多处伤势，安全帽只抵消本次新增的头伤。
+	if(!$had_head_injury && strpos($inf,'h') !== false && !empty($pdata['arhs'])) {
+		require_once GAME_ROOT.'./include/game/title_battle.func.php';
+		if(title_helmet_block($pdata)) $inf = str_replace('h','',$inf);
+	}
 	if($hp<=0 && $state < 10){
 //		global $now,$alivenum,$deathnum,$name,$state;
 //		$hp = 0;

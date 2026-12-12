@@ -13,6 +13,7 @@ include_once GAME_ROOT.'./include/game/revbattle.calc.php';
 include_once GAME_ROOT.'./include/game/revcombat.func.php';
 include_once GAME_ROOT.'./include/game/revevent.func.php';
 include_once GAME_ROOT.'./include/game/quest.func.php';
+include_once GAME_ROOT.'./include/game/title_search.func.php';
 
 function check_can_move($pls,$pgroup,$moveto)
 {
@@ -155,6 +156,7 @@ function move($moveto = 99,&$data=NULL)
 	}
 
 	$log .= $areainfo[$pls].'<br>';
+	if(($nick ?? 0) == 110) title_search_sync($data);
 
 	# 移动到指定地点，结算移动探索事件
 	move_search_events($data,'move');
@@ -261,7 +263,15 @@ function search(&$data=NULL)
 	}
 
 	$enemyrate = \revbattle\calc_meetman_rate($data);
+	$before_discover = strlen($log);
 	$empty_search = discover($enemyrate,$data) === false;
+	if($hp > 0) {
+		if($empty_search && empty($clbpara['tr_117']) && title_reward_has($data,117)) {
+			$clbpara['tr_117'] = 1;
+			$log .= substr($log,$before_discover).'刚才是不是来过了？<br>';
+		}
+		if(!$empty_search) title_search_window($data,89);
+	}
 	if($empty_search && !$moved && $burnhp > 0 && $hp > 0 && set_skill_equipped($data,'set_jm'))
 	{
 		$hp += $burnhp;
@@ -281,7 +291,7 @@ function search(&$data=NULL)
 # 计算移动 & 探索消耗的SP & HP
 function calc_move_search_sp_cost(&$data,$act,&$burnhp=NULL)
 {
-	global $log,$movesp,$movehp,$inf_move_sp,$actlog;
+	global $log,$movesp,$movehp,$inf_move_sp,$actlog,$now,$starttime,$weather;
 	extract($data,EXTR_REFS);
 	$burnhp = 0;
 	if(function_exists('ending_routes_enabled') && ending_routes_enabled()) {
@@ -292,6 +302,7 @@ function calc_move_search_sp_cost(&$data,$act,&$burnhp=NULL)
 	# 移动&探索的消耗基数
 	$costsp = $movesp;
 	if(function_exists('talent_bonus') && talent_bonus($data,'action_sp')) $costsp=max(1,$costsp-talent_bonus($data,'action_sp'));
+	$move_base = $costsp;
 	# 代偿移动&探索的消耗系数
 	$costspr = $movehp;
 
@@ -327,7 +338,11 @@ function calc_move_search_sp_cost(&$data,$act,&$burnhp=NULL)
 		}
 	}
 	# 宛如疾风消耗减少
-	if($club == 6) $costsp -= $lvl>=20 ? 14 : 10+floor($lvl/5);
+	if($club == 6) {
+		$discount = $lvl>=20 ? 14 : 10+floor($lvl/5);
+		$costsp -= $discount;
+		$move_base -= $discount;
+	}
 	# 「流星」头衔效果：探索消耗体力-20%，在清水池探索消耗体力-40%
 	if($act == 'search' && isset($nick) && $nick == 2) {
 		$costsp = max(1, round($costsp * ($pls == 7 ? 0.6 : 0.8)));
@@ -339,14 +354,22 @@ function calc_move_search_sp_cost(&$data,$act,&$burnhp=NULL)
 	if(function_exists('laika_action_sp_cost')) $costsp=laika_action_sp_cost($data,$costsp,$act);
 	if(function_exists('raid_action_sp_cost')) $costsp=raid_action_sp_cost($data,$costsp,$act);
 
+	// 只抵扣本人通常支付的基础体耗，伤势、束缚等额外支出仍按原成本计算。
+	$silver = $act === 'move' && !$horizon && $weather != 11 && $now >= $starttime && $now < $starttime+1500
+		&& ($clbpara['tr_109'] ?? 0) < 25 && title_reward_has($data,109);
+	if($silver) {
+		if(function_exists('race_move_cost')) $move_base = race_move_cost($data,$move_base,$act);
+		$costsp = max(0,$costsp-max(0,$move_base));
+	}
 	// 下肢破坏是固定体力支出，不能用视界反转、飞行或生命代偿绕过。
 	if($act==='move' && function_exists('severe_effective') && severe_effective($data,'lower'))
 	{
+		$silver = false;
 		$costsp=(int)ceil($msp*.8);
 		if($sp<$costsp) { $log.='双腿受到严重损伤，需要至少八成体力才能移动。<br>'; return false; }
 		$sp-=$costsp; $flag='sp';
 	}
-	elseif($$actpoint > $costsp)
+	elseif($$actpoint > $costsp || ($silver && !$costsp))
 	{
 		$$actpoint -= $costsp;
 		$flag = $actpoint;
@@ -365,6 +388,10 @@ function calc_move_search_sp_cost(&$data,$act,&$burnhp=NULL)
 	}
 
 	$actlog = $flag == 'hp' ? "燃烧了<span class=\"red\">{$costsp}</span>点生命" : "消耗了<span class=\"yellow\">{$costsp}</span>点体力";
+	if($silver) {
+		$clbpara['tr_109'] = ($clbpara['tr_109'] ?? 0)+1;
+		$actlog = '「抢先一步」免除基础体耗，'.$actlog;
+	}
 	return $flag;
 }
 
@@ -912,14 +939,29 @@ function discover($schmode = 0,&$data=NULL,$catstep=false)
 		$fstrp = club25_pick_trap($data,$traprows,$trap_dice,$trap_max_obbs);
 		if($fstrp)
 		{
+			$tid = $fstrp['tid'];
+			$db->query("DELETE FROM {$tablepre}maptrap WHERE tid='$tid'");
+			$recover = $fstrp['itmk'] === 'TO' && $fstrp['itms'] > 0 && (string)$fstrp['itmsk'] === (string)$pid
+				&& ($clbpara['tr_84'] ?? 0) < 2 && title_reward_has($data,84);
+			if($recover && !$db->affected_rows()) {
+				$log .= '陷阱已经被拆除了。<br>';
+				$mode = 'command';
+				return false;
+			}
 			$itm0=$fstrp['itm'];
 			$itmk0=$fstrp['itmk'];
 			$itme0=$fstrp['itme'];
 			$itms0=$fstrp['itms'];
 			$itmsk0=$fstrp['itmsk'];
 			$itmpara0 = $fstrp['itmpara'];
-			$tid = $fstrp['tid'];
-			$db->query("DELETE FROM {$tablepre}maptrap WHERE tid='$tid'");
+			if($recover) {
+				$clbpara['tr_84'] = ($clbpara['tr_84'] ?? 0)+1;
+				$itmk0 = 'TN';
+				$itmsk0 = '';
+				$mode = 'itemfind';
+				$log .= "「自己人」你安全拆回了自己布置的陷阱<span class=\"yellow\">{$itm0}</span>。<br>";
+				return;
+			}
 			itemfind($data);
 			return;
 		}
@@ -1051,6 +1093,7 @@ function discover($schmode = 0,&$data=NULL,$catstep=false)
 		{
 			if($edata['hp'] > 0)
 			{
+				title_search_meet($data,$edata);
 				//if(isset($edata['clbpara'])) $edata['clbpara']=get_clbpara($edata['clbpara']);
 				//发现队友
 				if($teamID&&(!$fog)&&($gamestate<40)&&($teamID == $edata['teamID']))

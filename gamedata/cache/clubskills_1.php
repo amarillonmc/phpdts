@@ -2582,4 +2582,12 @@ require config('club24skills',1);
 require config('club25skills',1);
 require config('fcgskills',1);
 require config('ending_skills',1);
+if(($current_ruleset_config['title_system'] ?? 2) >= 2) {
+	foreach(require __DIR__.'/title_rewards_1.php' as $tid => $reward) {
+		if(!$reward[0]) continue;
+		$cskills['tl_reward_'.$tid] = Array('name'=>$reward[0], 'desc'=>$reward[1],
+			'tags'=>Array(in_array($tid,Array(46,85,112),true) ? 'active' : 'passive'));
+	}
+	unset($tid,$reward);
+}
 ?>

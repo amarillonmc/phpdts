@@ -98,7 +98,8 @@ function calc_trap_damage(&$pa,$pd=NULL,$playerflag=0,$selflag=0)
 	if($pa['itmk0'] == 'TOe'){
 		$log .= "<br>突然从地上窜出了四个大只佬！<br>他们似乎对你做了什么不可描述的事情……<br>
 		总之在他们心满意足地沉回地面之后，你头晕目眩地站了起来。<br>";
-		$pa['inf'] = 'hbafpuie';
+		require_once GAME_ROOT.'./include/game/title_battle.func.php';
+		$pa['inf'] = strpos($pa['inf'],'h') === false && title_helmet_block($pa) ? 'bafpuie' : 'hbafpuie';
 		$damage = 300;
 		return $damage;
 	}
@@ -598,7 +599,7 @@ function itemget(&$data=NULL,$source='pickup')
 }
 
 
-function itemdrop($item,&$data=NULL) {
+function itemdrop($item,&$data=NULL,$erase=false) {
 	global $db,$tablepre,$log,$mode,$nosta;
 
 	if(!isset($data))
@@ -688,7 +689,10 @@ function itemdrop($item,&$data=NULL) {
 		octitem_rotate($theitem, 7);
 	}
 
-	if(strpos($itmsk,'v')!==false)
+	if($erase) {
+		$log .= '「退格键」擦去了'.htmlspecialchars($itm,ENT_QUOTES,'UTF-8').'。<br>';
+	}
+	elseif(strpos($itmsk,'v')!==false)
 	{
 		$log .= "{$itm}在地上化作点点碎片，随风消逝了。<br>";
 		$log .= "你摧毁了<span class=\"red\">$itm</span>。<br>";
@@ -1727,6 +1731,7 @@ function change_subwep($s=2,&$data=NULL)
 
     if(!$sweplog) $log .= '你左手交叠右手，大喝一声：“我特殊召唤两个拳头！”<br>';
     else $log .= $sweplog."。<br>";
+    if((int)($data['nick'] ?? 0) === 115) title_reward_weapon($data);
     process_set_item_effects($data,true);
 
     return;

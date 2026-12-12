@@ -8,7 +8,8 @@ function set_command_check($ok,$msg) {
 	echo "PASS: $msg\n";
 }
 function set_command_request($player,$skill='nurse') {
-	file_put_contents('request.json',json_encode(array($player,array('mode'=>'revskpts','command'=>'upgskill_set_'.$skill))));
+	$post = is_array($skill) ? $skill : array('mode'=>'revskpts','command'=>'upgskill_set_'.$skill);
+	file_put_contents('request.json',json_encode(array($player,$post)));
 	if(is_file('player.json')) unlink('player.json');
 	exec(escapeshellarg(PHP_BINARY).' -d short_open_tag=1 command.php',$lines,$status);
 	$reply=json_decode(implode("\n",$lines),true);
@@ -29,7 +30,8 @@ if(!defined('CURSCRIPT')) {
 		file_put_contents('include/game/revbattle.func.php','<?php namespace revbattle; function findenemy_rev($p) { $GLOBALS["cmd"]="enemy:".$p["pid"]; }');
 		file_put_contents('include/game/battle.func.php','<?php function findcorpse($p) { $GLOBALS["cmd"]="corpse:".$p["pid"]; }');
 		foreach(array('revclubskills_extra.func','special.func','song.inc','setitems.func','club23.func','club24.func','club25.func',
-			'club25.items','aievent_minion.func','race.func','mianhuping.func','flash_skills.func','build_skills.func','laika_skills.func','raid_skills.func') as $file)
+			'club25.items','aievent_minion.func','race.func','mianhuping.func','flash_skills.func','build_skills.func','laika_skills.func','raid_skills.func',
+			'title_rewards.func','title_search.func','itemmain.func','fcg_skills.func') as $file)
 			copy($repo.'include/game/'.$file.'.php','include/game/'.$file.'.php');
 		copy($repo.'include/talent.func.php','include/talent.func.php');
 
@@ -53,6 +55,24 @@ if(!defined('CURSCRIPT')) {
 		list($p,$html)=set_command_request(array('action'=>'enemy','bid'=>2)+$base);
 		set_command_check($html['cmd']==='enemy:2' && $p['action']==='enemy' && $p['bid']===2 && $p['weps']===1 && $p['inf']==='pu'
 			&& strpos($html['log'],'请先处理当前遭遇')!==false,'敌人面前拒绝打针，保留遭遇且不消耗');
+
+		$use = array('mode'=>'revskpts','command'=>'title_use_nurse_wep_0','title_turn'=>'0');
+		$wardrobe = array('nick'=>112,'clbpara'=>array('skill'=>array('tl_reward_112')),'wep'=>'拳头','wepk'=>'WN','action'=>'corpse','bid'=>2)+$base;
+		list($p,$html)=set_command_request($wardrobe,$use);
+		set_command_check($html['cmd']==='corpse:2' && $p['itm1']==='针筒' && $p['itms1']===1 && $p['clbpara']['tr_112']===1,'尸体页领取更衣室缺件并保存');
+		list($p,$html)=set_command_request($p,array('title_turn'=>'1')+$use);
+		set_command_check(empty($p['itms2']) && $p['itms1']===1 && strpos($html['log'],'无法使用')!==false,'重读后即使更新指令次数也不能再次领取');
+		$erase = array('nick'=>85,'clbpara'=>array('skill'=>array('tl_reward_85')),'sp'=>1,'msp'=>100,
+			'itm1'=>'废纸','itmk1'=>'X','itme1'=>3,'itms1'=>2,'itmsk1'=>'','itmpara1'=>array('old'=>1))+$item+$base;
+		$delete = array('command'=>'title_use_erase_1')+$use;
+		list($p,$html)=set_command_request($erase,$delete);
+		set_command_check($html['cmd']==='itemfind' && array_intersect_key($p,$item)===$item && $p['sp']===29 && !$p['itms1'] && !$p['itmpara1'],'退格键删除整格、保留手中物品和发现页');
+		list($p,$html)=set_command_request(array('cmdnum'=>1)+$erase,$delete);
+		set_command_check($p['itms1']===2 && $p['sp']===1,'过期的删除指令不能删除新物品');
+		list($p,$html)=set_command_request(array('itmsk1'=>'V')+$erase,$delete);
+		set_command_check($p['itms1']===2 && empty($p['clbpara']['tr_85']),'不可丢弃物不能被删除');
+		list($p,$html)=set_command_request(array('action'=>'enemy','bid'=>2)+$wardrobe,$use);
+		set_command_check($html['cmd']==='enemy:2' && empty($p['itms1']) && empty($p['clbpara']['tr_112']),'遭遇时不能领缺件或绕过战斗');
 	} finally {
 		foreach(array_merge(glob('include/game/*'),glob('include/*.php'),glob('*.php'),glob('*.json')) as $file) unlink($file);
 		rmdir('include/game'); rmdir('include'); chdir($cwd); rmdir($dir);
@@ -66,7 +86,9 @@ define('TPLDIR','templates');
 ob_start();
 require $repo.'include/resources.func.php';
 require $repo.'include/game/revclubskills.func.php';
-require $repo.'include/game/itemmain.func.php';
+require GAME_ROOT.'include/game/itemmain.func.php';
+require GAME_ROOT.'include/game/fcg_skills.func.php';
+require GAME_ROOT.'include/game/title_search.func.php';
 require $repo.'include/game/ending_routes.func.php';
 require config('clubskills');
 require config('resources');
@@ -83,6 +105,8 @@ $db=new class {
 };
 function config($file,$version=1) { return $GLOBALS['repo'].'gamedata/cache/'.$file.'_'.$version.'.php'; }
 function get_clbpara($v) { return is_array($v) ? $v : (json_decode($v,true) ?: array()); }
+function get_itmsk_array($v) { return str_split($v); }
+function openfile($file) { return file($file); }
 function fetch_playerdata_by_name($name) { $data=$GLOBALS['fixture']; reload_set_items($data); return $data; }
 function fetch_playerdata_by_pid($pid) { return array('pid'=>$pid,'hp'=>$GLOBALS['fixture']['action']==='enemy' ? 100 : 0,'pls'=>1,'pgroup'=>0); }
 function player_save($data) { file_put_contents('player.json',json_encode($data)); }
