@@ -9,7 +9,7 @@
 | 想玩什么 | 从这里读起 |
 | --- | --- |
 | 接续正式服进度 | [大房间与四条结局](#main-room) · [战场手册](#field-guide) · [界面与账户](#lobby) |
-| 试一局新玩法 | [莱卡的进击](#laika) · [暴走笼中鸟](#raid) · [AN:OTHER](#another) · [帧间电梯](#elevator) · [闪回](#flash) |
+| 试一局新玩法 | [莱卡的进击](#laika) · [暴走笼中鸟](#raid) · [湾城饥饿游戏](#another) · [帧间电梯](#elevator) · [闪回](#flash) |
 | 留下一份跨局收藏 | [种火收集游戏](#fcg) · [重构湾城](#build) |
 | 回到旧战场 | [ACBRA 2009](#classic09) · [ACDTS 2011](#classic11) · [298SP4](#classic298) · [ALL RANDOM](#random) · [YELLOWKNIFE](#yellow) |
 | 在先锋服玩到了 Pre7 | [Ｐｒｅ７版本后更改](#after-pre7) |
@@ -122,7 +122,7 @@
 
 <a id="laika"></a>
 
-## 莱卡的进击
+## LAIKA ADVENT：莱卡的进击
 
 ![莱卡展开内衬星空的白披风，注视倾斜的星辰天平](banners/laika.jpg)
 
@@ -142,7 +142,7 @@
 
 <a id="another"></a>
 
-## AN:OTHER
+## AN:OTHER：湾城饥饿游戏
 
 ![隔离护卫的琥珀色面罩亮起，优胜者镜像越过路障追向补给气球](banners/another.jpg)
 
