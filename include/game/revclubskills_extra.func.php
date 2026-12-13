@@ -39,6 +39,15 @@
 			global $c23_patch_mode;
 			return club23_skill($sk,$data,isset($c23_patch_mode) ? $c23_patch_mode : '');
 		}
+		if($event == 'club22_ember')
+		{
+			include_once GAME_ROOT.'./include/game/club22.func.php';
+			global $c22_slot,$c22_act,$c22_seed;
+			$slot_in = isset($_POST['c22_slot']) ? $_POST['c22_slot'] : (isset($c22_slot) ? $c22_slot : 0);
+			$act_in = isset($_POST['c22_act']) ? $_POST['c22_act'] : (isset($c22_act) ? $c22_act : '');
+			$seed_in = isset($_POST['c22_seed']) ? $_POST['c22_seed'] : (isset($c22_seed) ? $c22_seed : '');
+			return club22_ember_skill($data,$slot_in,is_scalar($act_in) ? (string)$act_in : '',is_scalar($seed_in) ? (string)$seed_in : '');
+		}
 
 		# 事件：未来战士·寻物
 		if($event == 'tl_timescout')

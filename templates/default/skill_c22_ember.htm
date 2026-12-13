@@ -1,0 +1,40 @@
+<!--{eval include_once GAME_ROOT.'./include/game/club22.func.php'; $skid = 'c22_ember'; $cskill = $cskills[$skid]; $cdesc = parse_skilldesc($skid,$uidata); $c22_cfg = club22_ember_config(); $c22_para = get_clbpara($uidata['clbpara']); $c22_slots_state = isset($c22_para['skillpara']['c22_ember']['slots']) && is_array($c22_para['skillpara']['c22_ember']['slots']) ? $c22_para['skillpara']['c22_ember']['slots'] : array(); $c22_ulvl = isset($uidata['lvl']) ? (int)$uidata['lvl'] : 0;}-->
+<tr>
+    <td class="b1" width="40"><span>{$cskill['name']}</span></td>
+    <td class="b3">
+        <div class="skilldesc" style="text-align:left; padding:4px;">{$cdesc}</div>
+        <!--{if empty($no_skill_input)}-->
+        <table class="skilltable" style="width:100%; margin-top:4px;">
+            <!--{loop $c22_cfg['slots'] $c22_sid $c22_need_lvl}-->
+            <tr>
+                <td class="b2" width="52"><span>第{$c22_sid}页</span></td>
+                <!--{if $c22_ulvl < $c22_need_lvl}-->
+                <td class="skilldesc_left b3"><span class="grey">角色达到 {$c22_need_lvl} 级时解锁</span></td>
+                <td class="skilldesc_right b3"><span class="grey">未解锁</span></td>
+                <!--{elseif isset($c22_slots_state[$c22_sid]) && is_array($c22_slots_state[$c22_sid]) && !empty($c22_slots_state[$c22_sid]['type'])}-->
+                    <!--{eval $c22_st = $c22_slots_state[$c22_sid]; $c22_st_type = $c22_st['type']; $c22_tname = isset($c22_cfg['types'][$c22_st_type]['name']) ? $c22_cfg['types'][$c22_st_type]['name'] : '火种'; $c22_tsum = isset($c22_cfg['types'][$c22_st_type]['summary']) ? $c22_cfg['types'][$c22_st_type]['summary'] : ''; $c22_rem = isset($c22_st['rem']) ? (int)$c22_st['rem'] : 0;}-->
+                    <!--{if $c22_rem > 0}-->
+                    <td class="skilldesc_left b3"><span class="yellow">✦{$c22_tname}</span> <span class="clan">温养中（还需升 {$c22_rem} 级）</span><br><span class="grey">凝结收获：{$c22_tsum}</span></td>
+                    <td class="skilldesc_right b3"><span class="grey">温养中</span></td>
+                    <!--{else}-->
+                    <td class="skilldesc_left b3"><span class="lime">✦{$c22_tname} 已凝结！</span><br><span class="yellow">可采撷：{$c22_tsum}</span></td>
+                    <td class="skilldesc_right b3"><input type="button" value="采撷" onclick="if(postCmd('gamecmd','command.php',{data:{mode:'revskpts',command:'upgskill_c22_ember',c22_slot:'{$c22_sid}',c22_act:'harvest'}}))this.disabled=true;"></td>
+                    <!--{/if}-->
+                <!--{else}-->
+                <td class="skilldesc_left b3">
+                    <select id="c22_seed_{$c22_sid}" name="c22_seed_{$c22_sid}" style="max-width:100%;">
+                        <!--{loop $c22_cfg['types'] $c22_tk $c22_tv}-->
+                        <option value="{$c22_tk}">【{$c22_tv['name']}】{$c22_tv['cost']}点·{$c22_tv['levels']}级（{$c22_tv['summary']}）</option>
+                        <!--{/loop}-->
+                    </select>
+                </td>
+                <td class="skilldesc_right b3">
+                    <input type="button" value="播火" onclick="if(postCmd('gamecmd','command.php',{data:{mode:'revskpts',command:'upgskill_c22_ember',c22_slot:'{$c22_sid}',c22_act:'plant',c22_seed:$('c22_seed_{$c22_sid}').value}}))this.disabled=true;">
+                </td>
+                <!--{/if}-->
+            </tr>
+            <!--{/loop}-->
+        </table>
+        <!--{/if}-->
+    </td>
+</tr>

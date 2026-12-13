@@ -500,6 +500,9 @@ function FireseedEnhance($fireseed_id, $item_index) {
     }
 
     // 检查物品是否为焰火类物品
+    if(empty($fireseed_enhance_multipliers)) {
+        include GAME_ROOT.'./gamedata/cache/club22cfg.php';
+    }
     $item_name = $$item_var;
     if(!isset($fireseed_enhance_multipliers[$item_name])) {
         $log .= "<span class='red'>这不是可用于强化的焰火物品！</span><br>";
@@ -516,8 +519,15 @@ function FireseedEnhance($fireseed_id, $item_index) {
         return false;
     }
 
-    // 更新种火属性
-    $old_level = $clbpara['fireseed'][$fireseed_id]['level'];
+    // 更新种火属性（阻止使用同倍率或更低阶焰火覆盖降级）
+    $old_level = isset($clbpara['fireseed'][$fireseed_id]['level']) ? (int)$clbpara['fireseed'][$fireseed_id]['level'] : 1;
+    if($old_level <= 0) {
+        $old_level = 1;
+    }
+    if($multiplier <= $old_level) {
+        $log .= "<span class='yellow'>种火「{$fireseed_data['name']}」当前强化倍率已是{$old_level}倍，不能使用「{$item_name}」（{$multiplier}倍）重复或降级强化！</span><br>";
+        return false;
+    }
     $clbpara['fireseed'][$fireseed_id]['level'] = $multiplier;
 
     // 计算新的属性值
@@ -742,6 +752,215 @@ function hasFireseedEquipment() { # 备用
 
     //return (strpos($wep, '钓竿') !== false || strpos($wep, '钓鱼竿') !== false);
     return false;
+}
+
+/**
+ * 读取枫火歌者「播火」配置（兼容函数内载入作用域）
+ *
+ * @return array
+ */
+function club22_ember_config() {
+    global $club22_ember_cfg;
+    if(!isset($club22_ember_cfg)) {
+        include GAME_ROOT.'./gamedata/cache/club22cfg.php';
+        $club22_ember_cfg = array(
+            'slots' => isset($fireseed_ember_slots) ? $fireseed_ember_slots : array(),
+            'types' => isset($fireseed_ember_types) ? $fireseed_ember_types : array(),
+        );
+    }
+    return $club22_ember_cfg;
+}
+
+/**
+ * 枫火歌者「播火」槽位操作：播下火种或采撷已凝结火种
+ *
+ * @param array $data 玩家数据
+ * @param int|string $slot 槽位编号（1~6）
+ * @param string $act 操作类型（plant / harvest）
+ * @param string $seed_key 火种键名
+ * @return int 1成功 0失败
+ */
+function club22_ember_skill(&$data, $slot, $act = '', $seed_key = '') {
+    global $log;
+
+    if(!is_array($data['clbpara'])) {
+        $data['clbpara'] = get_clbpara($data['clbpara']);
+    }
+    if($data['hp'] <= 0 || !empty($data['type']) || (int)$data['club'] !== 22 || empty($data['clbpara']['skill']) || !in_array('c22_ember', $data['clbpara']['skill'])) {
+        $log .= '<span class="red">你现在无法使用这个称号技能。</span><br>';
+        return 0;
+    }
+
+    $cfg = club22_ember_config();
+    $slot = (int)$slot;
+    if(!isset($cfg['slots'][$slot])) {
+        $log .= '<span class="red">无效的火种槽位。</span><br>';
+        return 0;
+    }
+
+    $need_lvl = (int)$cfg['slots'][$slot];
+    if((int)$data['lvl'] < $need_lvl) {
+        $log .= "<span class=\"yellow\">第{$slot}处火种槽需要达到{$need_lvl}级才能解锁。</span><br>";
+        return 0;
+    }
+
+    $cur = isset($data['clbpara']['skillpara']['c22_ember']['slots'][$slot]) ? $data['clbpara']['skillpara']['c22_ember']['slots'][$slot] : null;
+
+    // 空槽：播下新火种
+    if(!is_array($cur) || empty($cur['type'])) {
+        if($act === 'harvest') {
+            $log .= '<span class="yellow">该火种槽尚未播下火种，或已经采撷完毕。</span><br>';
+            return 0;
+        }
+        if(!isset($cfg['types'][$seed_key])) {
+            $log .= '<span class="red">请选择有效的火种类型。</span><br>';
+            return 0;
+        }
+        $seed_cfg = $cfg['types'][$seed_key];
+        $cost = (int)$seed_cfg['cost'];
+        if((int)$data['skillpoint'] < $cost) {
+            $log .= "<span class=\"yellow\">技能点不足，播下「{$seed_cfg['name']}」需要{$cost}点技能点。</span><br>";
+            return 0;
+        }
+
+        $data['skillpoint'] -= $cost;
+        $data['clbpara']['skillpara']['c22_ember']['slots'][$slot] = array(
+            'type' => $seed_key,
+            'rem' => (int)$seed_cfg['levels'],
+        );
+        $log .= "<span class=\"lime\">消耗了{$cost}点技能点，你在记事本第{$slot}页播下了「{$seed_cfg['name']}」的火种（再升{$seed_cfg['levels']}级后凝结）。</span><br>";
+        return 1;
+    }
+
+    // 温养中：不可反悔或覆盖
+    $rem = isset($cur['rem']) ? (int)$cur['rem'] : 0;
+    $cur_type = $cur['type'];
+    $cur_name = isset($cfg['types'][$cur_type]['name']) ? $cfg['types'][$cur_type]['name'] : '未知火种';
+    if($rem > 0) {
+        $log .= "<span class=\"yellow\">第{$slot}页的「{$cur_name}」仍在温养中（还需升{$rem}级），播下后无法更改或提前采撷。</span><br>";
+        return 0;
+    }
+
+    // 已凝结：采撷属性与火材
+    if($act !== 'harvest') {
+        $log .= "<span class=\"yellow\">第{$slot}页的「{$cur_name}」已经凝结，请先采撷后再播下新的火种。</span><br>";
+        return 0;
+    }
+    if(!isset($cfg['types'][$cur_type])) {
+        unset($data['clbpara']['skillpara']['c22_ember']['slots'][$slot]);
+        return 0;
+    }
+
+    // 不占用 itm0，避免从发现物品/尸体界面操作时覆盖待拾取物品
+    for($bag = 1; $bag <= 6; $bag++) {
+        if(empty($data['itms'.$bag])) {
+            break;
+        }
+    }
+    if($bag > 6) {
+        $log .= '<span class="yellow">请先空出一个背包位置，已凝结的火种仍留在记事本中。</span><br>';
+        return 0;
+    }
+
+    $seed_cfg = $cfg['types'][$cur_type];
+    $gain_logs = array();
+    if(!empty($seed_cfg['mhp']) && empty($data['clbpara']['kimi_no_hp'])) {
+        $v = (int)$seed_cfg['mhp'];
+        $data['mhp'] += $v;
+        $data['hp'] += $v;
+        $gain_logs[] = "生命上限+{$v}";
+    }
+    if(!empty($seed_cfg['msp'])) {
+        $v = (int)$seed_cfg['msp'];
+        $data['msp'] += $v;
+        $data['sp'] += $v;
+        $gain_logs[] = "体力上限+{$v}";
+    }
+    if(!empty($seed_cfg['att'])) {
+        $v = (int)$seed_cfg['att'];
+        $data['att'] += $v;
+        $gain_logs[] = "基础攻击+{$v}";
+    }
+    if(!empty($seed_cfg['def'])) {
+        $v = (int)$seed_cfg['def'];
+        $data['def'] += $v;
+        $gain_logs[] = "基础防御+{$v}";
+    }
+    if(!empty($seed_cfg['all_prof'])) {
+        $v = (int)$seed_cfg['all_prof'];
+        foreach(array('wp', 'wk', 'wg', 'wc', 'wd', 'wf') as $wfld) {
+            $data[$wfld] += $v;
+        }
+        $gain_logs[] = "全系熟练度+{$v}";
+    }
+    if(!empty($seed_cfg['ss']) && empty($data['clbpara']['kimi_no_ss'])) {
+        $v = (int)$seed_cfg['ss'];
+        $data['mss'] += $v;
+        $data['ss'] += $v;
+        $gain_logs[] = "歌魂及上限+{$v}";
+    }
+
+    $item = $seed_cfg['item'];
+    $data['itm'.$bag] = $item['itm'];
+    $data['itmk'.$bag] = $item['itmk'];
+    $data['itme'.$bag] = $item['itme'];
+    $data['itms'.$bag] = $item['itms'];
+    $data['itmsk'.$bag] = $item['itmsk'];
+    $data['itmpara'.$bag] = '';
+
+    unset($data['clbpara']['skillpara']['c22_ember']['slots'][$slot]);
+
+    $gain_str = !empty($gain_logs) ? implode('，', $gain_logs).'，并' : '';
+    $log .= "<span class=\"lime\">你采撷了记事本第{$slot}页凝结的「{$seed_cfg['name']}」：{$gain_str}将<span class=\"yellow\">{$item['itm']}</span>收入了背包！</span><br>";
+    return 1;
+}
+
+/**
+ * 角色升级时推进所有已播下火种的温养进度
+ *
+ * @param array $pa 升级角色数据
+ * @param int $lvup 本次提升等级数
+ * @param string $lvlup_log 升级日志引用
+ * @return void
+ */
+function club22_on_level_up(&$pa, $lvup, &$lvlup_log) {
+    $lvup = (int)$lvup;
+    if($lvup <= 0 || !empty($pa['type']) || (int)$pa['club'] !== 22) {
+        return;
+    }
+
+    $was_json = !is_array($pa['clbpara']);
+    $clbpara = get_clbpara($pa['clbpara']);
+    if(empty($clbpara['skill']) || !in_array('c22_ember', $clbpara['skill']) || empty($clbpara['skillpara']['c22_ember']['slots'])) {
+        return;
+    }
+
+    $cfg = club22_ember_config();
+    $matured = array();
+    $changed = false;
+    foreach($clbpara['skillpara']['c22_ember']['slots'] as $slot => &$sdata) {
+        if(!is_array($sdata) || empty($sdata['type'])) {
+            continue;
+        }
+        $old_rem = isset($sdata['rem']) ? (int)$sdata['rem'] : 0;
+        if($old_rem > 0) {
+            $new_rem = max(0, $old_rem - $lvup);
+            $sdata['rem'] = $new_rem;
+            $changed = true;
+            if($new_rem === 0) {
+                $sname = isset($cfg['types'][$sdata['type']]['name']) ? $cfg['types'][$sdata['type']]['name'] : '火种';
+                $matured[] = "第{$slot}页「{$sname}」";
+            }
+        }
+    }
+    unset($sdata);
+
+    if($changed) {
+        $pa['clbpara'] = $was_json ? json_encode($clbpara, JSON_UNESCAPED_UNICODE) : $clbpara;
+    }
+    if(!empty($matured)) {
+        $lvlup_log .= '<span class="lime">记事本中的'.implode('、', $matured).'已凝结成形，可在技能页采撷！</span><br>';
+    }
 }
 
 ?>

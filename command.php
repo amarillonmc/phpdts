@@ -238,16 +238,17 @@ if($hp > 0){
 			goto wheelchair_command_finished;
 		}
 		$set_action = $mode === 'revskpts' && in_array($command,Array('upgskill_set_nurse','upgskill_set_season'),true);
+		$c22_action = $mode === 'revskpts' && $command === 'upgskill_c22_ember';
 		$title_action = $mode === 'revskpts' && is_string($command) && strpos($command,'title_use_') === 0;
-		if($mode === 'club25' || $set_action || $title_action) {
+		if($mode === 'club25' || $set_action || $c22_action || $title_action) {
 			if($title_action) {
 				title_reward_use($pdata,substr($command,10),$_POST['title_turn'] ?? null);
-			} elseif($set_action) {
+			} elseif($set_action || $c22_action) {
 				$sk = substr($command,9);
 				if(!empty($action) && !in_array($action,Array('corpse','pacorpse','focus'),true)) {
 					$log .= '请先处理当前遭遇。<br>';
 				} elseif(empty($cskills[$sk]) || !in_array($sk,$clbpara['skill'] ?? Array(),true)) {
-					$log .= '没有穿齐这套装备。<br>';
+					$log .= $c22_action ? '<span class="red">你现在无法使用这个称号技能。</span><br>' : '没有穿齐这套装备。<br>';
 				} else {
 					upgclbskills($sk);
 				}

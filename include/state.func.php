@@ -902,6 +902,10 @@
 			if($pa['hp'] <= 0) $lvlup_log .= "<span class=\"grey\">等级可以追授，复活不在升级套餐里。</span><br>";
 			if(!$pa['type'])
 			{
+				if((int)$pa['club'] === 22) {
+					include_once GAME_ROOT.'./include/game/club22.func.php';
+					club22_on_level_up($pa,$lvup,$lvlup_log);
+				}
 				if($pa['nm'] == '你') $log.= $lvlup_log;
 				else $pa['lvlup_log'] = $lvlup_log;
 				if(function_exists('laika_on_level_up')) laika_on_level_up($pa);

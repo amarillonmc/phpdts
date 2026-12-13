@@ -28,7 +28,7 @@ $club_skillslist = Array
 	19 => Array('s_hp','s_ad','f_heal','c19_nirvana','c19_reincarn','c19_purity','c19_crystal','c19_redeem','c19_dispel','c19_woesea'), #'晶莹剔透', //晶莹剔透、决死结界合并为晶莹剔透
 	20 => Array('s_hp','s_ad','f_heal','c20_fertile','c20_windfall','c20_lighting','c20_zombie','c20_sparkle','c20_lotus'), #'元素大师', #商店购买社团卡
 	21 => Array('s_hp','s_ad','f_heal','c21_stormedge','c21_creation','c21_discovery','c21_sacrifice','c21_blaster'), #'码语行人', #商店购买社团卡
-	22 => Array('s_hp','s_ad','f_heal','c22_fireseed'), #'枫火歌者', #暂定名，「除错大师」头衔奖励
+	22 => Array('s_hp','s_ad','f_heal','c22_fireseed','c22_ember'), #'枫火歌者', #暂定名，「除错大师」头衔奖励
 	98 => Array('s_hp','s_ad','f_heal'), #'换装迷宫',
 	99 => Array('s_hp','s_ad','f_heal'), #'第一形态'
 );
@@ -230,6 +230,20 @@ $cskills = Array
 		'name' => '枫火',
 		'tags' => Array('passive'),
 		'desc' => '你可以通过在发现种火的尸体页面收纳种火，并通过侧边栏进行部署。<br>',
+	),
+	'c22_ember' => Array
+	(
+		'name' => '播火',
+		'tags' => Array('active'),
+		'desc' => '在记事本的空白页播下火种，随角色升级温养凝结后即可采撷属性与火材（播下后不可更改或撤回）。<br>'
+			.'共<span class="yellow">6</span>处火种槽：初始解锁2处，角色达到<span class="yellow">5 / 9 / 13 / 17</span>级时依次解锁其余4处。<br>'
+			.'<span class="yellow">【覆唱】</span>耗<span class="lime">1</span>点·升<span class="yellow">3</span>级：体力上限+25、歌魂及上限+20，凝结<span class="yellow">◆焰火</span><br>'
+			.'<span class="yellow">【爱恋】</span>耗<span class="lime">1</span>点·升<span class="yellow">3</span>级：全系熟练度+8，凝结<span class="yellow">◆焰火</span><br>'
+			.'<span class="yellow">【怜悯】</span>耗<span class="lime">1</span>点·升<span class="yellow">4</span>级：生命上限+15，凝结<span class="yellow">◆焰火</span><br>'
+			.'<span class="yellow">【执念】</span>耗<span class="lime">1</span>点·升<span class="yellow">4</span>级：基础攻击+10、基础防御+15，凝结<span class="yellow">◆火之碎片</span><br>'
+			.'<span class="yellow">【希望】</span>耗<span class="lime">2</span>点·升<span class="yellow">6</span>级：生命上限+15、体力上限+25、全熟+8、歌魂及上限+20，凝结<span class="yellow">✦烈焰火</span>',
+		'events' => Array('club22_ember'),
+		'log' => '',
 	),
 	// 可以通过在此文件中填写配置项来创建一个新技能，系统会自动生成模板。如果配置文件不能满足需求，可以自己创建一个模板文件
 	/*'技能编号' => Array
