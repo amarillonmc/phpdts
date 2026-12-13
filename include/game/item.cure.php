@@ -16,8 +16,8 @@ function item_cure($itmn, &$data) {
 	$itmsk = & ${'itmsk' . $itmn};
 	
 	$ck=substr($itmk,1,1);
+	$flag=false;
 	if($ck == 'a'){
-		$flag=false;
 		$log .= "服用了<span class=\"red\">$itm</span>。<br>";
 		foreach ($ex_inf as $value) {
 			if(strpos($inf, $value) !== false){
@@ -32,6 +32,7 @@ function item_cure($itmn, &$data) {
 	}elseif(in_array($ck,$ex_inf)){
 		if(strpos($inf, $ck) !== false){
 			$inf = str_replace($ck, '', $inf);
+			$flag=true;
 			$log .= "服用了<span class=\"red\">$itm</span>，{$exdmginf[$ck]}状态解除了。<br>";
 		}else{
 			$log .= "服用了<span class=\"red\">$itm</span>，但是什么效果也没有。<br>";
@@ -51,6 +52,7 @@ function item_cure($itmn, &$data) {
 	}
 
 	if(strpos($inf,'p') === false) unset($clbpara['c25_poison_owner']);
+	if($flag && function_exists('daily_bingo_event')) daily_bingo_event($data,702);
 	if ($itms != $nosta) {
 		$itms --;
 	}

@@ -18,7 +18,7 @@ class FlashTestDb {
             if (isset($this->shopitem[(int)$m[2]])) { $this->shopitem[(int)$m[2]]['num'] = (int)$m[1]; $this->affected = 1; }
             return true;
         }
-        if (preg_match("/^SELECT credits, credits2, validgames, wingames, achrev, nicksrev FROM test_users WHERE username=X'([0-9a-fA-F]*)'$/", $sql, $m)) {
+        if (preg_match("/^SELECT (?:credits, credits2, validgames, wingames, achrev, nicksrev|daily,achrev,nicksrev) FROM test_users WHERE username=X'([0-9a-fA-F]*)'$/", $sql, $m)) {
             $uname = pack('H*', $m[1]);
             $rows = isset($this->users[$uname]) ? array($this->users[$uname]) : array();
             return new FlashTestResult($rows);

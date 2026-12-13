@@ -11,7 +11,7 @@ if (! defined('IN_GAME')) {
  * @param array &$data 玩家数据
  */
 function item_weapon_mod($itmn, &$data) {
-    global $log, $nosta, $now;
+    global $log, $nosta, $now, $noarb;
     extract($data, EXTR_REFS);
     
     $itm = & ${'itm' . $itmn};
@@ -28,6 +28,7 @@ function item_weapon_mod($itmn, &$data) {
             }
             $dice = rand(0, 100);
             if ($dice >= 15) {
+                $before = $wepe;
                 if ($clbpara['BGMBrand'] == 'crimson') {
                     $check = diceroll(20);
                     if ($check > 17) {
@@ -36,6 +37,7 @@ function item_weapon_mod($itmn, &$data) {
                     }
                 }
                 $wepe += $club == 24 ? diceroll(max(0,(int)$itme)) : $itme;
+                if ($wepe > $before && function_exists('daily_bingo_event')) daily_bingo_event($data,705);
                 $log .= "使用了<span class=\"yellow\">$itm</span>，<span class=\"yellow\">$wep</span>的攻击力变成了<span class=\"yellow\">$wepe</span>。<br>";
                 if (strpos($wep, '锋利的') === false) {
                     $wep = '锋利的'.$wep;
@@ -75,6 +77,7 @@ function item_weapon_mod($itmn, &$data) {
             }
             $dice = rand(0, 100);
             if ($dice >= 10) {
+                $before = $wepe;
                 if ($clbpara['BGMBrand'] == 'crimson') {
                     $check = diceroll(20);
                     if ($check > 17) {
@@ -83,6 +86,7 @@ function item_weapon_mod($itmn, &$data) {
                     }
                 }
                 $wepe += $club == 24 ? diceroll(max(0,(int)$itme)) : $itme;
+                if ($wepe > $before && function_exists('daily_bingo_event')) daily_bingo_event($data,705);
                 $log .= "使用了<span class=\"yellow\">$itm</span>，<span class=\"yellow\">$wep</span>的攻击力变成了<span class=\"yellow\">$wepe</span>。<br>";
                 if (strpos($wep, '钉') === false) {
                     $wep = str_replace('棍棒', '钉棍棒', $wep);
@@ -120,6 +124,7 @@ function item_weapon_mod($itmn, &$data) {
         } elseif(strpos($arbsk, 'Z') !== false) {
             $log .= '<span class="yellow">该防具太单薄以至于不能使用针线包。</span><br>你感到一阵蛋疼菊紧，你的蛋疼度增加了<span class="yellow">233</span>点。<br>';
         } else {
+            $before = $arbe;
             if ($clbpara['BGMBrand'] == 'rimefire') {
                 $check = diceroll(20);
                 if ($check > 17) {
@@ -129,6 +134,7 @@ function item_weapon_mod($itmn, &$data) {
             }
             $gain = rand(0, 2) + $itme;
             $arbe += $club == 24 ? diceroll(max(0,(int)$gain)) : $gain;
+            if ($arbe > $before && function_exists('daily_bingo_event')) daily_bingo_event($data,705);
             $log .= "用<span class=\"yellow\">$itm</span>给防具打了补丁，<span class=\"yellow\">$arb</span>的防御力变成了<span class=\"yellow\">$arbe</span>。<br>";
             $itms--;
         }

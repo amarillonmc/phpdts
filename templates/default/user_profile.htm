@@ -1,131 +1,159 @@
 {template header}
-<div class="subtitle" align="center">{lang user}</div>
-<center>
-	<table style="text-align: center">
-	<tr>
-		<td>{template user_profile_basicdata}</td>
-		<td><pre>&#9;</pre></td>
-		<td>
-			<table>
-			<tr><td>
-				<div id="userIconImg" class="iconImg" >
-					<img src="img/<!--{if $gender != 'f'}-->m<!--{else}-->f<!--{/if}-->_{$select_icon}.gif" alt="$select_icon">
-				</div>	
-			</td></tr>
-			<tr><td>
-				<!--{if ($curuser) }--><button type="button" onclick="window.location.href='user.php'">编辑我的账户资料</button><!--{/if}-->
-			</td></tr>
-			<tr><td>
-				<input type="hidden" id="achmode" name="achmode" value="ach">
-				<button type="button" onclick="
-					if($('achmode').value=='ach'){
-						$('achmode').value='diary';
-						$('normal_ach').style.display='none';
-						$('diary_ach').style.display='';
-						$('achtitle').innerHTML='查看成就完成情况';
-					}else{
-						$('achmode').value='ach';
-						$('normal_ach').style.display='';
-						$('diary_ach').style.display='none';
-						$('achtitle').innerHTML='查看累计游戏记录';
-					}
-					return false;">
-				<span id="achtitle">查看累计游戏记录</span>
-				</button>
-			</td></tr>
-			</table>
-		</td>
-	</tr>
-	</table>
-	<!-- 成就显示界面（新） -->
-	<div id="normal_ach">
-	<table>
-		<!--{loop $atype $tid $tarr}-->
-		<tr>
-			<td>
-				<div class="subtitle" align="left">
-					{$tarr['name']}
-				</div>
-				<div style="margin-left: 6px;" align="left">
-					<!--{if ($tid == 'daily' && $curuser) }-->
-						<!--{if !empty($reset_daily_flag)}-->
-							{$reset_daily_flag}
-						<!--{elseif !isset($_REQUEST["action"])}-->
-							<button type="button" onclick="window.location.href='user_profile.php?action=refdaily';this.disabled=true">点击获得新的每日挑战</button>
-						<!--{/if}-->
-						<br>
+<link rel="stylesheet" href="templates/default/assets/achievement-album.css?v=20261212">
+<div class="ach-album" id="ach-album">
+	<header class="ac-cover">
+		<div class="ac-owner">
+			<img class="ac-avatar" src="img/{$avatar}" alt="">
+			<div><strong>{$username}</strong><div class="ac-nick">{$nickinfo}</div>
+			<!--{if $curuser}--><a href="user.php">编辑资料</a><!--{/if}--></div>
+		</div>
+		<div class="ac-brand">
+			<svg viewBox="0 0 94 44" aria-hidden="true"><path d="M47 39C35 30 25 30 14 29V9L8 7V33Q29 33 47 40Q65 33 86 33V7L80 9V29Q62 29 47 39V20M14 9Q29 9 40 17M80 9Q65 9 54 17M47 0L50 9L58 12L50 15L47 24L44 15L36 12L44 9Z"/><path d="M19 15L35 19M19 21L39 26M75 15L59 19M75 21L55 26"/></svg>
+			<h1>成就卡册</h1>
+			<div>已收集 <b>{$album['unlocked']}</b> / {$album['total']}</div>
+		</div>
+		<div class="ac-stats">
+			<span>有效局数<b>{$validgames}</b></span><span>获胜局数<b>{$wingames}</b></span><span>胜率<b>{$winning_rate}</b></span>
+			<div><span>积分 <b>{$credits}</b></span> <span>切糕 <b>{$credits2}</b></span></div>
+		</div>
+	</header>
+	<nav class="ac-tabs" aria-label="卡册分类">
+		<button type="button" class="ac-tab" data-tab="daily" aria-pressed="true">每日挑战</button>
+		<!--{loop $album['pages'] $kind $page}-->
+		<button type="button" class="ac-tab" data-tab="{$kind}" aria-pressed="false">{$page['name']}</button>
+		<!--{/loop}-->
+	</nav>
+	<div class="ac-paper">
+		<section data-page="daily">
+			<div class="ac-heading">
+				<div><h2>每日挑战<!--{if !$bingo['legacy']}--> <em>BINGO</em><!--{/if}--></h2>
+				<!--{if $bingo['cells']}--><span class="ac-count">点亮 <b>{$lit}</b> / <!--{echo count($bingo['cells'])}--></span><!--{/if}-->
+				<!--{if $bingo['lines']}--><span class="ac-count">连线 <b>{$bingo['line_count']}</b> / 8</span><!--{/if}--></div>
+				<!--{if $curuser}-->
+					<!--{if $reset_at}--><span class="ac-clock">{$reset_at} 起可换盘</span>
+					<!--{else}-->
+					<form class="ac-claim" action="user_profile.php" method="post">
+						<input type="hidden" name="action" value="refdaily">
+						<input type="hidden" name="token" value="{$daily_token}">
+						<!--{if $bingo['cells']}-->
+						<span>换盘会放弃未完成的进度</span><button class="ac-action" type="submit" data-replace>换一盘</button>
+						<!--{else}--><button class="ac-action" type="submit">领取九宫格</button><!--{/if}-->
+					</form>
 					<!--{/if}-->
-					{$tarr['desc']}
-				</div>
-			</td>
-		</tr>
-		<tr>
-			<td>
-			<table>
-				<!--{loop $tarr['ach'] $key $aid}-->
-					<!--{if !$key%3}--><tr><!--{/if}-->
-					<!--{eval $adata = init_achtabledata($aid);}-->
-					     <!--{if is_array($adata)}-->
-							<td>
-								<div class="ach_box" align="left" valign="top">
-								<!--{eval include template($adata[0]);}-->
-								</div>
-							</td>
-						<!--{else}-->
-							<td width="300" align="left" valign="top">
-								<div class="ach_box" align="left" valign="top">
-								<!--{eval include template('achievement_temp');}-->
-								</div>
-							</td>
+				<!--{/if}-->
+			</div>
+			<!--{if $daily_error}--><p class="ac-alert" role="alert">未能领取，请刷新页面查看当前挑战和换盘时间。</p><!--{/if}-->
+			<!--{if $bingo['legacy']}-->
+			<p class="ac-intro">本轮保留原来的三项挑战和奖励。下次换盘将开启九宫格。</p>
+			<!--{else}-->
+			<p class="ac-intro">横、竖、斜连满三格，每条线奖励 <b>10 积分 · 10 切糕</b>，首线额外获得 <b>50 积分 · 70 切糕</b>。</p>
+			<!--{/if}-->
+			<!--{if $bingo['cells']}-->
+			{template achievement_symbols}
+			<div class="ac-grid ac-board">
+				<!--{loop $bingo['cells'] $index $cell}-->
+				<div class="ac-card ac-cell<!--{if $cell['done']}--> is-done<!--{elseif $cell['near']}--> is-near<!--{/if}-->" data-tier="{$cell['tier']}"
+					<!--{if $cell['done']}-->role="button" tabindex="0" aria-pressed="false"<!--{/if}-->>
+					<div class="ac-turn">
+						<div class="ac-face ac-front">
+							<div class="ac-emblem"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#daily-{$cell['id']}"></use></svg></div>
+							<div class="ac-copy">
+								<div class="ac-name"><strong>{$cell['name']}</strong><span class="ac-tier">{$cell['tier']}</span></div>
+								<div class="ac-desc">{$cell['desc']}</div>
+							</div>
+							<div class="ac-bottom">
+								<div class="ac-meter"><i><i style="width:<!--{echo (int)min(100,100*$cell['progress']/$cell['target'])}-->%"></i></i><b>{$cell['progress']} / {$cell['target']}</b></div>
+								<div class="ac-reward"><span>{$cell['c1']} 积分</span><span>{$cell['c2']} 切糕</span></div>
+							</div>
+							<!--{if $cell['done']}--><span class="ac-seal">已完成</span>
+							<!--{elseif $cell['near']}--><span class="ac-near">可连 {$cell['near']} 线</span><!--{/if}-->
+						</div>
+						<!--{if $cell['done']}-->
+						<div class="ac-face ac-back" aria-hidden="true">
+							<strong>{$cell['name']}</strong>
+							<div>已计入生涯「新篇」</div>
+							<q><!--{echo $daily_flavor[$cell['id']]}--></q>
+						</div>
 						<!--{/if}-->
-					<!--{if ($key == count($tarr['ach'])-1 || (!(($key+1)%3) && $key!=0))}--></tr><!--{/if}-->
+					</div>
+				</div>
 				<!--{/loop}-->
-			</table>
-			</td>
-		</tr>
-		<!--{/loop}-->
-	</table>
-	</div>
-	<div id="diary_ach" style="display: none;">
-		<table>
-		<!--{loop $dtype $tid $tarr}-->
-		<tr>
-			<td>
-				<div class="subtitle" align="left">
-					{$tarr['name']}
+			</div>
+			<!--{if $bingo['lines']}-->
+			<div class="ac-lines" aria-label="连线记录">
+				<!--{loop $bingo['lines'] $li $line}-->
+				<span class="ac-line<!--{if $line['done']}--> is-lit<!--{/if}-->">
+					<svg viewBox="0 0 30 30" aria-hidden="true">
+						<!--{loop $bingo['cells'] $pos $square}-->
+						<rect x="<!--{echo $pos%3*10+1}-->" y="<!--{echo (int)floor($pos/3)*10+1}-->" width="8" height="8" rx="1" <!--{if in_array($pos,$line['cells'])}-->class="ac-on"<!--{/if}-->/>
+						<!--{/loop}-->
+					</svg>
+					<span><!--{echo $line_names[$li]}--><!--{if $line['done']}--> ✓<!--{/if}--></span>
+				</span>
+				<!--{/loop}-->
+			</div>
+			<!--{/if}-->
+			<!--{else}-->
+			<div class="ac-empty">
+				<svg viewBox="0 0 120 108" aria-hidden="true"><path d="M11 5h98v98H11zM44 5v98M76 5v98M11 38h98M11 70h98"/><path d="M27 8l4 14 13 3-13 3-4 12-4-12-13-3 13-3zM60 38l4 12 13 4-13 4-4 12-4-12-13-4 13-4zM93 70l4 12 13 4-13 4-4 13-4-13-13-4 13-4z"/></svg>
+				<!--{if $curuser}--><h3>挑一条线，试试手气</h3><p>领取后从九项挑战中任选一格开始。一格也能同时点亮多条线。</p>
+				<!--{else}--><h3>还没有领取每日挑战</h3><!--{/if}-->
+			</div>
+			<!--{/if}-->
+			<p class="ac-foot">各房间共用进度，达成即发奖。领取满 6 小时后可手动换盘，原盘一直保留到换盘为止。</p>
+		</section>
+		<!--{loop $album['pages'] $kind $page}-->
+		<section data-page="{$kind}" hidden>
+			<div class="ac-heading">
+				<div><h2>{$page['name']}</h2><span class="ac-count">已解锁 <b>{$page['done']}</b> / {$page['count']}</span></div>
+				<div class="ac-filters" role="group" aria-label="筛选卡片">
+					<button type="button" class="ac-filter" data-filter="all" aria-pressed="true">全部</button>
+					<button type="button" class="ac-filter" data-filter="done" aria-pressed="false">已解锁</button>
+					<button type="button" class="ac-filter" data-filter="locked" aria-pressed="false">未解锁</button>
 				</div>
-				<div style="margin-left: 6px;" align="left">
-					{$tarr['desc']}
-				</div>
-			</td>
-		</tr>
-		<tr>
-			<td>
-			<table>
-				<!--{loop $tarr['ach'] $key $aid}-->
-					<!--{if !$key%3}--><tr><!--{/if}-->
-					<!--{eval $adata = init_achtabledata($aid);}-->
-					     <!--{if is_array($adata)}-->
-							<td>
-								<div class="ach_box" align="left" valign="top">
-								<!--{eval include template($adata[0]);}-->
-								</div>
-							</td>
-						<!--{else}-->
-							<td width="300" align="left" valign="top">
-								<div class="ach_box" align="left" valign="top">
-								<!--{eval include template('achievement_temp');}-->
-								</div>
-							</td>
+			</div>
+			<p class="ac-intro">{$page['desc']}</p>
+			<div class="ac-grid">
+				<!--{loop $page['cards'] $card}-->
+				<div class="ac-card <!--{if $card['done']}-->is-done<!--{else}-->is-locked<!--{/if}-->"
+					<!--{if $card['done']}-->role="button" aria-pressed="false" tabindex="0"<!--{/if}-->>
+					<div class="ac-turn">
+						<div class="ac-face ac-front">
+							<img class="ac-picture" loading="lazy" src="img/ach/{$card['icon']}" alt="">
+							<div class="ac-copy">
+								<div class="ac-name"><strong>{$card['name']}</strong><span class="ac-stars" data-stage="{$card['stage']}" aria-label="第{$card['stage']}档">{$card['stars']}</span></div>
+								<div class="ac-desc">{$card['desc']}</div>
+							</div>
+							<div class="ac-bottom">
+								<div class="ac-meter"><i><i style="width:{$card['percent']}%"></i></i><b>{$card['progress']}</b></div>
+								<!--{if $card['detail']}--><div class="ac-detail">{$card['detail']}</div><!--{/if}-->
+								<div class="ac-reward">{$card['reward']}</div>
+							</div>
+							<!--{if $card['done']}--><span class="ac-seal"><!--{if $card['hidden']}-->秘藏<!--{else}-->已完成<!--{/if}--></span>
+							<!--{else}--><span class="ac-lock">未解锁</span><!--{/if}-->
+						</div>
+						<!--{if $card['done']}-->
+						<div class="ac-face ac-back" aria-hidden="true">
+							<!--{if $card['effects']}-->
+								<!--{loop $card['effects'] $title_name $effect}-->
+								<strong>头衔 · {$title_name}</strong><div>{$effect}</div>
+								<!--{/loop}-->
+							<!--{else}-->
+								<strong>{$card['name']}</strong><div>本档无头衔奖励</div>
+							<!--{/if}-->
+							<q>{$card['flavor']}</q>
+						</div>
 						<!--{/if}-->
-					<!--{if ($key == count($tarr['ach'])-1 || (!(($key+1)%3) && $key!=0))}--></tr><!--{/if}-->
+					</div>
+				</div>
 				<!--{/loop}-->
-			</table>
-			</td>
-		</tr>
+			</div>
+			<p class="ac-no-match" hidden>本页没有符合条件的卡片。</p>
+			<p class="ac-foot">点击已完成的卡片，翻看头衔效果和故事。再次点击可返回正面。</p>
+		</section>
 		<!--{/loop}-->
-		</table>
 	</div>
-</center>
+</div>
+<script src="templates/default/assets/achievement-album.js?v=20261212"></script>
 {template footer}
 

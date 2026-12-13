@@ -32,7 +32,8 @@ function item_radar_old($itmn, &$data) {
 	if ($itme > 0) {
 		$log .= "使用了<span class=\"red\">$itm</span>。<br>";
 		include_once GAME_ROOT . './include/game/item2.func.php';
-		newradar($itmsk);
+		if(newradar($itmsk) && in_array($itm,Array('生命探测器','广域生命探测器'),true)
+			&& function_exists('daily_bingo_event')) daily_bingo_event($data,701);
 		if(!title_search_window($data,87)) item_radar_spend($data,$itme);
 		if ($itme <= 0) {
 			$log .= $itm . '的电力用光了，请使用电池充电。<br>';
@@ -57,7 +58,8 @@ function item_radar_new($itmn, &$data) {
 	if ($itme > 0) {
 		$log .= "使用了<span class=\"red\">$itm</span>。<br>";
 		include_once GAME_ROOT . './include/game/item2.func.php';
-		newradar($itmsk);
+		if(newradar($itmsk) && in_array($itm,Array('生命探测器','广域生命探测器'),true)
+			&& function_exists('daily_bingo_event')) daily_bingo_event($data,701);
 		if(title_search_window($data,87)) return;
 		if($club == 7){
 			$e_dice = rand(0,1);
@@ -103,6 +105,7 @@ function item_battery($itmn, &$data) {
 				if(${'itme' . $i} > $elec_cap){${'itme' . $i} = $elec_cap;}
 				$itms --;
 				$flag = true;
+				if($itme > 0 && function_exists('daily_bingo_event')) daily_bingo_event($data,706);
 				$log .= "为包裹{$i}里的<span class=\"yellow\">{${'itm'.$i}}</span>充了电。";
 				break;
 			}				

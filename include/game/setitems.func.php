@@ -53,6 +53,8 @@ function process_set_item_effects(&$pa,$notify=false)
 	{
 		$info = $set_items_info[$sid];
 		$total = $info['active'][1];
+		if($total > 1 && $count >= $total && ($old[$sid] ?? 0) < $total
+			&& function_exists('daily_bingo_event')) daily_bingo_event($pa,713);
 		if($count <= ($old[$sid] ?? 0) || $count >= $total) continue;
 		$slots = Array('wep'=>'武器','arb'=>'身体','arh'=>'头部','ara'=>'腕部','arf'=>'足部','art'=>'饰品');
 		$missing = Array();

@@ -539,7 +539,17 @@ function song_sis_final_sing(&$data,$submitted_order=null)
 
 	addnoise('Sun Is Shining','__',$now,$pls,0,0,'Sun Is Shining');
 	addnews($now,'song',$data['name'],$plsname,'Sun Is Shining',$data['nick']);
+	song_daily_progress($data);
 	return true;
+}
+
+// 按起唱地点结算，之后的传送、回声不重复计数。
+function song_daily_progress(&$data)
+{
+	if(!function_exists('daily_bingo_event')) return;
+	$town = empty($data['pgroup']) && isset(set_season_lines()[$data['pls']]);
+	if($town) daily_bingo_event($data,Array(610,717),(int)$data['pls']);
+	else daily_bingo_event($data,610);
 }
 
 function sing($sn){
@@ -600,6 +610,7 @@ function sing($sn){
 
 	// 记录唱歌动作
 	$pdata['clbpara']['achvars']['sing'] = 1;
+	song_daily_progress($pdata);
 	// 按起唱地点和实扣歌魂返还，后续曲目自身的星标回传、歌魂槽变更照常生效。
 	if(empty($pgroup) && empty($clbpara['tr_125']) && title_reward_has($pdata,125) && isset(set_season_lines()[$pls])) {
 		$ss += $r;
@@ -1165,6 +1176,7 @@ function sing($sn){
 				$target_pls = $safepls[array_rand($safepls)];
 			}
 			$pls = $target_pls;
+			if($pls != $song_pls && function_exists('daily_bingo_visit')) daily_bingo_visit($pdata);
 			$bid = 0; $action = '';
 			if (function_exists('lost_searchmemory')) lost_searchmemory('all', $pdata);
 			$log.="<span class=\"clan\">星光相连的羁绊引导你跨越旅途，瞬间回到了<span class=\"yellow\">{$plsinfo[$pls]}</span>！</span><br>";

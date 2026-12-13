@@ -86,6 +86,7 @@ function itemuse($itmn,&$data=NULL) {
 	}
 
 	// Include specific item type handlers
+	include_once GAME_ROOT.'./include/game/achievement.func.php';
 	include_once GAME_ROOT.'./include/game/item.weapon.php';
 	include_once GAME_ROOT.'./include/game/item.recovery.php';
 	include_once GAME_ROOT.'./include/game/item.poison.php';
@@ -302,7 +303,6 @@ function itemuse($itmn,&$data=NULL) {
 	}
 
 	// 检查成就
-	include_once GAME_ROOT.'./include/game/achievement.func.php';
 	check_item_achievement_rev($name,$i,$ie,$is,$ik,$isk,$data);
 
 	// 只有在没有设置二级菜单时才设置为command模式

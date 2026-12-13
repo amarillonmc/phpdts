@@ -43,12 +43,20 @@ function addnews(...$args) {}
 function logsave(...$args) {}
 function save_combatinfo() {}
 function save_gameinfo() {}
-function init_battle_rev($pa,$pd,$active) {}
-function npc_chat_rev($pa,$pd,$event) { return ''; }
-function npc_changewep_rev(&$pa,&$pd,$active) {}
-function addnoise(...$args) {}
+// 完整 itemuse 入口会加载 game.func.php；预先加载时直接使用该文件的函数。
+if(!function_exists('init_battle_rev')) {
+	function init_battle_rev($pa,$pd,$active) {}
+	function npc_chat_rev($pa,$pd,$event) { return ''; }
+	function npc_changewep_rev(&$pa,&$pd,$active) {}
+	function addnoise(...$args) {}
+	function check_add_searchmemory(...$args) {}
+	function fetch_playerdata_by_pid($pid) {
+		global $db;
+		if(!isset($db->players[$pid])) return NULL;
+		$row = $db->players[$pid]; $row['clbpara'] = get_clbpara($row['clbpara']); return $row;
+	}
+}
 function template($name) { return config('club24cfg'); } // 画面桩：只返回数据，不输出HTML
-function check_add_searchmemory(...$args) {}
 function parse_nameinfo_desc($name,$horizon) { return $name; }
 function parse_kinfo_desc($kind,$attrs) { return $kind; }
 function parse_skinfo_desc($attrs,$kind) { return $attrs; }
@@ -61,11 +69,6 @@ function ruleset_revive_process_hook(&$pa,&$pd,$active) {
 function ruleset_move_allowed_hook($data,$place) { global $test_locked; return !in_array($place,$test_locked); }
 function ruleset_ai_event_hook($rate,&$data) { return true; }
 function fetch_userdata_by_username($name) { global $db; return $db->users[$name]; }
-function fetch_playerdata_by_pid($pid) {
-	global $db;
-	if(!isset($db->players[$pid])) return NULL;
-	$row = $db->players[$pid]; $row['clbpara'] = get_clbpara($row['clbpara']); return $row;
-}
 function player_save($data) {
 	global $db;
 	$row = array_intersect_key($data,c24_player(0));

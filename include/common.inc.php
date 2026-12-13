@@ -60,6 +60,7 @@ require GAME_ROOT.'./include/game/dice.func.php';
 require GAME_ROOT.'./include/game/titles.func.php';
 require_once GAME_ROOT.'./include/game/title_rewards.func.php';
 require_once GAME_ROOT.'./include/game/title_search.func.php';
+require_once GAME_ROOT.'./include/game/daily_bingo.func.php';
 require_once GAME_ROOT.'./include/game/fcg_skills.func.php';
 require_once GAME_ROOT.'./include/game/flash_skills.func.php';
 require_once GAME_ROOT.'./include/game/build_skills.func.php';

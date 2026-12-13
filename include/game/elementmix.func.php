@@ -528,7 +528,10 @@
 
 		# 判断合成是否存在固定结果
 		$flag = emix_check_fix_result($emlist,$emnums,$data);
-		if($flag) return;
+		if($flag) {
+			if(function_exists('daily_bingo_event')) daily_bingo_event($data,704);
+			return;
+		}
 
 		# 开始随机结果合成：
 		$log.="<span class='grey'>…加入了一点{$emix_tips_arr[array_rand($emix_tips_arr)]}…</span><br>";
@@ -591,6 +594,7 @@
 			include_once GAME_ROOT.'./include/game/itemmain.func.php';
 			itemget();
 			addnews($now,'emix_success',$name,$emix_itm);
+			if(function_exists('daily_bingo_event')) daily_bingo_event($data,704);
 		}
 		else
 		{

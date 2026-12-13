@@ -102,32 +102,29 @@ foreach(Array(79=>40,80=>60) as $id=>$gain) {
 	player_save($p); $p=fetch_playerdata_by_pid(1); $p['sp']--; title_reward_duel($p);
 	c24_assert($p['sp']===$p['msp']-1 && $p['rage']===120+$gain,'死斗补给只结算一次 '.$id);
 }
-class TitleDailyDb extends C24Db {
-	public $daily = Array(608,610,607);
-	function query($sql) {
-		if(strpos($sql,'SELECT daily FROM')===0) return new C24Result(Array(Array('daily'=>json_encode(Array('ach'=>$this->daily,'st'=>1)))));
-		return parent::query($sql);
-	}
-}
+require_once __DIR__.'/daily_bingo_db.php';
 foreach(Array(118,119) as $id) {
-	$db = new TitleDailyDb;
+	$db = new DailyBingoDb;
 	$p=reward_player($id); $p['sp']=1;
-	$db->users[$p['name']]=Array('achrev'=>'','nicks'=>'','nicksrev'=>'','credits'=>0,'credits2'=>0);
+	$db->board($p['name'],array(608,610,607));
 	$p['clbpara']['achvars']=Array('hack'=>1,'sing'=>1);
 	check_misc_achievement_rev($p);
+	c24_assert($p['sp']===1 && !fetch_achievement_rev(600,$p['name']),'旧入侵和歌唱记录不会补发日常 '.$id);
+	daily_bingo_event($p,array(608,610));
 	c24_assert($p['sp']===$p['msp'] && $p['exp']==($id===118 ? 100 : 150) && $p['wp']===($id===118 ? 100 : 160),'一次行动完成两项日常 '.$id);
 	player_save($p); $p=fetch_playerdata_by_pid(1); $p['sp']=1;
 	check_misc_achievement_rev($p);
 	c24_assert($p['sp']===1 && fetch_achievement_rev(600,$p['name'])===2,'重新读取、重复保存无额外收益 '.$id);
 	check_item_achievement_rev($p['name'],'凸眼鱼',1,1,'Y',20,$p);
+	c24_assert($p['sp']===1 && fetch_achievement_rev(600,$p['name'])===2,'道具原属性不算清理尸体数 '.$id);
+	daily_bingo_event($p,607,20);
 	c24_assert($id===118 ? $p['sp']===1 : ($p['sp']===$p['msp'] && $p['wf']===190),'第三项由用道具达成 '.$id);
 }
-$db = new TitleDailyDb;
-$db->daily = Array(603);
+$db = new DailyBingoDb;
 $p = reward_player(119);
 $p['sp'] = 1;
 $p['clbpara']['achvars']['team'] = 1;
-$db->users[$p['name']] = Array('achrev'=>'','nicks'=>'','nicksrev'=>'','credits'=>0,'credits2'=>0);
+$db->board($p['name'],array(603,607,609));
 $ending_routes_v2 = 0;
 check_end_achievement_rev($p['name'],3,$p);
 c24_assert($p['sp']===$p['msp'] && $p['wp']===130 && fetch_achievement_rev(600,$p['name'])===1,'结局日常归入优胜者本人累计，局内收益写回优胜资料');

@@ -75,6 +75,7 @@ function club25_place_trap(&$data,$item)
 		$child['itmpara'] = json_encode($para,JSON_UNESCAPED_UNICODE);
 		$db->array_insert($tablepre.'maptrap',$child);
 	}
+	if(function_exists('daily_bingo_event')) daily_bingo_event($data,711);
 	$data['clbpara']['c25_catstep'] = 1;
 	$log .= '你把'.htmlspecialchars($item['itm'],ENT_QUOTES,'UTF-8').'藏好了。'.($copies ? '旁边又探出'.$copies.'只小可怜猫。' : '').'下一步可以踮着脚溜走。<br>';
 	if(function_exists('ai93_trigger')) ai93_trigger(3,$data);

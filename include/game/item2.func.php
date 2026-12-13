@@ -137,7 +137,7 @@ function wthchange($itm,$itmsk,$wlog=1,$data=NULL){
 }
 
 function hack($itmn = 0) {
-	global $gamevars,$current_ruleset_config;
+	global $gamevars,$current_ruleset_config,$pdata;
 	global $log,$hack,$hack_obbs,$club,$clbpara,$now,$name,$alivenum,$deathnum,$hp,$state,$nick;
 	
 	global ${'itm'.$itmn},${'itmk'.$itmn},${'itme'.$itmn},${'itms'.$itmn},${'itmsk'.$itmn}, ${'itmpara'. $itmn};
@@ -187,6 +187,7 @@ function hack($itmn = 0) {
 		addnews($now,'hack',$name,$nick);
 		storyputchat($now,'hack');
 		save_gameinfo();
+		if($itm === '移动PC' && isset($pdata) && function_exists('daily_bingo_event')) daily_bingo_event($pdata,608);
 	} else {
 		$log .= '可是，入侵禁区控制系统失败了……<br>';
 	}
@@ -231,14 +232,14 @@ function newradar($m = 0){
 	
 	if((CURSCRIPT !== 'botservice') && (!$mode)) {
 		$log .= '仪器使用失败！<br>';
-		return;
+		return false;
 	}
 	//echo $weather;
 	if($weather == 14){
 		$dice = rand(0,1);
 		if($dice == 1){
 			$log .= '由于<span class="linen">离子风暴</span>造成了电磁干扰，探测仪器完全显示不出信息……<br>';
-			return;
+			return false;
 		}
 	}
 
@@ -373,7 +374,7 @@ function newradar($m = 0){
 		//$cmd = '<input type="radio" name="command" id="menu" value="menu" checked><a onclick=sl("menu"); href="javascript:void(0);" >返回</a><br><br>';
 		$main = 'radar';
 	}
-	return;
+	return true;
 }
 
 function divining(){

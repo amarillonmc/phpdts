@@ -161,6 +161,7 @@ function item_ygo_box($itmn, &$data) {
 
 	include_once GAME_ROOT.'./include/game/itemmain.func.php';
 	itemget($data);
+	if($oitm === '游戏王卡包' && $ik === 'X' && $in && $is && function_exists('daily_bingo_event')) daily_bingo_event($data,709);
 }
 
 // Handle FY box items

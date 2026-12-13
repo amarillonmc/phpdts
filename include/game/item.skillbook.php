@@ -168,6 +168,7 @@ function item_skillbook($itmn, &$data) {
 	if(isset($vefct))
 	{
 		if ($vefct > 0) {
+			if(function_exists('daily_bingo_event')) daily_bingo_event($data,708);
 			$log .= "嗯，有所收获。<br>你的{$wsname}提高了<span class=\"yellow\">$vefct</span>点！<br>";
 		} elseif ($vefct == 0) {
 			$log .= "对你来说书里的内容过于简单了。<br>你的熟练度没有任何提升。<br>";

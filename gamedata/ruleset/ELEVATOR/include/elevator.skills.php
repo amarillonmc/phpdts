@@ -167,6 +167,7 @@ function elevator_skill_itemuse(&$p,$slot,$item) {
         $map=array('VP'=>'wp','VK'=>'wk','VG'=>'wg','VC'=>'wc','VD'=>'wd','VF'=>'wf');
         $keys=$item['itmk']==='VV'?array_values($map):array($map[$item['itmk']]);
         foreach ($keys as $key) $p[$key]+=$item['itme']; elevator_consume($p,$slot);
+        if ($item['itme']>0 && function_exists('daily_bingo_event')) daily_bingo_event($p,708);
         elevator_personal($p,'解限使手册完整生效，熟练度增加'.$item['itme'].'。'); return true;
     }
     return false;

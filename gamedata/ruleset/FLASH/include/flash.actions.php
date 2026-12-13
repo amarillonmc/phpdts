@@ -70,10 +70,12 @@ function flash_move(&$p, $dest, $mode_type = 'move') {
         $safe = array_values(array_diff(flash_safe(), array(0, 34)));
         $bounce = $safe ? $safe[array_rand($safe)] : 0;
         $p['pls'] = $bounce;
+        if (function_exists('daily_bingo_visit')) daily_bingo_visit($p);
         flash_say('殿堂深处传来回响：「你还没有进入这里的资格。」回过神时，你已被送回'.$GLOBALS['plsinfo'][$bounce].'。');
         flash_after_action($p, 'move');
         return;
     }
+    if (function_exists('daily_bingo_visit')) daily_bingo_visit($p);
     if (flash_first_encounter_active($p) && $dest !== 0) {
         if (empty($s['events']['first_move'])) {
             $s['events']['first_move'] = true;

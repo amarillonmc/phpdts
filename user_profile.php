@@ -1,123 +1,68 @@
 <?php
 
 define('CURSCRIPT', 'user_profile');
-
 require './include/common.inc.php';
-//require './include/user.func.php';
+require_once GAME_ROOT.'./include/game/achievement.func.php';
+require_once GAME_ROOT.'./include/game/achievement_album.func.php';
 
-
-$_REQUEST = gstrfilter($_REQUEST);
-if (empty($_REQUEST["playerID"]))
-{
-	if(!$cuser||!$cpass) { gexit($_ERROR['no_login'],__file__,__line__); }
-
-	$result = $db->query("SELECT * FROM {$gtablepre}users WHERE username='$cuser'");
-	if(!$db->num_rows($result)) { gexit($_ERROR['login_check'],__file__,__line__); }
-	$udata = $db->fetch_array($result);
-	if($udata['password'] != $cpass) { gexit($_ERROR['wrong_pw'], __file__, __line__); }
-	if($udata['groupid'] <= 0) { gexit($_ERROR['user_ban'], __file__, __line__); }
-
-	extract($udata);
-	$curuser=true;
-}
-else
-{
-	$uname=$_REQUEST["playerID"];
-	$result = $db->query("SELECT * FROM {$gtablepre}users WHERE username='$uname'");
-	if(!$db->num_rows($result)) { gexit($_ERROR['user_not_exists'],__file__,__line__); }
-	$udata = $db->fetch_array($result);
-	extract($udata);
-	$curuser=false;
-	if ($uname==$cuser) $curuser=true;
+$self = empty($_REQUEST['playerID']);
+if($self && (!$cuser || !$cpass)) gexit($_ERROR['no_login'],__file__,__line__);
+$n = $self ? $cuser : $_REQUEST['playerID'];
+if(!is_string($n)) gexit($_ERROR['user_not_exists'],__file__,__line__);
+$result = $db->query("SELECT * FROM {$gtablepre}users WHERE username=X'".bin2hex($n)."'");
+if(!$db->num_rows($result)) gexit($_ERROR[$self ? 'login_check' : 'user_not_exists'],__file__,__line__);
+$udata = $db->fetch_array($result);
+$n = $udata['username'];
+$curuser = $n === $cuser && is_string($cpass) && $cpass !== '' && hash_equals($udata['password'],$cpass);
+if($self && !$curuser) gexit($_ERROR['wrong_pw'],__file__,__line__);
+if($udata['groupid'] <= 0) {
+	if($self) gexit($_ERROR['user_ban'],__file__,__line__);
+	$curuser = false;
 }
 
-$iconarray = get_iconlist($icon);
-$nickinfo = titles_get_desc($nick);
-$select_icon = $icon;
-$winning_rate=$validgames?round($wingames/$validgames*100)."%":'0%';
-
-include_once GAME_ROOT.'./include/game/achievement.func.php';
-$ach=$udata['achievement'];
-$n=$udata['username'];
-//本人访问账户页面时，初始化每日任务相关参数
-if($curuser)
-{
-	$dailyarr = check_daily_achievement($n);
-	if(isset($_REQUEST["action"]) && $_REQUEST["action"]=="refdaily" && !$dailyarr[0])
-	{
-		$dailyarr = reset_daily_achievement($n);
+$raw_ach = (string)$udata['achrev'];
+$udata['achrev'] = json_decode($raw_ach,true) ?: array();
+// 旧记录按 阶段/进度 成对保存。访客只读，原账号首次访问时才写回一次。
+if(!empty($udata['achievement']) && empty($udata['achrev'])) {
+	$parts = explode('/',$udata['achievement']);
+	foreach(get_achlist() as $id=>$a) {
+		if($id > 57) continue;
+		$level = (int)($parts[2*$id] ?? 0);
+		$value = (int)($parts[2*$id+1] ?? 0);
+		if(!$level && !$value) continue;
+		if($level == 999) $level = in_array($id,[16,17,18,19]) ? 1 : ($a['lvl'] ?? 999);
+		$udata['achrev'][$id] = array('l'=>$level,'v'=>$value);
 	}
-	if($dailyarr[0])
-	{
-		list($min,$hour,$day,$month,$year)=explode(',',date("i,H,j,n,Y",$dailyarr[0]));
-		$reset_daily_flag = $year."年".$month."月".$day."日".$hour."时".$min."分";
-		$reset_daily_flag = "<span class=\"yellow\">下次可获取每日挑战时间：".$reset_daily_flag."</span>";
+	if($curuser && $udata['achrev']) {
+		$db->query("UPDATE {$gtablepre}users SET achrev=X'".bin2hex(json_encode($udata['achrev']))."' WHERE uid=".(int)$udata['uid']." AND BINARY COALESCE(achrev,'')=X'".bin2hex($raw_ach)."'");
 	}
-	$dailyarr = $dailyarr[1];
 }
-//访问它人账户页面时，只显示获取过的每日任务
-else 
-{
-	$dailyarr = check_daily_achievement($n,1);
-}
-if(!empty($udata['achrev'])) $udata['achrev'] = json_decode($udata['achrev'],true);
-// 访问账户页面时，检查是否需要转化新版成就数据结构
-if(!empty($udata['achievement']) && empty($udata['achrev']))
-{
-	global $achievement_count;
-	include_once GAME_ROOT.'./include/game/achievement.func.php';
-	$alist = get_achlist();
-	$new_ach = Array(); $cpl = Array(); $prc = Array();
-	foreach($alist as $i => $iarr)
-	{
-		if($i <= 57)
-		{
-			$cpl[$i]=check_achievement($i,$n);
-			$prc[$i]=fetch_achievement($i,$n);
-			//新成就储存结构内，只会保存有进度的成就
-			if(!empty($cpl[$i]) || !empty($prc[$i]))
-			{
-				// 到达999阶段的成就 替换为配置中预设的达成等级
-				if($cpl[$i] == 999) 
-				{
-					if($i == 16 || $i == 17 || $i == 18 || $i == 19) 
-					{
-						//特判：四个结局成就阶段会变更为1...就这样了！
-						$cpl[$i] = 1;
-					}
-					else
-					{
-						$cpl[$i] = $iarr['lvl'] ?: count($iarr['name']);
-					}
-				}
-				$new_ach[$i]['l'] = $cpl[$i] ?: 0;
-				$new_ach[$i]['v'] = $prc[$i] ?: 0;
-			}
-		}
+
+$bingo = daily_bingo_view($udata);
+$daily_token = $curuser ? hash_hmac('sha256','daily:'.$udata['uid'].':'.$bingo['st'],$cpass) : '';
+$daily_error = false;
+if(($_POST['action'] ?? '') === 'refdaily') {
+	if($curuser && is_string($_POST['token'] ?? null) && hash_equals($daily_token,$_POST['token']) && reset_daily_achievement($n)) {
+		header('Location: user_profile.php',true,303);
+		exit;
 	}
-	$new_ach = json_encode($new_ach);
-	$db->query("UPDATE {$gtablepre}users SET achrev='$new_ach' WHERE username='".$udata['username']."'" );
-	$cpl = Array(); $prc = Array();
+	$daily_error = true;
 }
-//解析成就的完成情况
-$alist = get_achlist();
-$atype = get_achtype();
-$dtype = get_achtype(1);
-$h_atype = get_hidden_achtype();
-//判断是否存在每日任务
-$atype['daily']['ach'] = empty($dailyarr[0]) ? Array() : $dailyarr;
-foreach($alist as $aid => $arr)
-{
-	$cpl[$aid] = isset($udata['achrev'][$aid]['l']) ? $udata['achrev'][$aid]['l'] : 0;
-	//这一条是临时为了兼容旧版本数据 之后把旧成就完全整理好后，就可以把这条注释掉了
-	if(isset($alist[$aid]['lvl']) && $cpl[$aid] == $alist[$aid]['lvl']) $cpl[$aid] = 999;
-	$prc[$aid] = isset($udata['achrev'][$aid]['v']) ? $udata['achrev'][$aid]['v'] : 0;
-}
-//判断是否存在完成的隐藏成就
-foreach($h_atype as $hid => $htype)
-{
-	if($cpl[$hid] == 999) $atype[$htype]['ach'][] = $hid;
-}
+
+$username = htmlspecialchars($n,ENT_QUOTES,'UTF-8',false);
+$avatar = ($udata['gender'] === 'f' ? 'f' : 'm').'_'.(int)$udata['icon'].'.gif';
+$nickinfo = titles_get_desc($udata['nick']);
+$validgames = (int)$udata['validgames'];
+$wingames = (int)$udata['wingames'];
+$winning_rate = $validgames ? round($wingames/$validgames*100).'%' : '0%';
+$credits = (int)$udata['credits'];
+$credits2 = (int)$udata['credits2'];
+$reset_at = $bingo['reset_time'] ? date('m月d日 H:i',$bingo['reset_time']) : '';
+$lit = count(array_filter(array_column($bingo['cells'],'done')));
+$line_names = array('上横','中横','下横','左竖','中竖','右竖','左上斜','右上斜');
+$album = achievement_album($udata['achrev']);
+$daily_flavor = $album['flavor'];
+$extrahead = ($TPLDIR_OVERRIDE === 'templates/default' ? '<meta name="viewport" content="width=device-width, initial-scale=1">' : '');
 include template('user_profile');
 
 

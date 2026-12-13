@@ -1457,6 +1457,7 @@ function itembuy($item,$shop,$bnum=1,&$data=NULL)
 	}
 
 	itemget($data);
+	if(function_exists('daily_bingo_event')) daily_bingo_event($data,707);
 	return;
 }
 

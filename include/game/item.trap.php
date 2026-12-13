@@ -49,6 +49,7 @@ function item_trap($itmn, &$data) {
 	} else {
 		$db->query("INSERT INTO {$tablepre}maptrap (itm, itmk, itme, itms, itmsk, pls) VALUES ('$itm', '$trapk', '$trap_power', '1', '$pid', '$pls')");
 	}
+	if(function_exists('daily_bingo_event')) daily_bingo_event($data,711);
 	ai93_trigger(3,$data);
 	$log .= "设置了陷阱<span class=\"red\">$itm</span>。<br>小心，自己也很难发现。<br>";
 	

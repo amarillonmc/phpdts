@@ -27,6 +27,7 @@ function item_npc($itmn, &$data) {
         include_once GAME_ROOT . './include/system.func.php';
         $duelstate = duel($now, $itm);
         if ($duelstate == 50) {
+            if (function_exists('daily_bingo_event')) daily_bingo_event($data,604);
             $log .= "<span class=\"yellow\">你使用了{$itm}。</span><br><span class=\"evergreen\">“干得不错呢，看来咱应该专门为你清扫一下战场……”</span><br><span class=\"evergreen\">“所有的NPC都离开战场了。好好享受接下来的杀戮吧，祝你好运。”</span>——林无月<br>";
             $itm = $itmk = $itmsk = '';
             $itme = $itms = 0;

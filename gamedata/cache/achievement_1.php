@@ -6,8 +6,7 @@ $ach_type = Array
 (
 	'daily' => Array(
 		'name' => '每日挑战',
-		'desc' => '<font color="olive">这里是用来为日常游玩调味的佐餐成就。<br>
-		虽然叫做每日挑战，但其实每六个小时就能刷新一次。</font>',
+		'desc' => '点亮九宫格中的挑战，横、竖、对角线都能连线。每六小时可以主动换盘。',
 		'ach' => Array(601,602,603,604,605,606,607,608,609,610),
 	),
 	'end' => Array(
@@ -285,8 +284,8 @@ $ach_list = Array
 		'lvl' => 2,
 		'name' => Array('深度冻结','跨过彩虹'),
         'title' => Array('','跨过彩虹'),
-        'c1' => Array(150,0),
-        'c2' => Array(250,0),
+        'c1' => Array(50,0),
+        'c2' => Array(75,0),
 	),
 	14 => Array(
 		'lvl' => 3,
@@ -535,8 +534,8 @@ $ach_list = Array
 		'lvl' => 3,
 		'name' => Array('逃避可耻？','但它有用！','直面现实','逃脱大师'),
 		'title' => Array('实用主义者','现实主义者','脚底抹油'),
-		'c1' => Array(0,0,0),
-		'c2' => Array(15,70,300),
+		'c1' => Array(10,50,100),
+		'c2' => Array(5,50,200),
 		'desc' => Array( 
 			'独自逃离幻境1次。',
 			'独自逃离幻境36次。',
@@ -761,9 +760,9 @@ $ach_list = Array
 		'c1' => Array(233,234,235),
 		'c2' => Array(0,0,0),
 		'desc' => Array( 
-			'击杀1位<span class="sienna">从福袋中开出SR物品</span>的活跃玩家',
+			'击杀1位<span class="sienna">从福袋中开出SR或SSR物品</span>的活跃玩家',
 			'击杀1位<span class="sienna">从福袋中开出SSR物品</span>的活跃玩家',
-			'在入场时间更晚的情况下，击杀13位<span class="sienna">从福袋中开出SSR物品</span>的活跃玩家',
+			'不早于对方入场，击杀1位<span class="sienna">从福袋中开出SSR物品</span>的活跃玩家',
 		),
 	),
 
@@ -1009,7 +1008,7 @@ $ach_list = Array
 		'c1' => Array(0),
 		'c2' => Array(1919),
 		'desc' => Array( 
-			'在战斗中一次性受到超过<span class="sienna">1000000</span>点伤害',
+			'在战斗中一次性受到至少<span class="sienna">1000000</span>点伤害',
 		),
 	),
 	# 不使用合成/元素合成达成锁定解除/幻境解离结局

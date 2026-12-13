@@ -102,6 +102,7 @@
 				$tpara = json_encode(array('ai93_inf' => $r_inf));
 				$db->query("INSERT INTO {$tablepre}maptrap (itm, itmk, itme, itms, itmsk, pls, itmpara) VALUES ('★逆转地雷★', 'TO', '$trap_eff', '1', '$pid', '$pls', '$tpara')");
 			}
+			if(function_exists('daily_bingo_event')) daily_bingo_event($data,711);
 			$log .= "<span class=\"lime\">你消耗了全部的<span class=\"yellow\">{$cost_rage}</span>点怒气发动「逆转布雷」，在当前地图秘密布下了<span class=\"red\">{$trap_num}</span>枚附带异常状态的<span class=\"yellow\">★逆转地雷★</span>（效果{$trap_eff}）！</span><br>";
 			return 1;
 		}

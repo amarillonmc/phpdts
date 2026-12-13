@@ -788,7 +788,8 @@ namespace revcombat
 		attack_settlement:
 		// 末次投掷等会在武器损耗时改成徒手，纸铠甲应记录本次实际命中的系别。
 		if(isset($pd['skill_set_paper']) && $damage > 0) $pd['paper_attack_kind'] = $pa['wep_kind'];
-		if($pd['type'] && $damage >= $pd['hp'] && (\title_reward_has($pa,103) || \title_reward_has($pa,104))) $pa['tr_weapon_kind'] = $pa['wep_kind'];
+		// 头衔与每日挑战都按收尾一击的实际系别计数。
+		if(!$pa['type'] && $pd['type'] && $damage >= $pd['hp']) $pa['tr_weapon_kind'] = $pa['wep_kind'];
 		//经验结算
 		expup_rev($pa,$pd,$active);
 		//怒气结算

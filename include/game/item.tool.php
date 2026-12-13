@@ -11,7 +11,7 @@ if (! defined('IN_GAME')) {
  * @param array &$data 玩家数据
  */
 function item_tool($itmn, &$data) {
-    global $log, $mode, $nosta, $db, $tablepre, $now, $plsinfo;
+    global $log, $mode, $nosta, $db, $tablepre, $now, $plsinfo, $corpseprotect;
     extract($data, EXTR_REFS);
     
     $itm = & ${'itm' . $itmn};
@@ -33,6 +33,7 @@ function item_tool($itmn, &$data) {
                 ${'itme' . $i} += $itme;
                 $itms--;
                 $flag = true;
+                if ($itme > 0 && function_exists('daily_bingo_event')) daily_bingo_event($data,706);
                 $log .= "为<span class=\"yellow\">{${'itm'.$i}}</span>充了电。";
                 break;
             }
@@ -110,6 +111,7 @@ function item_tool($itmn, &$data) {
                     $itms--;
                 }
                 $flag = true;
+                if ($itme > 0 && function_exists('daily_bingo_event')) daily_bingo_event($data,706);
                 $log .= "为<span class=\"yellow\">{${'itm'.$i}}</span>充了电。";
                 break;
             }
@@ -133,7 +135,7 @@ function item_tool($itmn, &$data) {
         if ($itms != $nosta) {
             $itms--;
         }
-        $isk = $cnum;
+        if (function_exists('daily_bingo_event')) daily_bingo_event($data,607,$cnum);
     } elseif ($itm == '鱼眼凸') {
         $tm = $now - $corpseprotect; // 尸体保护
         $db->query("UPDATE {$tablepre}players SET pls='$pls' WHERE hp <= 0 AND endtime <= $tm");

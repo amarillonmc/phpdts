@@ -211,7 +211,7 @@
 	}
 
 	# 计算元素次要特征的价值
-	function emix_calc_subtag_value($sub,$itme,$itmk='default',&$data)
+	function emix_calc_subtag_value($sub,$itme,$itmk,&$data)
 	{
 		global $log,$elements_info,$gamecfg;
 		global $ex_base_dmg,$ex_wep_dmg,$ex_max_dmg;

@@ -41,6 +41,7 @@ function elevator_buy(&$p,$index,$stock_id,$e,$at) {
     if ($p['money']<$price) throw new RuntimeException('现金不足。');
     $p['money']-=$price; unset($p['clbpara']['elevator']['discount']); $stock[$index]['count']--;
     player_save($npc); elevator_give($p,$stock[$index]['item']);
+    if (function_exists('daily_bingo_event')) daily_bingo_event($p,707);
 }
 function elevator_shop_talk(&$p,$choice,&$e,$at) {
     elevator_cabin_service($p,$e); $npc=elevator_merchant($e,$at);
