@@ -1,0 +1,36 @@
+2026-12-12 22:45:00 钓鱼系统内容扩充与静养收益重塑 (Fishing System Content & Recuperation Yield Overhaul)
+
+一、 改动背景与目的 (Why)
+原有钓鱼系统（commit 35819b9）为早期框架，存在三处主要断层：
+1. 三座静养医院（11 对天使用作战本部 / 19 精灵中心 / 32 SCP研究设施）均不可垂钓，且 rest.htm 按钮硬编码地点（1,2,3,4,5,6,9）与 fishing.func.php 实际水域表（3,4,7,12,24）脱节，无法实现“为低收益的休息·静养增加收益”的初衷；
+2. 判定间隔长达 60 秒且二次乘算权重易空军，占位渔获数值（HH 1~200）远低于当前商店补给基线，并混有 XX（杀意已决）、MA（无定义类型码）、f（灼焰）等占位错码；
+3. 页面刷新（game.php）丢失垂钓状态、已有鱼篓合并类型判断（DA vs Z）失配、满包取出物品时 $cmd 被清空覆盖。
+
+二、 实际改动内容 (What Changed)
+1. 配置文件 `gamedata/cache/fishing.php`：
+   - 顶部集中提供频度与规则旋钮：单竿间隔 `$fishing_check_interval = 20` 秒、单次结算上限 `$fishing_max_checks = 0`（默认不设硬上限，由水窝枯竭曲线自然约束）、水窝枯竭三段系数（0~4件 100% / 5~7件 65% / >=8件 20% 且停属性与大动静）、静养加速调息 `$fishing_rest3_severe_bonus = 12` 秒、无视地形特权道具 `$fishing_anywhere_items = array('『姜太公的直钩』')`、通用旱地强钓模式 `$fishing_dryland_mode = 0`（默认关闭）及空军率旋钮。
+   - 开放 12 张主地图水域（含三座静养医院、常磐森林、守矢神社、风祭森林、四路线开启时的代码洪流等）与 4 张湾城投影水域（123/124/127/129），重塑对标现行物价的表层鱼鲜补给、功能奇物、整活水产武装、钓竿谱系及全套表设定文案。
+   - 新增灵子视界（horizon=1）暗流池（余烬数据、◆焰火、随机歌词卡、灵子水母护盾、余烬黑盒）与模式ＥＸ（horizon=2）湾城高阶残响池；天气修正改为按 `$weather` 整数索引匹配。
+2. 核心逻辑 `include/game/fishing.func.php` 及状态衔接（`include/state.func.php`、`include/game/search.func.php`、`include/game/item.recovery.php`、`game.php`）：
+   - 实装加权轮盘抽选、水窝枯竭记忆（跨地图移动自动重置，原地反复开关不重置）、静养咬钩推进重伤/诅咒恢复进度（`severe_rest`）、灵子视界同图存活种火（type=92）共鸣加成与种火语啄漂台词、五类「水下大动静」混沌事件（浮尸挂钩过滤 254 销毁区、探雷/鱼人免伤反拆水雷 vs 无防护锁 1 HP 爆炸、恶鱼反咬吐宝、岸边访客、三随机数共鸣）及《小黄》部件联动。
+   - 鱼人（race=4）新增徒手亲水加成、水雷免伤反拆、食用鱼类与鱼料理恢复量 +30%。
+   - 修复收竿鱼篓合并逻辑：同名同属性可堆叠物品自动累加 `itms`，空槽时直接入包；退出休息或刷新 `game.php` 时保持/自动结算钓鱼状态，不丢渔获。
+3. 鱼篓料理与新道具 `include/game/item.nouveau_booster1.php`、`command.php`、`gamedata/cache/tooltip_1.php`：
+   - 鱼篓界面新增「串成炭烤鱼干」（将篓内可料理鱼鲜压缩为多口 HB 烤鱼串；混入未处理的虎河豚时普通社团产出剧毒 PB 烤串，黑衣组织 club=8 自动剔毒产出无毒 HB 烤串并提炼 1 份毒药回篓）与代码洪流（pls=34）限定的「请动物大排档炖一锅鲜鱼汤」（安全去毒产出 3 碗秘制浓汤，当场清除冻/毒/麻并回 50 歌魂，附动物团七人随机营业台词）。
+   - 实装三件新功能渔获：`湿漉漉的许愿硬币袋`（获金币+微增RP）、`清冽的河水瓶`（回300体力+洗RP）、`防水急救包`（治愈内出血与脏器破裂+回800生命），并在 `tooltip_1.php` 补齐说明。
+   - 修复 `extract($data, EXTR_REFS)` 后 `global $itm0` 断开引用及 `itemget()` 后清空 `$cmd` 吞没满包置换界面的问题。
+4. 模板 `templates/default/rest.htm`、`templates/default/fishing.htm`、`templates/default/fish_basket.htm`：
+   - `rest.htm` 统一调用 `can_fishing($pls, $pdata)`，并在钓鱼状态重载时自动委托渲染 `fishing.htm`（兼容 default / nouveau / mobile 三套皮肤）；`fishing.htm` 兼容隐藏地图组地名显示；`fish_basket.htm` 移除嵌套 `<form>` 并接入标准物品描述格式化与料理按钮。
+5. 新增回归测试 `gamedata/tests/fishing_test.php`。
+
+三、 验证方式与结果 (Verification)
+- PHP 7.4.33 CLI 语法检查（`php -d short_open_tag=1 -l`）：全部涉及的 10 个 PHP 文件及 `parse_template` 编译后的 `rest` / `fishing` / `fish_basket` 模板均无语法错误。
+- 回归测试脚本执行：
+  - `php -d short_open_tag=1 -r "define('IN_GAME', true); require 'gamedata/tests/fishing_test.php';"` 全数通过；
+  - `mobile_template_test.php`、`talent_race_test.php`、`xharmer_mod_test.php`、`quest_q6_test.php`、`laika_ruleset_test.php`、`raid_ruleset_test.php` 全部回归通过。
+
+四、 已知限制与未验证范围 (Limitations)
+- 本次验证基于 PHP 7.4.33 CLI 回归桩脚本与模板编译检查完成，尚未在连接真实 MySQL 数据库的在线浏览器站点中进行人工点击联调。
+
+English Summary:
+Overhauled the placeholder fishing framework to boost rest/recuperation (`rest` / `静养`) value: unified water & hospital fishing spots (12 standard + 4 Bay City maps), added configurable 20s ticks, spot depletion curve, dryland/straight-hook knobs, Spirit/EX horizon pools with Fireseed interaction, 5 chaos events, Fishfolk race synergy, fish-basket auto-stacking, skewer grilling (with Black Org blowfish detox), Animal Stall fish soup at Code Torrent (pls 34), and 3 new utility items, verified via `gamedata/tests/fishing_test.php`.

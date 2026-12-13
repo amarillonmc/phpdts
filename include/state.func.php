@@ -1277,6 +1277,10 @@
 
 		// 如果命令不是 rest 或 fishing，则退出休息状态
 		if ($command != 'rest' && $command != 'fishing') {
+			if (!empty($clbpara['fishing'])) {
+				include_once GAME_ROOT.'./include/game/fishing.func.php';
+				end_fishing($data);
+			}
 			$state = 0;
 			$endtime = $now;
 			$mode = 'command';

@@ -772,8 +772,8 @@ if($hp > 0){
 				//$log.="【DEBUG】关闭了对话框。";
 				if(!empty($dialogue_log[$clbpara['dialogue']])) $log.= $dialogue_log[$clbpara['dialogue']];
 				unset($clbpara['dialogue']); unset($clbpara['noskip_dialogue']);
-			} elseif ($command == 'choose_fish') {
-				// 处理鱼篓子物品选择
+			} elseif (in_array($command, array('choose_fish', 'grill_fish', 'soup_fish', 'close_fish_basket'), true)) {
+				// 处理鱼篓子物品选择、烤鱼串与大排档炖汤
 				if (isset($clbpara['fish_basket'])) {
 					include_once GAME_ROOT.'./include/game/item.nouveau_booster1.php';
 					item_nouveau_booster1($clbpara['fish_basket']['position'], $pdata);

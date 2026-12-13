@@ -5,6 +5,7 @@ if (! defined ( 'IN_GAME' )) {
 }
 include_once GAME_ROOT.'./include/game/club25.items.php';
 require_once GAME_ROOT.'./include/game/title_rewards.func.php';
+include_once GAME_ROOT.'./include/game/fishing.func.php';
 
 // 只在确实吃下并存活的分支调用。成就会清掉两次食用标记，头衔的完食记录另计。
 function title_reward_breakfast(&$data,$food)
@@ -41,6 +42,8 @@ function item_recovery_stamina($itmn, &$data) {
 		}else{
 			$spup = $itme;
 		}
+		$fish_mult = fishing_fishfolk_food_mult($data, $itm);
+		if($fish_mult > 1.0) $spup = round($spup * $fish_mult);
 		/*$sp += $spup;
 		$sp = $sp > $msp ? $msp : $sp;
 		$oldsp = $sp - $oldsp;*/
@@ -98,6 +101,8 @@ function item_recovery_health($itmn, &$data) {
 		}else{
 			$hpup = $itme;
 		}
+		$fish_mult = fishing_fishfolk_food_mult($data, $itm);
+		if($fish_mult > 1.0) $hpup = round($hpup * $fish_mult);
 		/*$hp += $hpup;
 		$hp = $hp > $mhp ? $mhp : $hp;
 		$oldhp = $hp - $oldhp;*/
@@ -258,6 +263,8 @@ function item_recovery_both($itmn, &$data) {
 		}else{
 			$bpup = $itme;
 		}
+		$fish_mult = fishing_fishfolk_food_mult($data, $itm);
+		if($fish_mult > 1.0) $bpup = round($bpup * $fish_mult);
 		$oldsp = $sp;
 		//$sp += $bpup;
 		//$sp = $sp > $msp ? $msp : $sp;

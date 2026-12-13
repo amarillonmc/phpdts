@@ -1,5 +1,6 @@
-你正在{$plsinfo[$pls]}钓鱼，同时{$restinfo[$state]}中...<br>
-<span class="yellow">已钓到 {$fishing_count} 个物品</span><br>
+<!--{eval $fish_pls_name = (!isset($plsinfo[$pls]) && isset($hplsinfo[$pgroup][$pls])) ? $hplsinfo[$pgroup][$pls] : $plsinfo[$pls];}-->
+你正在<span class="yellow">{$fish_pls_name}</span>垂钓，同时{$restinfo[$state]}中……<!--{if !empty($horizon) && isset($horizoninfo[$horizon])}--><span class="clan">（{$horizoninfo[$horizon]}）</span><!--{/if}--><br>
+<span class="yellow">本轮已上钩 {$fishing_count} 件物品</span><br>
 <input type="hidden" id="mode" name="mode" value="fishing">
 <input type="hidden" id="command" name="command" value="rest">
 <input type="button" class="cmdbutton" id="zz" name="rest" value="[Z]继续钓鱼" onclick="postCmd('gamecmd','command.php');this.disabled=true;">

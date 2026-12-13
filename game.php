@@ -148,7 +148,7 @@ if($hp <= 0){
 
 	$mode = 'death';
 } elseif($state ==1 || $state == 2 || $state == 3){
-	$mode = 'rest';
+	$mode = !empty($clbpara['fishing']) ? 'fishing' : 'rest';
 } elseif($itms0){
 	$mode = 'itemmain';
 } else {

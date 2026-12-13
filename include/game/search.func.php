@@ -158,7 +158,10 @@ function move($moveto = 99,&$data=NULL)
 
 	$log .= $areainfo[$pls].'<br>';
 	if(($nick ?? 0) == 110) title_search_sync($data);
-	if($pls != $from && function_exists('daily_bingo_visit')) daily_bingo_visit($data);
+	if($pls != $from) {
+		unset($clbpara['fishing_spot']);
+		if(function_exists('daily_bingo_visit')) daily_bingo_visit($data);
+	}
 
 	# 移动到指定地点，结算移动探索事件
 	move_search_events($data,'move');
@@ -227,7 +230,10 @@ function search(&$data=NULL)
 	$from = $pls;
 	$moved = pre_move_search_events($data,'search');
 	if($hp <= 0) return;
-	if($pls != $from && function_exists('daily_bingo_visit')) daily_bingo_visit($data);
+	if($pls != $from) {
+		unset($clbpara['fishing_spot']);
+		if(function_exists('daily_bingo_visit')) daily_bingo_visit($data);
+	}
 
 	$log .= "{$actlog}，你搜索着周围的一切。。。<br>";
 

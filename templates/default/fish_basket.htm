@@ -1,26 +1,24 @@
-<form method="post" name="gamecmd" onsubmit="return false;">
+<!--{eval include_once GAME_ROOT.'./include/game/fishing.func.php';}-->
 <input type="hidden" id="mode" name="mode" value="command">
 <input type="hidden" id="command" name="command" value="choose_fish">
 <div class="subtitle">鱼篓子</div>
 <div class="fish-basket-content">
-你打开了鱼篓子，里面有以下物品：<br>
+你打开了鱼篓子，里面装有以下战利品：<br>
 <!--{loop $clbpara['fish_basket']['items'] $index $item}-->
-<input type='radio' name='choose' value='{$index}'>
-<span class='yellow'>{$item['itm']}</span>
-<!--{if !empty($item['itmsk'])}-->
-（
-<!--{loop $item['itmsk'] $attr}-->
-<!--{if isset($itemspkinfo[$attr])}-->
-{$itemspkinfo[$attr]}、
-<!--{/if}-->
-<!--{/loop}-->
-）
-<!--{/if}-->
- - {$iteminfo[$item['itmk']]} {$item['itme']}<br>
+<!--{eval $fb_line = fish_basket_format_entry($item, $horizon);}-->
+<label style="cursor:pointer;">
+<input type="radio" name="choose" value="{$index}"<!--{if $index == 0}--> checked<!--{/if}-->>
+{$fb_line}
+</label><br>
 <!--{/loop}-->
 <br>
-请选择一个物品取出：<br>
-<input type="button" class="cmdbutton" value="取出选中物品" onclick="if(document.querySelector('input[name=choose]:checked')) { postCmd('gamecmd','command.php');this.disabled=true; } else { alert('请选择一个物品！'); }">
-<input type="button" class="cmdbutton" value="返回" onclick="$('command').value='';$('mode').value='command';postCmd('gamecmd','command.php');this.disabled=true;">
+<input type="button" class="cmdbutton" value="取出选中物品" onclick="if(document.querySelector('input[name=choose]:checked')) { $('command').value='choose_fish';postCmd('gamecmd','command.php');this.disabled=true; } else { alert('请选择一个物品！'); }">
+<!--{if !empty($clbpara['fish_basket']['cookable_portions']) && $clbpara['fish_basket']['cookable_portions'] >= 2}-->
+<input type="button" class="cmdbutton" value="串成炭烤鱼干" onclick="$('command').value='grill_fish';postCmd('gamecmd','command.php');this.disabled=true;">
+<!--{/if}-->
+<!--{if !empty($clbpara['fish_basket']['can_stall_soup'])}-->
+<br><br>
+<input type="button" class="cmdbutton" value="请动物大排档炖一锅鲜鱼汤" onclick="$('command').value='soup_fish';postCmd('gamecmd','command.php');this.disabled=true;">
+<!--{/if}-->
+<input type="button" class="cmdbutton" value="返回" onclick="$('command').value='close_fish_basket';$('mode').value='command';postCmd('gamecmd','command.php');this.disabled=true;">
 </div>
-</form>
