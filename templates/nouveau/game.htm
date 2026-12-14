@@ -1,4 +1,5 @@
 {template header}
+{template weather_effects}
 <script type="text/javascript">
     var CURSCRIPT = 'game';
 </script>
@@ -29,10 +30,13 @@
         </div>
         <div class="nv-window__body">
             <div class="nv-location-banner">
-                <img id="location-image" src="img/location/{$location_image}.jpg" alt="$nouveau_location" data-nv-location-img data-fallback-label="$nouveau_location">
+                <div style="position:relative">
+                    <img id="location-image" src="img/location/{$location_image}.jpg" alt="$nouveau_location" data-nv-location-img data-fallback-label="$nouveau_location" style="display:block">
+                    <canvas id="weather-thumbnail" width="92" height="60" hidden aria-hidden="true" style="position:absolute;inset:0;border-radius:4px;pointer-events:none"></canvas>
+                </div>
                 <div class="nv-location-banner__meta">
                     <strong data-nv-pls>$nouveau_location</strong>
-                    <span>{lang weather}：<em data-nv-weather>$wthinfo[$weather]</em></span>
+                    <span>{lang weather}：<em id="weather-name">$wthinfo[$weather]</em></span>
                     <span>存活：<em id="alivenum">$alivenum</em></span>
                 </div>
             </div>

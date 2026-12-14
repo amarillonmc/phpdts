@@ -11,7 +11,7 @@
 		<tr>
 			<td colspan="4">
 				<details class="classic-settings" id="classic-settings">
-					<summary>字体与配色</summary>
+					<summary><!--{if CURSCRIPT == 'game'}-->字体、配色与动效<!--{else}-->字体与配色<!--{/if}--></summary>
 					<div class="classic-settings-body">
 						<div class="classic-settings-row">
 							<label for="classic-font">字体</label>
@@ -30,6 +30,14 @@
 								<option value="graphite">石墨灰</option>
 								<option value="custom">自定义</option>
 							</select>
+							<!--{if CURSCRIPT == 'game'}-->
+							<label for="weather-effects-level">天气动效</label>
+							<select id="weather-effects-level">
+								<option value="standard">标准</option>
+								<option value="light">轻微</option>
+								<option value="off">关闭</option>
+							</select>
+							<!--{/if}-->
 						</div>
 						<div class="classic-colors" aria-label="自定义配色">
 							<label>页面背景 <input type="color" data-classic-color="background" value="#111111"></label>

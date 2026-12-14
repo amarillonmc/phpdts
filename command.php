@@ -1281,6 +1281,8 @@ $gamedata['innerHTML']['anum'] = $alivenum;
 // 传递位置ID给JavaScript，用于更新背景图片
 $gamedata['locationId'] = (int)$pls;
 $gamedata['locationScene'] = location_scene($pdata);
+$gamedata['weatherId'] = (int)$weather;
+$gamedata['innerHTML']['weather-name'] = $wthinfo[$weather] ?? '';
 
 ob_clean();
 $main ? include template($main) : include template('profile');

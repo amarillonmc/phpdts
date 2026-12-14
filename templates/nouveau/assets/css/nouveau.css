@@ -558,6 +558,8 @@ body.nouveau-ui th {
     padding: 12px;
     display: grid;
     gap: 12px;
+    max-height: calc(100vh - 100px);
+    overflow-y: auto;
 }
 
 .nv-theme-label {

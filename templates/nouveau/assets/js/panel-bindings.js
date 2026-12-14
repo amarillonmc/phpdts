@@ -12,17 +12,11 @@
 
     function syncLocationFromAjax() {
         var pls = document.getElementById('pls');
-        var weather = document.getElementById('weather');
         var shw = window.shwData || {};
 
         if (pls) {
             Array.prototype.forEach.call(document.querySelectorAll('[data-nv-pls]'), function (el) {
                 el.textContent = pls.textContent;
-            });
-        }
-        if (weather) {
-            Array.prototype.forEach.call(document.querySelectorAll('[data-nv-weather]'), function (el) {
-                el.textContent = weather.textContent;
             });
         }
         if (typeof shw.locationId === 'number') {

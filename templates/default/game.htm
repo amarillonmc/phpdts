@@ -20,6 +20,7 @@
 	#location-video {position:fixed; top:0; left:0; width:100%; height:100%; object-fit:cover; pointer-events:none; z-index:-1;}
 </style>
 <video id="location-video" muted loop playsinline hidden aria-hidden="true"></video>
+{template weather_effects}
 <script type="text/javascript">
 	updateBackgroundImage({eval echo (int)$pls;}, '$location_scene');
 </script>

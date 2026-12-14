@@ -553,6 +553,9 @@ function showData(sdata){
 		if(shwData['locationId'] != null && CURSCRIPT === 'game') {
 			updateBackgroundImage(shwData['locationId'], shwData['locationScene'], sDi['pls']);
 		}
+		if(shwData['weatherId'] != null && window.updateWeatherEffects) {
+			window.updateWeatherEffects(shwData['weatherId']);
+		}
 	}
 	if(shwData['timer'] && typeof(timerid)=='undefined'){
 		demiSecTimerStarter(shwData['timer']);

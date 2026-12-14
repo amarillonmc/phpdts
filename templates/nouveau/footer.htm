@@ -1,8 +1,8 @@
 </main>
 
-<aside class="nv-theme-panel" id="nv-theme-panel" hidden aria-label="界面配色设置">
+<aside class="nv-theme-panel" id="nv-theme-panel" hidden aria-labelledby="nv-theme-title">
     <div class="nv-theme-panel__header">
-        <span class="nv-theme-panel__title">AERO / EGO 界面配色调整</span>
+        <span class="nv-theme-panel__title" id="nv-theme-title">AERO / EGO <!--{if CURSCRIPT == 'game'}-->配色与动效<!--{else}-->界面配色调整<!--{/if}--></span>
         <button type="button" class="nv-window__btn" onclick="if(window.NouveauTheme)window.NouveauTheme.togglePanel(false);" title="关闭">×</button>
     </div>
     <div class="nv-theme-panel__body">
@@ -52,6 +52,16 @@
                 </label>
             </div>
         </div>
+        <!--{if CURSCRIPT == 'game'}-->
+        <div class="nv-theme-section">
+            <label class="nv-theme-label" for="weather-effects-level">天气动效</label>
+            <select id="weather-effects-level" onkeyup="event.stopPropagation()">
+                <option value="standard">标准</option>
+                <option value="light">轻微</option>
+                <option value="off">关闭</option>
+            </select>
+        </div>
+        <!--{/if}-->
         <div class="nv-theme-actions">
             <button type="button" class="cmdbutton" onclick="if(window.NouveauTheme)window.NouveauTheme.reset();">恢复默认配色</button>
             <!--{if CURSCRIPT == 'game'}-->

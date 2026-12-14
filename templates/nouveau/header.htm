@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="include/fcg/titles.css?v=20261024">
 <!--{if isset($extrahead)}-->$extrahead<!--{/if}-->
 <style type="text/css" id="css">{template css}</style>
-<link rel="stylesheet" type="text/css" href="templates/nouveau/assets/css/nouveau.css?v=20261106">
+<link rel="stylesheet" type="text/css" href="templates/nouveau/assets/css/nouveau.css?v=20261214">
 <link rel="stylesheet" type="text/css" href="templates/nouveau/assets/css/windows.css?v=20261106">
 <link rel="stylesheet" type="text/css" href="templates/nouveau/assets/css/game-panels.css?v=20261106">
 <link rel="stylesheet" type="text/css" href="templates/nouveau/assets/css/responsive.css?v=20261106">
@@ -20,7 +20,7 @@
 <script type="text/javascript" src="include/javascript/jquery.min.js"></script>
 <script type="text/javascript" id="sourcecode">jQuery.noConflict();</script>
 <script type="text/javascript" src="include/common.js?v=20261205"></script>
-<script type="text/javascript" src="include/game20130526.js?v=20261214"></script>
+<script type="text/javascript" src="include/game20130526.js?v=20261214-2"></script>
 <!--{if CURSCRIPT == 'game' || CURSCRIPT == 'user'}-->
 <link rel="stylesheet" href="include/paperdoll.css?v=20261106">
 <script type="text/javascript" src="include/paperdoll.js?v=20261106" defer></script>
@@ -33,7 +33,7 @@
 <!--{/if}-->
 <script type="text/javascript" src="templates/nouveau/assets/js/window-manager.js?v=20261106" defer></script>
 <script type="text/javascript" src="templates/nouveau/assets/js/image-fallback.js?v=20261106" defer></script>
-<script type="text/javascript" src="templates/nouveau/assets/js/panel-bindings.js?v=20261214" defer></script>
+<script type="text/javascript" src="templates/nouveau/assets/js/panel-bindings.js?v=20261214-2" defer></script>
 <script type="text/javascript" src="templates/nouveau/assets/js/keyboard-shortcuts.js?v=20261106" defer></script>
 <script type="text/javascript" src="templates/nouveau/assets/js/nouveau.js?v=20261106" defer></script>
 </head>
@@ -71,7 +71,7 @@
         <a href="javascript:void(0)" onclick="stopRecording()">停止录像</a>
         <a href="javascript:void(0)" class="nv-topbar__tool" onclick="if(window.NouveauWindows)window.NouveauWindows.resetAll();">重置布局</a>
         <!--{/if}-->
-        <a href="javascript:void(0)" class="nv-topbar__tool" id="nv-theme-top-btn" onclick="if(window.NouveauTheme)window.NouveauTheme.togglePanel();">界面配色</a>
+        <a href="javascript:void(0)" class="nv-topbar__tool" id="nv-theme-top-btn" onclick="if(window.NouveauTheme)window.NouveauTheme.togglePanel();"><!--{if CURSCRIPT == 'game'}-->配色与动效<!--{else}-->界面配色<!--{/if}--></a>
         <a href="?ui_mode=mobile" class="nv-topbar__tool" onclick="return typeof dtsSwitchUiMode === 'function' ? dtsSwitchUiMode('mobile') : true;">手机版</a>
     </nav>
 </header>
