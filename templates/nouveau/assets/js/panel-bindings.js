@@ -26,14 +26,6 @@
             });
         }
         if (typeof shw.locationId === 'number') {
-            Array.prototype.forEach.call(document.querySelectorAll('img[data-nv-location-img]'), function (img) {
-                var nextSrc = 'img/location/' + shw.locationId + '.jpg';
-                if (img.getAttribute('src') !== nextSrc) {
-                    img.removeAttribute('data-nv-fallback-applied');
-                    img.setAttribute('src', nextSrc);
-                }
-            });
-
             Array.prototype.forEach.call(document.querySelectorAll('.nv-map-node[data-pls-id]'), function (node) {
                 var key = Number(node.getAttribute('data-pls-id'));
                 var isCurrent = (key === Number(shw.locationId));

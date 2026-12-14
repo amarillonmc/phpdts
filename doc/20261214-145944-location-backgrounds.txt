@@ -1,0 +1,10 @@
+湾城十区与代码源流的循环背景
+
+伪解离和真解离共用湾城十景。大房间的「代码洪流」与 RAID 的「代码源流」使用同一空间和机位，只有大房间开着动物大排档。沿用游戏原有地点名。
+传统界面先显示静帧，停留半秒后加载当前地点的无声短片。原地操作不重播，湾城内折返复用已下载的短片，离开时释放。切到后台暂停，开启减少动态效果、下载失败或无法播放时保留静帧。nouveau 和 mobile 的地图栏只用静帧。
+
+include/game.func.php 的 location_scene() 按当前路线和玩家状态区分湾城 121 与 RAID 121。game 模板和 command.php 共用这一判断，include/game20130526.js 在指令返回后切换。没有改动地图、存档或玩法。
+Blender 预渲染资源放在 img/location/bay 与 img/location/source，共 12 对 JPG 和 MP4，合计 14,985,347 字节。每段 1280×720、24 帧/秒、8 秒，静态文件由浏览器按需读取和循环。部署时一同更新资源、脚本和模板，按站点设置刷新模板缓存。
+
+已用 PHP 7.4.33 开启 short_open_tag 检查语法和运行 ending_routes_isolation、ending_routes_ui、mobile_template、RAIDCAGEDBIRD 及 FLASH 回归。Node 26.5.0 运行 location_background_test.js 和 wheelchair_ui_test.js。均通过，部分历史测试仍有常量重复定义、缺少数组键的 Notice。
+已检查各工程第 1 帧和第 193 帧的物体变换与形态键。通过真实编译模板和模拟指令响应在本地浏览器检查全部短片、原地操作、快速切换、折返及减少动态效果。未连接真实游戏数据库，未做线上并发或流量实测。

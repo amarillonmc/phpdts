@@ -24,8 +24,8 @@ function ui_check($ok,$message) { if(!$ok) throw new RuntimeException($message);
 function get_clbpara($value) { return is_array($value) ? $value : (json_decode((string)$value,true) ?: array()); }
 function ui_render($file,$vars) { extract($vars,EXTR_SKIP); ob_start(); try { include template($file); return ob_get_contents(); } finally { ob_end_clean(); } }
 try {
-	foreach(array('command','profile','quest_sendo','ending_routes_status','ending_routes_story','ending_story','sp_shop','user_talent') as $file) token_get_all(file_get_contents(template($file)),TOKEN_PARSE);
-	foreach(array('command','profile') as $file) token_get_all(file_get_contents(template($file,0,'templates/nouveau')),TOKEN_PARSE);
+	foreach(array('header','game','battle_rev','command','profile','quest_sendo','ending_routes_status','ending_routes_story','ending_story','sp_shop','user_talent') as $file) token_get_all(file_get_contents(template($file)),TOKEN_PARSE);
+	foreach(array('header','game','command','profile') as $file) token_get_all(file_get_contents(template($file,0,'templates/nouveau')),TOKEN_PARSE);
 	foreach(array('header','footer','css','index','game','profile','battle_rev','battle','command','sp_terminal','slidingpanel','chat','rest','death','usergdicon') as $file) token_get_all(file_get_contents(template($file,0,'templates/mobile')),TOKEN_PARSE);
 	ui_check(true,'默认、nouveau 与 mobile 的相关模板通过真实编译器');
 	include GAME_ROOT.'gamedata/cache/resources_1.php';

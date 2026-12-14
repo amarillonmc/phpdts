@@ -24,7 +24,7 @@ jQuery.noConflict();
 </script>
 
 <script type="text/javascript" src="include/common.js?v=20261205"></script>
-<script type="text/javascript" src="include/game20130526.js?v=20261205"></script>
+<script type="text/javascript" src="include/game20130526.js?v=20261214"></script>
 <!--{if CURSCRIPT == 'game' || CURSCRIPT == 'user'}-->
 <link rel="stylesheet" href="include/paperdoll.css?v=20261106">
 <script type="text/javascript" src="include/paperdoll.js?v=20261106" defer></script>
@@ -35,14 +35,6 @@ jQuery.noConflict();
 <script type="text/javascript" src="include/dialogue.js?v=20261028"></script>
 <script type="text/javascript" src="include/record.js"></script>
 <!--{/if}-->
-<!--{loop $plsinfo $places $info}-->
-	<!--{if (CURSCRIPT == 'game' && isset($sdata) && isset($sdata['pls']) && $sdata['pls']==$places)}-->
-	<!--{eval $bgurl = "img/location/".$places.".jpg"}-->
-	<style>
-		body {background-image: url("$bgurl");background-position: center;}
-	</style>
-	<!--{/if}-->
-<!--{/loop}-->
 </head>
 <BODY <!--{if CURSCRIPT == 'game' && $hotkeyon}-->onkeyup="hotkey(event);"<!--{/if}-->>
 <div class="title" >{lang title}</div>

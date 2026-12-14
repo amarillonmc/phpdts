@@ -395,12 +395,106 @@ function postCmd(formName,sendto,options){
 	return true;
 }
 
-// 更新背景图片函数
-function updateBackgroundImage(locationId) {
-	if (!locationId) return;
-	var bgUrl = "img/location/" + locationId + ".jpg";
+// 传统界面只保留一个视频。湾城内往返复用短片，离开地图组即释放。
+function initLocationVideo(video) {
+	var motion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+	var clips = Object.create(null), scene = '', timer, pending, revision = 0;
+	video.muted = true;
+
+	function detach() {
+		video.hidden = true;
+		if (!video.hasAttribute('src')) return;
+		video.pause();
+		video.removeAttribute('src');
+		video.load();
+	}
+
+	function play(id) {
+		var result = video.play();
+		if (!result) video.hidden = false;
+		else result.then(function () {
+			if (id === revision) video.hidden = false;
+		}, function () {
+			if (id === revision) detach();
+		});
+	}
+
+	function refresh() {
+		var id = ++revision;
+		clearTimeout(timer);
+		if (pending) pending.abort();
+		pending = null;
+		if (!scene || document.hidden || (motion && motion.matches)) {
+			video.pause();
+			video.hidden = true;
+			return;
+		}
+		if (video.hasAttribute('src')) return play(id);
+
+		// 途经时只显示静帧。异步请求或播放结束时可能已到另一地点。
+		timer = setTimeout(function () {
+			var url = 'img/location/' + scene + '.mp4';
+			if (clips[url]) {
+				video.src = clips[url];
+				return play(id);
+			}
+			pending = window.AbortController ? new AbortController() : null;
+			fetch(url, pending ? {signal: pending.signal} : {}).then(function (response) {
+				if (!response.ok) throw new Error('HTTP ' + response.status);
+				return response.blob();
+			}).then(function (blob) {
+				if (id !== revision) return;
+				pending = null;
+				video.src = clips[url] = URL.createObjectURL(blob);
+				play(id);
+			}).catch(function () {
+				if (id === revision) pending = null; // 保留静帧
+			});
+		}, 500);
+	}
+
+	function change(next) {
+		if (scene === next) return;
+		detach();
+		if (scene && scene.split('/')[0] !== next.split('/')[0]) {
+			for (var url in clips) URL.revokeObjectURL(clips[url]);
+			clips = Object.create(null);
+		}
+		scene = next;
+		refresh();
+	}
+	video.addEventListener('error', detach);
+	document.addEventListener('visibilitychange', refresh);
+	if (motion && motion.addEventListener) motion.addEventListener('change', refresh);
+	else if (motion && motion.addListener) motion.addListener(refresh);
+	window.addEventListener('pagehide', function (event) {
+		if (!event.persisted) change('');
+	});
+	return change;
+}
+
+var changeLocationVideo;
+function updateBackgroundImage(locationId, scene, locationName) {
+	var bgUrl = 'img/location/' + (scene || locationId) + '.jpg';
+	var image = $('location-image');
+	if (image) {
+		// 两种地图栏的占位图监听器绑定在原节点上，换图无需重新绑定。
+		if (locationName) {
+			image.alt = locationName;
+			if (image.hasAttribute('data-fallback-label')) image.setAttribute('data-fallback-label', locationName);
+		}
+		if (image.getAttribute('src') !== bgUrl) image.setAttribute('src', bgUrl);
+		return;
+	}
 	document.body.style.backgroundImage = "url('" + bgUrl + "')";
-	document.body.style.backgroundPosition = "center";
+	document.body.style.backgroundSize = scene ? 'cover' : 'auto';
+	document.body.style.isolation = scene ? 'isolate' : '';
+	if (!changeLocationVideo && scene) {
+		var video = $('location-video');
+		if (!video || !window.fetch || !window.URL || !URL.createObjectURL || !video.canPlayType || !video.canPlayType('video/mp4')) return;
+		changeLocationVideo = initLocationVideo(video);
+	}
+	if (changeLocationVideo) changeLocationVideo(scene || '');
 }
 
 function showData(sdata){
@@ -456,28 +550,8 @@ function showData(sdata){
 			}
 		}
 
-		// 检查位置是否更新，如果更新则更新背景图片
-		if(sDi['pls'] && CURSCRIPT === 'game') {
-			// 从位置文本中提取位置ID
-			var plsText = sDi['pls'];
-			var locationId = null;
-
-			// 尝试从command.php中获取位置ID
-			if(shwData['locationId']) {
-				locationId = shwData['locationId'];
-			} else {
-				// 如果没有直接提供位置ID，尝试从URL参数中获取
-				var urlParams = new URLSearchParams(window.location.search);
-				var moveto = urlParams.get('moveto');
-				if(moveto) {
-					locationId = moveto;
-				}
-			}
-
-			// 如果有位置ID，更新背景图片
-			if(locationId) {
-				updateBackgroundImage(locationId);
-			}
+		if(shwData['locationId'] != null && CURSCRIPT === 'game') {
+			updateBackgroundImage(shwData['locationId'], shwData['locationScene'], sDi['pls']);
 		}
 	}
 	if(shwData['timer'] && typeof(timerid)=='undefined'){

@@ -137,6 +137,22 @@ function init_battle_rev($pa,$pd,$ismeet=0)
 	$sdata = $pa; $tdata = $pd;
 }
 
+// 代码源流与新金融核心区共用地图组和编号，背景须按本局实际路线选择。
+function location_scene($data)
+{
+	$pls = (int)$data['pls'];
+	$group = (int)$data['pgroup'];
+	if(function_exists('ending_routes_enabled')) {
+		if($group === 0 && $pls === 34 && ending_routes_enabled()) return 'source/stall';
+		if($pls >= 120 && $pls <= 129 && function_exists('dissociation_active') && dissociation_active($data)) return 'bay/'.$pls;
+	}
+	if(function_exists('raid_get_config')) {
+		$pve = raid_get_config('pve');
+		if($group === (int)($pve['hidden_group'] ?? 3) && $pls === (int)($pve['source_location'] ?? 121)) return 'source/empty';
+	}
+	return '';
+}
+
 function init_bgm($force_update=0)
 {
 	global $command,$gamecfg,$bgmname;

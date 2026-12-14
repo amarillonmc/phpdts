@@ -6,6 +6,7 @@ require GAME_ROOT.'include/resources.func.php';
 require GAME_ROOT.'include/game.func.php';
 require GAME_ROOT.'include/ruleset_override.func.php';
 require GAME_ROOT.'include/game/ending_routes.func.php';
+require GAME_ROOT.'include/game/dissociation.func.php';
 require GAME_ROOT.'include/talent.func.php';
 require GAME_ROOT.'gamedata/ruleset/ruleset_config.php';
 
@@ -31,10 +32,19 @@ function isolation_load($id,$room,$enabled) {
 	$before=compact('plsinfo','hplsinfo','areainfo','horizoninfo','typeinfo','stateinfo','dinfo','lwinfo','killmsginfo');
 	$expected=$id==='' && $enabled;
 	isolation_assert(ending_routes_enabled()===$expected && talent_enabled()===$expected,($id ?: '标准房').' 房间 '.$room.' 使用正确的新路线/天赋开关');
+	isolation_assert(location_scene(array('pls'=>34,'pgroup'=>0))===($expected ? 'source/stall' : ''),'仅代码洪流显示动物大排档');
+	$bay=array('pls'=>121,'pgroup'=>3,'clbpara'=>array('dissociation_deadline'=>5500));
+	isolation_assert(location_scene($bay)===($expected ? 'bay/121' : ''),'仅启用解离的房间显示新金融核心区');
 	isolation_assert($before===isolation_resources(),'函数内独立重读 resources 后地图、NPC及死亡资源保持完整');
 	if(!$expected) isolation_assert(($plsinfo[34] ?? '')!=='代码洪流' && ($hplsinfo[3][120] ?? '')!=='中央旧城区' && ($typeinfo[34] ?? '')!=='红杀教头' && ($horizoninfo[2] ?? '')!=='模式ＥＸ','关闭时不注入新地图、NPC分类和视界');
 	else {
 		isolation_assert($plsinfo[34]==='代码洪流' && array_keys($hplsinfo[3])===range(120,129) && $hplsinfo[4][134]==='英灵殿' && !isset($plsinfo[120]) && !isset($plsinfo[134]),'直接读取正式资源得到湾城十区与隐藏英灵殿，不混入标准地图');
+		foreach($hplsinfo[3] as $place=>$label) {
+			$bay['pls']=$place; $bay['horizon']=0; $normal=location_scene($bay);
+			$bay['horizon']=2;
+			isolation_assert($normal==='bay/'.$place && $normal===location_scene($bay),$label.'的伪、真解离共用背景');
+		}
+		isolation_assert(location_scene(array('pls'=>121,'pgroup'=>3))==='' && location_scene(array('pls'=>134,'pgroup'=>4))==='','未进入解离及隐藏英灵殿沿用普通背景');
 		foreach($hplsinfo[3]+$hplsinfo[4] as $place=>$label) isolation_assert(!empty($areainfo[$place]),$label.'有地点说明');
 		isolation_assert($horizoninfo[2]==='模式ＥＸ' && !empty($stateinfo[61]) && !empty($stateinfo[62]) && !empty($dinfo[61]) && !empty($dinfo[62]),'EX视界、两种死亡状态和死法文案已登记');
 	}
@@ -66,4 +76,7 @@ function isolation_load($id,$room,$enabled) {
 $db=new EndingIsolationDb();
 isolation_load('',0,1); isolation_load('',3,1); isolation_load('',0,0);
 foreach(array_keys($ruleset_definitions) as $id) { isolation_load($id,0,1); isolation_load($id,3,1); }
+$db->ruleset='RAIDCAGEDBIRD'; $current_ruleset_config=get_ruleset_config($db->ruleset);
+require GAME_ROOT.'gamedata/ruleset/RAIDCAGEDBIRD/include/raid.core.php';
+isolation_assert(location_scene(array('pls'=>121,'pgroup'=>3))==='source/empty' && location_scene(array('pls'=>121,'pgroup'=>0))==='','RAID 只在代码源流显示不带大排档的版本');
 echo "Ending route resource isolation complete.\n";

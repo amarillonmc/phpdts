@@ -1279,7 +1279,8 @@ if(isset($url)){$gamedata['url'] = $url;}
 $gamedata['innerHTML']['pls'] = (!isset($plsinfo[$pls]) && isset($hplsinfo[$pgroup])) ? $hplsinfo[$pgroup][$pls] : $plsinfo[$pls];
 $gamedata['innerHTML']['anum'] = $alivenum;
 // 传递位置ID给JavaScript，用于更新背景图片
-$gamedata['locationId'] = $pls;
+$gamedata['locationId'] = (int)$pls;
+$gamedata['locationScene'] = location_scene($pdata);
 
 ob_clean();
 $main ? include template($main) : include template('profile');

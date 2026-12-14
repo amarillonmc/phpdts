@@ -384,16 +384,6 @@
             clubQuick.style.display = 'none';
         }
 
-        if (typeof state.locationId === 'number') {
-            Array.prototype.forEach.call(document.querySelectorAll('img[data-mb-location-img]'), function (img) {
-                var nextSrc = 'img/location/' + state.locationId + '.jpg';
-                if (img.getAttribute('src') !== nextSrc) {
-                    img.removeAttribute('data-mb-fallback-ready');
-                    img.setAttribute('src', nextSrc);
-                }
-            });
-        }
-
         renderWoundPills(state);
         syncMapGrid(state);
     }

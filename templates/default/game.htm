@@ -14,18 +14,19 @@
 <script type="text/javascript">
 	var CURSCRIPT = 'game';
 </script>
-<!--{eval $bgurl = "img/location/".$pls.".jpg";}-->
+<!--{eval $location_scene = location_scene($pdata); $location_image = $location_scene ?: (int)$pls;}-->
+<style>
+	body {background-image: url("img/location/{$location_image}.jpg");background-position: center;<!--{if $location_scene}-->background-size: cover;<!--{/if}-->}
+	#location-video {position:fixed; top:0; left:0; width:100%; height:100%; object-fit:cover; pointer-events:none; z-index:-1;}
+</style>
+<video id="location-video" muted loop playsinline hidden aria-hidden="true"></video>
+<script type="text/javascript">
+	updateBackgroundImage({eval echo (int)$pls;}, '$location_scene');
+</script>
 <!--{if $horizon}-->
 	<style>
-		body {background-image: url("$bgurl");background-position: center;filter: hue-rotate(5deg);}
-	</style>
-<!--{else}-->
-	<style>
-		body {background-image: url("$bgurl");background-position: center;}
-	</style>
-<!--{/if}-->
-<!--{if $horizon}-->
-	<style>
+		/* 滤镜放在根元素，避免 body 成为固定背景的定位参照。 */
+		html {filter: hue-rotate(5deg);}
 		.b1 {background-color:rgba(82, 64, 139, 0.6); *BACKGROUND: rgb(98,135,163); *filter:alpha(opacity=60); BORDER: #000 0px none; TEXT-ALIGN: center; COLOR: #fff; border-right: #111 1px solid; border-bottom: #111 1px solid;font:bold 10pt "微软雅黑" serif;}
 		.b2 {background-color:rgba(82, 64, 139, 0.6); *BACKGROUND: rgb(98,135,163); *filter:alpha(opacity=80); BORDER: #000 0px none; TEXT-ALIGN: center; COLOR: #fff; border-right: #111 1px solid;font:10pt "微软雅黑" serif;}
 		.b3 {background-color:rgba(17,17,17,0.5); *BACKGROUND:rgb(17,17,17); *filter:alpha(opacity=50); BORDER: #000 0px none; color: #fff; text-align: center; border-right: #111 1px solid;font:10pt "微软雅黑" serif;}

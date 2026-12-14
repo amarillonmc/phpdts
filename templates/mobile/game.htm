@@ -156,7 +156,8 @@
             </div>
             <div class="mb-card__body">
                 <div class="mb-loc-banner">
-                    <img src="img/location/{$pls}.jpg" alt="location" data-mb-location-img data-fallback="location">
+                    <!--{eval $location_image = location_scene($pdata) ?: (int)$pls; $mb_location = htmlspecialchars($hplsinfo[$pgroup][$pls] ?? $plsinfo[$pls] ?? '', ENT_QUOTES, 'UTF-8');}-->
+                    <img id="location-image" src="img/location/{$location_image}.jpg" alt="$mb_location" data-mb-location-img data-fallback="location">
                     <div class="mb-loc-banner__meta">
                         <strong data-mb-pls-mirror><!--{if !isset($plsinfo[$pls]) && isset($hplsinfo[$pgroup])}-->$hplsinfo[$pgroup][$pls]<!--{else}-->$plsinfo[$pls]<!--{/if}--></strong>
                         <span>{lang weather}：<em data-mb-weather>$wthinfo[$weather]</em></span>
