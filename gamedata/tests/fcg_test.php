@@ -16,15 +16,10 @@ fcg_test(fcg_player_avatar(1,'m','FCG')==='img/m_1.gif','FCG without custom avat
 fcg_test(fcg_player_avatar(null,null)===null && fcg_player_avatar('missing-avatar','m')===null,'missing player or image has no broken portrait URL');
 // The profile editor must keep the site avatar list in modes without custom portraits.
 require_once GAME_ROOT.'include/user.func.php';
-$iconlimit=20;$icon=8;$groomid=1;$gtablepre='';
-$db=new class {
-	public $rule;
-	function query($sql) { return $this->rule; }
-	function num_rows($result) { return 1; }
-	function fetch_array($result) { return array('gruleset'=>$result); }
-};
+require_once GAME_ROOT.'include/init.func.php';
+$iconlimit=20;$icon=8;$groomid=1;
 foreach(array('FCG','ELEVATOR','ANOTHER','RAIDCAGEDBIRD','') as $rule) {
-	$db->rule=$rule;
+	$current_ruleset_config = get_ruleset_config($rule);
 	if($rule!=='') fcg_test(get_ruleset_avatar_limits($rule)===false,'disabled custom avatars use default limits: '.$rule);
 	foreach(array('m','f') as $gender) {
 		$options=get_iconlist();
@@ -32,11 +27,12 @@ foreach(array('FCG','ELEVATOR','ANOTHER','RAIDCAGEDBIRD','') as $rule) {
 		fcg_test(strpos($options[8],'selected')!==false,'profile keeps selected avatar: '.$rule.' '.$gender);
 	}
 }
-$db->rule='ACBRA_2009';
+$current_ruleset_config = get_ruleset_config('ACBRA_2009');
 foreach(array('m','f') as $gender) fcg_test(count(get_iconlist())===43,'enabled custom avatar range preserved: '.$gender);
-$db->rule='FCG';$groomid=0;
+fcg_test(strpos(get_iconlist()[42], 'data-f="./gamedata/ruleset/ACBRA_2009/img/f_42.gif"')!==false,'2009 female avatar preview');
+$current_ruleset_config = get_ruleset_config('FCG');$groomid=0;
 fcg_test(count(get_iconlist())===21,'main-room profile still offers default avatar range');
-unset($db,$iconlimit,$icon,$gender,$groomid,$gtablepre);
+unset($current_ruleset_config,$iconlimit,$icon,$gender,$groomid);
 fcg_test(count($cards)===470,'470 independent card IDs');
 // Keyword filters and the classroom share the card's own labels, including conditional effects.
 fcg_test(fcg_token_keywords('resonance(W,draw(1))',$cards[156])===array('余韵','抽牌'),'resonance includes its conditional draw keyword');

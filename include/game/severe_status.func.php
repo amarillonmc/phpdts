@@ -79,23 +79,28 @@ function severe_effective($data,$key)
 function severe_cure(&$data,$keys)
 {
 	$data['clbpara'] = severe_para($data);
+	$cured = false;
 	foreach((array)$keys as $key) {
 		if($key == 'frenzy' && severe_curse($data,'beast')) continue;
+		if(!empty($data['clbpara']['severe_inf'][$key])) $cured = true;
 		if($key == 'bleeding' && !empty($data['clbpara']['bleeding_mhp'])) {
 			$data['mhp'] += $data['clbpara']['bleeding_mhp'];
 			unset($data['clbpara']['bleeding_mhp']);
 		}
 		unset($data['clbpara']['severe_inf'][$key]);
 	}
+	return $cured;
 }
 
 function severe_cleanse(&$data)
 {
-	if(!severe_enabled()) return;
+	if(!severe_enabled()) return false;
 	$data['clbpara'] = severe_para($data);
+	$had_curse = !empty($data['clbpara']['curses']);
 	unset($data['clbpara']['curses'],$data['clbpara']['illluck']);
-	severe_cure($data,array('bleeding','rupture','frenzy'));
-	if((int)($data['club'] ?? 0) == 8) severe_cure($data,array('upper','lower'));
+	$keys = array('bleeding','rupture','frenzy');
+	if((int)($data['club'] ?? 0) == 8) $keys = array_merge($keys,array('upper','lower'));
+	return severe_cure($data,$keys) || $had_curse;
 }
 
 function severe_rest(&$data,$elapsed)

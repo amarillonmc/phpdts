@@ -272,7 +272,7 @@
 
             <div class="mb-agent-footer">
                 <div class="mb-agent-id">
-                    <img src="img/$iconImg" alt="$name" class="mb-agent-avatar" data-fallback="avatar">
+                    <img src="$playerAvatar" alt="$name" class="mb-agent-avatar" data-fallback="avatar">
                     <div>
                         <div class="mb-agent-name"><span class="{$fcg_name_class}"><!--{if !empty($nickinfo)}-->$nickinfo <!--{/if}-->$name<!--{if !empty($clbpara['PlatformName'])}--> （$clbpara['PlatformName']）<!--{/if}--></span></div>
                         <div class="mb-agent-sub">$sexinfo[$gd] · {$sNo}号 · 第 $gamenum 回<!--{if $gamestate == 40}--> · <span class="yellow">{lang combo}</span><!--{/if}--><!--{if $gamestate == 50}--> · <span class="red">{lang duel}</span><!--{/if}--></div>

@@ -8,7 +8,7 @@ FCG Vol.3 美术生成记录（2026-10-29）
 逐图原始提示词、角色参考图和资源路径保存在：
 - doc/fcg/vol3-art-jobs.json
 - doc/fcg/vol3-portrait-jobs.json
-对应作者原稿保存在 doc/design/fcg_vol3_cardpool_and_artprompts.md。
+对应作者原稿保存在 doc/archive/design/fcg_vol3_cardpool_and_artprompts.md。
 
 卡图的生成约束：正方形完整插画，无文字、数字、卡框、UI、水印。为统一原稿中涉及代码/数字的意象与 NO text/NO numbers 的全局要求，在任务 prompt 前使用以下规范化前缀：
 Generate a single square full-bleed game illustration asset. Any text, digits, code or lettering mentioned below must be represented by abstract, unreadable light strokes or symbolic imagery, never legible text.

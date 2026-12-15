@@ -2,6 +2,9 @@
 
 if(!defined('IN_GAME')) exit('Access Denied');
 
+// 移动、搜索和战斗都可能在函数内首次载入本文件。
+global $fireseed_search_rate, $fireseed_drain_rate, $fireseed_follow_bonus_rate;
+global $fireseed_recruit_rate, $fireseed_deploy_modes, $fireseed_enhance_multipliers;
 include_once GAME_ROOT.'./gamedata/cache/club22cfg.php';
 
 /**
@@ -110,7 +113,7 @@ function FireseedRecruit($npc) {
 
     // 保存玩家的clbpara数据到数据库 - 这是关键的修复！
     $encoded_player_clbpara = json_encode($clbpara, JSON_UNESCAPED_UNICODE);
-    $db->query("UPDATE {$tablepre}players SET clbpara='$encoded_player_clbpara' WHERE pid='$pid'");
+    $db->array_update($tablepre.'players', array('clbpara' => $encoded_player_clbpara), "pid='$pid'");
 
     $log .= "<span class='lime'>你成功收纳了种火「{$npc['name']}」！</span><br>";
     addnews($now, 'fireseed_recruit', $name, $npc['name']);
@@ -169,34 +172,22 @@ function FireseedDeploy($fireseed_id, $mode, $deploypls = 0) {
         2 => 2, // 索敌 -> 强袭姿态
         3 => 4  // 隐藏 -> 偷袭姿态
     );
-    $pose = isset($pose_map[$mode]) ? $pose_map[$mode] : 1;
-
-    // 如果是跟随模式，记录一下但仍然使用传入的位置
-    if($mode == 0) {
-        $log .= "<span class='yellow'>DEBUG: 跟随模式，部署位置 $fspls</span><br>";
-    }
-
-    // 先更新NPC的位置和姿态
-    $result = $db->query("SELECT * FROM {$tablepre}players WHERE pid='$fireseed_id'");
-    if($db->num_rows($result) > 0) {
-        $db->query("UPDATE {$tablepre}players SET pls='$fspls', pose='$pose' WHERE pid='$fireseed_id'");
-        $log .= "<span class='yellow'>DEBUG: 更新NPC位置 $fspls 和姿态 {$poseinfo[$pose]}</span><br>";
-    } else {
-        $log .= "<span class='red'>警告：找不到对应的种火NPC！</span><br>";
-    }
+    // $pose 是玩家姿态的引用，随从姿态单独保存。
+    $fs_pose = $pose_map[$mode];
+    $db->query("UPDATE {$tablepre}players SET pls='$fspls', pose='$fs_pose' WHERE pid='$fireseed_id'");
 
     // 再更新种火部署状态
     $clbpara['fireseed'][$fireseed_id]['mode'] = $mode;
     $clbpara['fireseed'][$fireseed_id]['pls'] = $fspls;
-    $clbpara['fireseed'][$fireseed_id]['pose'] = $pose;
+    $clbpara['fireseed'][$fireseed_id]['pose'] = $fs_pose;
 
     // 将更新后的 clbpara 保存到数据库
     $encoded_clbpara = json_encode($clbpara, JSON_UNESCAPED_UNICODE);
-    $db->query("UPDATE {$tablepre}players SET clbpara='$encoded_clbpara' WHERE pid='$pid'");
+    $db->array_update($tablepre.'players', array('clbpara' => $encoded_clbpara), "pid='$pid'");
 
     $mode_name = $fireseed_deploy_modes[$mode];
     $location = $plsinfo[$fspls];
-    $pose_name = $poseinfo[$pose];
+    $pose_name = $poseinfo[$fs_pose];
 
     // 获取种火名称
     $fireseed_data = getFireseedRealTimeData($fireseed_id);
@@ -308,7 +299,8 @@ function FireseedSearch($pls) {
             'itmk' => $item_data['itmk'],
             'itme' => $item_data['itme'],
             'itms' => $item_data['itms'],
-            'itmsk' => $item_data['itmsk']
+            'itmsk' => $item_data['itmsk'],
+            'itmpara' => $item_data['itmpara'] ?? ''
         );
 
         // 从地图上移除物品
@@ -323,9 +315,9 @@ function FireseedSearch($pls) {
 
     // 如果有任何种火成功探物，更新玩家的 clbpara
     if(isset($finder_id)) {
-        // 将更新后的 clbpara 保存到数据库
+        // 鱼篓等物品的 itmpara 本身是 JSON，交给驱动转义以保留内层引号。
         $encoded_clbpara = json_encode($clbpara, JSON_UNESCAPED_UNICODE);
-        $db->query("UPDATE {$tablepre}players SET clbpara='$encoded_clbpara' WHERE pid='$pid'");
+        $db->array_update($tablepre.'players', array('clbpara' => $encoded_clbpara), "pid='$pid'");
     }
 }
 
@@ -459,6 +451,18 @@ function FireseedDrainNPC($pls) {
     }
 }
 
+// 仅供面板显示。背包可能随采撷、合成或取放发生变化，不存入玩家进度。
+function club22_enhance_items($data) {
+    global $fireseed_enhance_multipliers;
+    $items = array();
+    for($i = 1; $i <= 6; $i++) {
+        $name = $data['itm'.$i] ?? '';
+        if(empty($data['itms'.$i]) || !isset($fireseed_enhance_multipliers[$name])) continue;
+        $items[$i] = array('name'=>$name, 'count'=>$data['itms'.$i], 'multiplier'=>$fireseed_enhance_multipliers[$name]);
+    }
+    return $items;
+}
+
 /**
  * 消耗焰火物品，更新种火的强化倍率
  *
@@ -489,12 +493,9 @@ function FireseedEnhance($fireseed_id, $item_index) {
 
     // 检查物品是否存在
     $item_var = 'itm' . $item_index;
-    $itemk_var = 'itmk' . $item_index;
-    $iteme_var = 'itme' . $item_index;
     $items_var = 'itms' . $item_index;
-    $itemsk_var = 'itmsk' . $item_index;
 
-    if(empty($$item_var)) {
+    if(!preg_match('/^[1-6]$/D', (string)$item_index) || empty($$item_var) || empty($$items_var)) {
         $log .= "<span class='red'>指定的物品不存在！</span><br>";
         return false;
     }
@@ -549,8 +550,8 @@ function FireseedEnhance($fireseed_id, $item_index) {
     // 消耗物品
     $$items_var--;
     if($$items_var <= 0) {
-        $$item_var = $$itemk_var = $$itemsk_var = '';
-        $$iteme_var = $$items_var = 0;
+        include_once GAME_ROOT.'./include/game/itemmain.func.php';
+        destory_single_item($data, $item_index);
     }
 
     $log .= "<span class='lime'>你使用「{$item_name}」强化了种火「{$fireseed_data['name']}」！</span><br>";
@@ -558,7 +559,7 @@ function FireseedEnhance($fireseed_id, $item_index) {
 
     // 保存玩家的clbpara数据到数据库
     $encoded_clbpara = json_encode($clbpara, JSON_UNESCAPED_UNICODE);
-    $db->query("UPDATE {$tablepre}players SET clbpara='$encoded_clbpara' WHERE pid='$pid'");
+    $db->array_update($tablepre.'players', array('clbpara' => $encoded_clbpara), "pid='$pid'");
 
     return true;
 }
@@ -638,7 +639,7 @@ function FireseedFollow($target_pls) {
     if($moved_count > 0) {
         // 将更新后的 clbpara 保存到数据库
         $encoded_clbpara = json_encode($clbpara, JSON_UNESCAPED_UNICODE);
-        $db->query("UPDATE {$tablepre}players SET clbpara='$encoded_clbpara' WHERE pid='$pid'");
+        $db->array_update($tablepre.'players', array('clbpara' => $encoded_clbpara), "pid='$pid'");
 
         // 显示提示
         $log .= "<span class='lime'>{$moved_count}个跟随状态的种火随你一起移动到了「{$plsinfo[$target_pls]}」。</span><br>";
@@ -651,21 +652,15 @@ function FireseedFollow($target_pls) {
  *
  * @param int $base_att 基础攻击力（可选，如果不提供则使用玩家基础属性）
  * @param int $base_def 基础防御力（可选，如果不提供则使用玩家基础属性）
+ * @param array|null $data 当前计算属性的角色，可能是被袭方或反击者
  * @return array 返回加成的攻击和防御值
  */
-function FireseedBuffBonus($base_att = null, $base_def = null) {
-    // 确保配置文件被加载，并直接使用配置变量
-    include_once GAME_ROOT.'./gamedata/cache/club22cfg.php';
-    // 如果全局变量不存在，使用默认值
-    if(!isset($fireseed_follow_bonus_rate)) {
-        $fireseed_follow_bonus_rate = 1; // 默认1%
-    }
-
-    if(!isset($data)) {
-        global $pdata;
-        $data = &$pdata;
-    }
-    extract($data, EXTR_REFS);
+function FireseedBuffBonus($base_att = null, $base_def = null, $data = null) {
+    global $pdata, $fireseed_follow_bonus_rate;
+    if(!isset($data)) $data = $pdata;
+    // 连击时角色行上可能已有上一击的 base_att、base_def，不能覆盖本次传入的基数。
+    $clbpara = get_clbpara($data['clbpara']);
+    $pls = $data['pls'];
 
     $att_bonus = 0;
     $def_bonus = 0;
@@ -677,10 +672,10 @@ function FireseedBuffBonus($base_att = null, $base_def = null) {
 
     // 如果没有提供基础攻击力和防御力，使用玩家的基础属性
     if($base_att === null) {
-        $base_att = $att;
+        $base_att = $data['att'];
     }
     if($base_def === null) {
-        $base_def = $def;
+        $base_def = $data['def'];
     }
 
     // 计算跟随模式的种火加成

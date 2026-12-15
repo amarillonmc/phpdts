@@ -42,7 +42,7 @@
 | 重读角色与 NPC 自带能力 | `itemmain.func.php:1809` 的 `reload_set_items()` 重新处理装备。独立拥有的种火技能保留，曾因穿齐取得的才按旧件数撤回。 |
 | 已获成就与当前技能分开 | `achievement.func.php:1953–1981` 收集历史不因卸下而倒退，三套和五套分别发 111、112，继续追踪后来集齐的套装。 |
 
-PHP 7.4.33 复跑 `gamedata/tests/set_equipment_test.php`、`set_survival_test.php`、`set_battle_test.php`、`set_season_test.php`、`set_command_test.php` 均通过。另见[本轮套装记录](20261212-032455-set-skills.txt)。钓鱼套和小黄套是否另做，与这条撤销要求无关。
+PHP 7.4.33 复跑 `gamedata/tests/set_equipment_test.php`、`set_survival_test.php`、`set_battle_test.php`、`set_season_test.php`、`set_command_test.php` 均通过。另见[本轮套装记录](changes/clubs-rewards.md#sets)。钓鱼套和小黄套是否另做，与这条撤销要求无关。
 
 ## 2　LOOP 已经能传，版本化尚未开始
 
@@ -52,7 +52,7 @@ PHP 7.4.33 复跑 `gamedata/tests/set_equipment_test.php`、`set_survival_test.p
 
 **版本化 0/2。** 未找到按版本判定哪些局、哪些时间可以获得的条件，也未找到该版本让零持有者首次解锁的独立任务。这里的两项是判断版本功能能否自行运转的最小观察点，旧注释没规定版本号、起止日期或是否绝版。
 
-`include/state.func.php:474` → `include/game/achievement.func.php:1320–1333` → `titles.func.php:9–62`。`460deba` 修正持有记录读取，详见[11 月修复记录](20261115-170727-title-interaction-achievements-fix.txt)。现行 `club24_test.php` 的持有者在两侧、同／异 IP、旧字段残留、无持有人、NPC、重复结算都已通过。未查询实际服务器还有多少位持有人。
+`include/state.func.php:474` → `include/game/achievement.func.php:1320–1333` → `titles.func.php:9–62`。`460deba` 修正持有记录读取，详见[11 月修复记录](changes/clubs-rewards.md#ownership)。现行 `club24_test.php` 的持有者在两侧、同／异 IP、旧字段残留、无持有人、NPC、重复结算都已通过。未查询实际服务器还有多少位持有人。
 
 **建议**　我偏向保留接力。旧服若已有携带者，玩法本身就可以继续。新服若要启动，只需决定第一次授予从哪里来。以后如果确实要做版本限定纪念，先确定是否还允许向未赶上版本的人传播，这两种目标会冲突。给 117 加一条玩笑日志与保留接力相容。
 
@@ -97,7 +97,7 @@ PHP 7.4.33 复跑 `gamedata/tests/set_equipment_test.php`、`set_survival_test.p
 2. **单个特征未做。** 不会直接揭出「这个元素的某个主／次特征」，也没保证只抽未知条目。只靠反复读纸条，有可能一直看见重复答案。
 3. **固定配方有歧义。** 如果指固定的次要组合式，现在可以抽中。如果指「20 份亮晶晶加 20 份昼闪闪能做移动PC」这类完整的定量成品式，当前纸条分支没有从 `$emix_fixlist` 抽。趣味提示中有配方暗示，和明确学会一张成品式有区别。总表按后一种口径计 1/3。
 
-[11 月的歌词修复](20261115-164934-sun-is-shining-element-slip-fix.txt)处理元素大师吃纸条时《Sun Is Shining》的歌词进度，`$slip_consumed_by_c20` 让两种用途共享一次消耗。它不提供新知识类型。
+[11 月的歌词修复](changes/songs-creation.md#sun)处理元素大师吃纸条时《Sun Is Shining》的歌词进度，`$slip_consumed_by_c20` 让两种用途共享一次消耗。它不提供新知识类型。
 
 **建议**　优先让野生纸条有机会翻开一个尚为问号的特征，已有组合提示仍有价值。成品线索如要做，先用非隐藏项。`elementmix_1.php:251–271` 尤其标明了不应由纸条直接揭露的隐藏式，避免把解离凭证等答案整张送出。
 

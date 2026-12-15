@@ -18,9 +18,22 @@ function large_avatar_path($icon)
 	return '';
 }
 
+function avatar_image_path($gd, $icon, $type=0)
+{
+	global $current_ruleset_config;
+	if (!empty($current_ruleset_config['avatar_config']['use_ruleset_avatars'])) {
+		$avatar_type = $type > 0 ? 'npc' : ($gd == 'f' ? 'female' : 'male');
+		$path = get_configured_avatar_path($current_ruleset_config, $avatar_type, $icon);
+		if ($path && is_file(GAME_ROOT.$path)) return $path;
+	}
+	if (is_file(GAME_ROOT.'img/'.$icon)) return 'img/'.$icon;
+	$path = 'img/'.($type > 0 ? 'n' : $gd).'_'.$icon.'.gif';
+	return is_file(GAME_ROOT.$path) ? $path : 'img/question.gif';
+}
+
 function init_icon_states(&$pa,$pd,$ismeet=0)
 {
-	global $sexinfo,$typeinfo,$fog;
+	global $sexinfo,$typeinfo,$fog,$current_ruleset_config;
 	# 「天眼」技能判定
 	if(!check_skill_unlock('c6_godeyes',$pd)) $ismeet = 1;
 	//雾天显示？？？
@@ -28,7 +41,9 @@ function init_icon_states(&$pa,$pd,$ismeet=0)
 	{
 		$pa['typeinfo'] = '？？？';
 		$pa['sNoinfo'] = '';
-		$pa['iconImg'] = 'question.gif';
+		$question = !empty($current_ruleset_config['avatar_config']['special_avatars']['question'])
+			? get_configured_avatar_path($current_ruleset_config, 'special', 'question') : '';
+		$pa['iconImg'] = $question && is_file(GAME_ROOT.$question) ? $question : 'img/question.gif';
 		$pa['iconImgB'] = '';
 		return;
 	}
@@ -36,23 +51,8 @@ function init_icon_states(&$pa,$pd,$ismeet=0)
 	$pa['sNoinfo'] = "(".$sexinfo[$pa['gd']].$pa['sNo']."号)";
 	$pa['typeinfo'] = $typeinfo[$pa['type']];
 	
-	// 请求初始化已取得当前房间配置，大房间也可能启用了模式专属头像。
-	global $current_ruleset_config;
-	$iconImg = '';
-	if (!empty($current_ruleset_config['avatar_config']['use_ruleset_avatars'])) {
-		$avatar_type = $pa['type'] > 0 ? 'npc' : ($pa['gd'] == 'f' ? 'female' : 'male');
-		$iconImg = get_configured_avatar_path($current_ruleset_config, $avatar_type, $pa['icon']);
-	}
-	if (!$iconImg || !is_file(GAME_ROOT.$iconImg)) {
-		$itype = $pa['type'] > 0 ? 'n' : $pa['gd'];
-		$iconImg = is_file(GAME_ROOT.'img/'.$pa['icon']) ? 'img/'.$pa['icon'] : 'img/'.$itype.'_'.$pa['icon'].'.gif';
-	}
-
-	# 设置头像路径
-	$pa['iconImg'] = $iconImg;
-
-	# 检查是否存在大头像
-	$pa['iconImgB'] = large_avatar_path($iconImg);
+	$pa['iconImg'] = avatar_image_path($pa['gd'], $pa['icon'], $pa['type']);
+	$pa['iconImgB'] = large_avatar_path($pa['iconImg']);
 }
 
 function init_single_hp_states($pa)

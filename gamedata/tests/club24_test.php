@@ -428,4 +428,36 @@ foreach(Array(false,true) as $different_ip) {
 	c24_assert(check_achievement_rev(69,$a['name']) === ($different_ip ? 1 : 0), '汪？仍按本局SR记录及不同IP判定：'.(int)$different_ip);
 }
 
+// 普通击杀已超过13次，不能把这个计数带入「幻境防火墙」的后两档。
+$db=new C24Db(); $a=c24_player(1); $b=c24_player(2);
+foreach(Array($a,$b) as $player) $db->users[$player['name']]=Array('achrev'=>'','nicks'=>'','nicksrev'=>'','credits'=>0,'credits2'=>0);
+$who=$a['name'];
+$db->users[$who]['achrev']=json_encode(Array(2=>Array('l'=>1,'v'=>14)));
+$gamestate=20; $a['validtime']=100; $b['validtime']=200;
+$b['clbpara']['achvars']['thiphase']=1;
+check_battle_achievement_rev($a,$b);
+c24_assert(!check_achievement_rev(67,$who),'同一IP不计入幻境防火墙');
+$b['ip']='127.0.0.2';
+check_battle_achievement_rev($a,$b);
+check_battle_achievement_rev($a,$b);
+c24_assert(check_achievement_rev(67,$who)===1 && !fetch_achievement_rev(67,$who)
+	&& $db->users[$who]['credits']===334 && !$db->users[$who]['nicksrev'],'首档不限制入场时间，再次击杀更晚入场者不发后两档奖励');
+$a['validtime']=200;
+check_battle_achievement_rev($a,$b);
+$earned=json_decode($db->users[$who]['nicksrev'],true)['nicks'];
+c24_assert(check_achievement_rev(67,$who)===2 && fetch_achievement_rev(67,$who)===1
+	&& in_array(90,$earned) && !in_array(91,$earned),'同秒入场沿用原判定，首次计数只得复仇者');
+$a['validtime']=201;
+for($i=2;$i<=12;$i++) check_battle_achievement_rev($a,$b);
+$b['validtime']=202;
+check_battle_achievement_rev($a,$b);
+c24_assert(check_achievement_rev(67,$who)===2 && fetch_achievement_rev(67,$who)===12
+	&& $db->users[$who]['credits']===1001,'第12次后击杀更晚入场者仍不解锁裁决者');
+$b['validtime']=200;
+check_battle_achievement_rev($a,$b);
+c24_assert(check_achievement_rev(67,$who)===999 && fetch_achievement_rev(67,$who)===13
+	&& in_array(91,json_decode($db->users[$who]['nicksrev'],true)['nicks']),'第13次有效击杀解锁裁决者');
+check_battle_achievement_rev($a,$b);
+c24_assert($db->users[$who]['credits']===2920,'满档后不重复发放幻境防火墙积分');
+
 echo "All club24 and title achievement tests passed.\n";

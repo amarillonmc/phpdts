@@ -8,7 +8,7 @@ include_once GAME_ROOT.'./include/game/club23.func.php';
 
 function init_playerdata($data=NULL)
 {
-	global $baseexp,$weather,$fog,$log,$upexp,$lvlupexp,$iconImg,$iconImgB;
+	global $baseexp,$weather,$fog,$log,$upexp,$lvlupexp,$iconImg,$iconImgB,$playerAvatar;
 	global $pls,$weather;
 
 	if(!isset($data))
@@ -21,9 +21,10 @@ function init_playerdata($data=NULL)
 	$upexp = round(($lvl*$baseexp)+(($lvl+1)*$baseexp));
 	$lvlupexp = $upexp - $exp;
 
-	$iconImg = is_file(GAME_ROOT.'./img/'.$icon) ? $icon : $gd.'_'.$icon.'.gif';
-	$portrait = large_avatar_path('img/'.$iconImg);
-	$iconImgB = $portrait ? substr($portrait, 4) : '';
+	$playerAvatar = avatar_image_path($gd, $icon);
+	// 网页使用完整路径，API 中的公共头像仍沿用相对 img/ 的文件名。
+	$iconImg = preg_replace('~^img/~', '', $playerAvatar);
+	$iconImgB = preg_replace('~^img/~', '', large_avatar_path($playerAvatar));
 
 	if(($weather == 8)||($weather == 9)||($weather == 12) || (function_exists('severe_curse') && severe_curse($data,'darkness')))
 	{
@@ -155,16 +156,12 @@ function location_scene($data)
 
 function init_bgm($force_update=0)
 {
-	global $command,$gamecfg,$bgmname;
-	global $default_volume,$event_bgm,$pls_bgm,$parea_bgm,$regular_bgm,$bgmbook,$bgmlist;
+	global $command,$bgmname;
+	global $default_volume,$bgmbook,$bgmlist;
 
 	global $pdata;
 	extract($pdata,EXTR_REFS);
 	$clbpara = get_clbpara($clbpara);
-
-	# 初始化
-	$event_flag = 0;
-	$bgmid = $bgmlink = $bgmtype = $bgmplayer = $bgmnums = '';
 
 	# 存在最优先的事件BGM队列
 	if(isset($clbpara['event_bgmbook']))
@@ -181,7 +178,7 @@ function init_bgm($force_update=0)
 	elseif(isset($clbpara['pls_bgmbook']))
 	{
 		# 检查是否需要更新播放列表
-		if(array_diff($clbpara['bgmbook'],$clbpara['pls_bgmbook']))
+		if(empty($clbpara['bgmbook']) || array_diff($clbpara['bgmbook'],$clbpara['pls_bgmbook']))
 		{
 			# 重置当前播放列表
 			$clbpara['bgmbook'] = $clbpara['pls_bgmbook'];
@@ -191,10 +188,10 @@ function init_bgm($force_update=0)
 	# 检查是否需要更新默认BGM列表
 	else
 	{
-		if(empty($clbpara['bgmbook']) || array_diff($clbpara['bgmbook'],$clbpara['valid_bgmbook']))
+		if(empty($clbpara['bgmbook']) || array_diff($clbpara['bgmbook'],$clbpara['valid_bgmbook'] ?? array()))
 		{
 			# 重置当前播放列表
-			$clbpara['bgmbook'] = $clbpara['valid_bgmbook'];
+			$clbpara['bgmbook'] = $clbpara['valid_bgmbook'] ?? array();
 			$force_update = 1;
 		}
 	}
@@ -202,55 +199,44 @@ function init_bgm($force_update=0)
 	# 刷新页面或输入强制重载参数时，重载播放器
 	if($command == 'enter' || $force_update)
 	{
-		$booklist = $bgmarr = Array();
+		$bgmarr = Array();
 		# 为播放列表中的曲集关联对应BGM名、链接与种类
 		foreach($clbpara['bgmbook'] as $book)
 		{
-			foreach($bgmbook[$book] as $bgmid)
+			foreach($bgmbook[$book] ?? array() as $bgmid)
 			{
-				$bgmarr[$bgmid]['name'] = $bgmlist[$bgmid]['name'];
+				if(empty($bgmlist[$bgmid]['url']) || empty($bgmlist[$bgmid]['type'])) continue;
+				$bgmarr[$bgmid]['name'] = $bgmlist[$bgmid]['name'] ?? '';
 				$bgmarr[$bgmid]['url'] = $bgmlist[$bgmid]['url'];
 				$bgmarr[$bgmid]['type'] = $bgmlist[$bgmid]['type'];
 				$bgmarr[$bgmid]['id'] = $bgmid;
 			}
 		}
-		# 计数当前播放队列中的BGM数
-		$bgmnums = count($bgmarr)-1;
-		$nowbgm = 0;
+		if(!$bgmarr) {
+			$bgmname = '';
+			return '';
+		}
 		# 初始化首位BGM
 		shuffle($bgmarr);
 		$bgmname = $bgmarr[0]['name'];
-		$bgmlink = $bgmarr[0]['url'];
-		$bgmtype = $bgmarr[0]['type'];
+		$bgmlink = htmlspecialchars($bgmarr[0]['url'], ENT_QUOTES, 'UTF-8');
+		$bgmtype = htmlspecialchars($bgmarr[0]['type'], ENT_QUOTES, 'UTF-8');
 		$bgmid = $bgmarr[0]['id'];
-		$json_bgmarr = json_encode($bgmarr);
+		$json_bgmarr = json_encode($bgmarr, JSON_HEX_TAG | JSON_HEX_AMP);
 		# 将当前播放的BGM编号保存于缓存内 留待以后用作播放记忆
 		gsetcookie('nowbgmid',$bgmid,0,0);
 		#初始化默认音量
-		$volume = isset($_COOKIE["volume"]) ? filter_var($_COOKIE["volume"],FILTER_VALIDATE_FLOAT)*100 : $default_volume;
-		$volume_r = isset($volume) ? round($volume/100,2) : round($default_volume/100,2);
-		# 生成播放器与播放队列 太野蛮了……嘻嘻……
-		if(!empty($bgmlink) && !empty($bgmtype))
-		{
-$bgmplayer = <<<EOT
-			<audio id="gamebgm" autoplay controls=1" onplay="$('gamebgm').volume=$('nowbgmvolume').innerHTML;">
+		$volume = filter_var($_COOKIE['volume'] ?? '', FILTER_VALIDATE_FLOAT);
+		$volume_r = max(0, min(1, round($volume === false ? $default_volume/100 : $volume, 2)));
+		// 结束事件随播放器一起替换，局部刷新后仍可自动切歌。
+		return <<<EOT
+			<audio id="gamebgm" autoplay onplay="this.volume=Number($('nowbgmvolume').textContent)" onended="changeBGM()">
 				<source id="gbgm" src="$bgmlink" type="$bgmtype">
 			</audio>
 			<div id="bgmlist">$json_bgmarr</div>
 			<div id="nowbgm">0</div>
 			<div id="nowbgmvolume">$volume_r</div>
-			<script>
-				gamebgm.addEventListener('ended', function () {
-					changeBGM();
-				}, false);
-			</script>
 EOT;
-		}
-		return $bgmplayer;
-	}
-	else
-	{
-		return;
 	}
 }
 

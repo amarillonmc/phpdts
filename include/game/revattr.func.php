@@ -911,7 +911,7 @@ namespace revattr
 		{
 			include_once GAME_ROOT.'./include/game/club22.func.php';
 			// 传递当前计算出的基础攻击力（包含武器加成）
-			$fireseed_buff = FireseedBuffBonus($base_att, null);
+			$fireseed_buff = FireseedBuffBonus($base_att, null, $pa);
 			$fireseed_bonus = $fireseed_buff['att'];
 			if(!$tooltip && $fireseed_bonus > 0) $log .= "<span class='yellow'>{$pa['nm']}的种火增幅了{$fireseed_bonus}点攻击力！</span><br>";
 		}
@@ -1049,7 +1049,7 @@ namespace revattr
 		{
 			include_once GAME_ROOT.'./include/game/club22.func.php';
 			// 传递当前计算出的基础防御力（包含装备加成）
-			$fireseed_buff = FireseedBuffBonus(null, $total_def);
+			$fireseed_buff = FireseedBuffBonus(null, $total_def, $pd);
 			$fireseed_bonus = $fireseed_buff['def'];
 			if(!$tooltip && $fireseed_bonus > 0) $log .= "<span class='yellow'>{$pd['nm']}的种火增幅了{$fireseed_bonus}点防御力！</span><br>";
 		}

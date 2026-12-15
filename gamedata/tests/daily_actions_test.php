@@ -182,4 +182,80 @@ elevator_buy($p,0,'abc',elevator_room($now),$now);
 c24_assert(action_done($p)==1 && !$p['money'] && $p['itmk1']==='VP','向夹层行商购得手册也有效');
 elevator_skill_itemuse($p,1,elevator_slot($p,1));
 c24_assert(action_done($p)==2 && $p['wp']==425,'夹层「解限」使高熟练度读书仍有实际收益');
+
+// 真实解离发放的强效急救剂走普通 HB 分派。
+require_once GAME_ROOT.'include/game/ending_routes.func.php';
+require_once GAME_ROOT.'include/game/quest_sendo.func.php';
+require_once GAME_ROOT.'include/game/dissociation.func.php';
+$cure_board=Array(713,711,705,702,608,610,717,703,701);
+$p=c24_player(5); c24_bind($p);
+$db->board($p['name'],$cure_board);
+$p['hp']=1000; $p['sp']=500; $p['mhp']=1800;
+severe_apply($p,'bleeding'); severe_apply($p,'rupture'); severe_apply($p,'lower');
+$p['clbpara']['bleeding_mhp']=200;
+action_item($p,'普通双补','HB',5000);
+c24_assert($p['hp']==1280 && $p['sp']==675 && severe_has($p,'bleeding') && severe_has($p,'rupture'),'普通双补仍受内脏破裂影响且不治疗内伤');
+c24_assert(!action_done($p),'单纯恢复生命体力不计对症下药');
+action_item($p,'强效急救剂','HB',5000,5);
+c24_assert(action_done($p)==1,'强效急救剂一次治愈两项内伤只计一次对症下药');
+c24_assert($p['hp']==2000 && $p['mhp']==2000 && $p['sp']==1000 && $p['itms1']==4
+	&& !severe_has($p,'bleeding') && !severe_has($p,'rupture') && !isset($p['clbpara']['bleeding_mhp']) && severe_has($p,'lower'),
+	'强效急救剂先治愈两种内伤并归还上限，再恢复生命体力，保留其他伤势');
+player_save($p);
+$p=$db->players[5]; $p['clbpara']=get_clbpara($p['clbpara']); c24_bind($p);
+itemuse(1,$p);
+c24_assert($p['itms1']==4 && $p['mhp']==2000,'重读后无内伤且双满时重复使用不会扣药或重复归还上限');
+severe_apply($p,'rupture'); itemuse(1,$p);
+c24_assert(!severe_has($p,'rupture') && $p['itms1']==3,'双满但仍有内脏破裂时可以治疗');
+severe_apply($p,'bleeding'); severe_apply($p,'upper'); itemuse(1,$p);
+c24_assert(severe_has($p,'bleeding') && $p['itms1']==3,'上肢破坏禁止使用时不治疗也不消耗');
+severe_cure($p,array('upper')); itemuse(1,$p);
+c24_assert(!severe_has($p,'bleeding') && $p['itms1']==2,'双满但仅有内出血时仍可治疗');
+severe_apply($p,'rupture'); $ending_routes_v2=0; itemuse(1,$p);
+c24_assert(!empty($p['clbpara']['severe_inf']['rupture']) && $p['itms1']==2,'未开启重伤玩法时残留伤势不触发急救剂');
+$ending_routes_v2=1;
+
+// 清醒药剂共用一次扣药和一次每日结算。四种组合均从未完成的任务盘开始。
+foreach(Array('无异常','混乱','噩梦','混乱和噩梦') as $symptoms=>$label) {
+	$p=c24_player(6); c24_bind($p);
+	$db->board($p['name'],$cure_board);
+	if($symptoms & 1) $p['inf']='w';
+	if($symptoms & 2) severe_apply($p,'nightmare');
+	$log='';
+	action_item($p,'清醒药剂','Cw',1,2);
+	c24_assert($p['itms1']==1 && !$p['inf'] && !severe_has($p,'nightmare')
+		&& (strpos($log,'混乱')!==false)===(bool)($symptoms & 1)
+		&& (strpos($log,'噩梦')!==false)===(bool)($symptoms & 2)
+		&& (strpos($log,'但是什么效果也没有')!==false)===(!$symptoms)
+		&& action_done($p)==($symptoms ? 1 : 0),"清醒药剂只报告实际解除的状态，消耗一份并按效果计数（{$label}）");
+}
+player_save($p);
+$p=$db->players[6]; $p['clbpara']=get_clbpara($p['clbpara']); c24_bind($p);
+$log=''; itemuse(1,$p);
+c24_assert(!$p['itms1'] && strpos($log,'但是什么效果也没有')!==false && action_done($p)==1,'重读后异常没有复现，再服用不重复计数');
+
+$p=c24_player(7); c24_bind($p);
+$db->board($p['name'],$cure_board);
+$p['hp']=1500; action_item($p,'防水急救包','Y',1,3);
+c24_assert(!action_done($p) && $p['hp']==2000 && $p['itms1']==2,'防水急救包仅回血不计');
+severe_apply($p,'bleeding'); severe_apply($p,'rupture'); itemuse(1,$p);
+c24_assert(action_done($p)==1 && !severe_has($p,'bleeding') && !severe_has($p,'rupture') && $p['itms1']==1,'防水急救包治疗两项内伤只扣一份、计一次');
+itemuse(1,$p);
+c24_assert($p['itms1']==1 && action_done($p)==1,'满血无内伤再用急救包不消耗、不重复计数');
+
+$p=c24_player(8); c24_bind($p);
+$db->board($p['name'],$cure_board);
+$log=''; action_item($p,'净灵水','Y');
+c24_assert(!action_done($p) && strpos($log,'没有解除任何异常')!==false,'空服净灵水不报告治疗成功，也不计数');
+severe_apply_curse($p,'beast'); $log='';
+action_item($p,'镇静药剂','Y',1,2);
+c24_assert(!action_done($p) && $p['itms1']==1 && severe_has($p,'frenzy') && strpos($log,'野兽诅咒')!==false,'野兽诅咒阻止镇静时说明原因，不计治疗');
+action_item($p,'净灵水','Y');
+c24_assert(action_done($p)==1 && !severe_curse($p,'beast') && !severe_has($p,'frenzy'),'净灵水同时解除诅咒和狂热计一次');
+$db->board($p['name'],$cure_board);
+severe_apply_curse($p,'darkness'); action_item($p,'除厄御守','Y');
+c24_assert(action_done($p)==1 && !severe_curse($p,'darkness'),'除厄御守仅解除诅咒也有效');
+$db->board($p['name'],$cure_board);
+severe_apply($p,'frenzy'); action_item($p,'镇静药剂','Y');
+c24_assert(action_done($p)==1 && !severe_has($p,'frenzy'),'镇静药剂实际解除狂热才计入');
 echo "All daily action tests passed.\n";

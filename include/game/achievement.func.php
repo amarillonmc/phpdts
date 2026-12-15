@@ -1096,24 +1096,19 @@ function check_battle_achievement_rev(&$pa,$pd)
 			$aid = 67;
 			$alvl = check_achievement_rev($aid,$nn);
 			$achlist = get_achlist($aid);
-			// 阶段0：只提升阶段，不改变次数
-			if(!$alvl && $avars >= 1)
+			// 首次击杀只解锁第一档，不计入后两档的次数。
+			if(!$alvl)
 			{
 				$done = 1;
 				if(!empty($achlist['title'][$alvl])) get_title($achlist['title'][$alvl],$nn);
-				//特判：阶段0时清空进度
 				$c1 += $achlist['c1'][$alvl]; $c2 += $achlist['c2'][$alvl];
 				$alvl ++;
 			}
-			// 阶段1：入场更晚时击杀1名；阶段2：入场更晚时击杀13名；
-			else
+			// 只有自己不早于对方入场，才累计并检查本成就的进度。
+			elseif($pa['validtime'] >= $pd['validtime'])
 			{
-				// 入场时间更晚时 增加次数
-				if($pa['validtime'] >= $pd['validtime'])
-				{
-					$avars = fetch_achievement_rev($aid,$nn)+1;
-					update_achievement_rev($aid,$nn,$avars);
-				}
+				$avars = fetch_achievement_rev($aid,$nn)+1;
+				update_achievement_rev($aid,$nn,$avars);
 				while(($alvl == 1 && $avars >= 1) || ($alvl == 2 && $avars >= 13))
 				{
 					$done = 1;

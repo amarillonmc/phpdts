@@ -1,6 +1,8 @@
 .nv-game-workspace {
     position: relative;
-    min-height: 760px;
+    min-height: 872px;
+    /* 给固定在右侧的副面板拉手留出位置，避免遮住地图最小化按钮。 */
+    margin-right: 28px;
 }
 
 .nv-game-workspace #main {
@@ -12,11 +14,12 @@
     top: 0;
     left: 0;
     width: 324px;
+    height: 490px;
 }
 
 #nv-avatar {
     position: absolute;
-    top: 340px;
+    top: 502px;
     left: 0;
     width: 324px;
 }
@@ -50,6 +53,7 @@
     top: 0;
     right: 0;
     width: 344px;
+    height: 344px;
 }
 
 #nv-map {
@@ -128,6 +132,7 @@
 
 .nv-stat-grid > div {
     display: flex;
+    align-items: center;
     justify-content: space-between;
     gap: 6px;
     padding: 4px 7px;
@@ -137,33 +142,103 @@
     font-size: 11.5px;
 }
 
-.nv-stat-grid span {
+.nv-stat-grid span,
+.nv-stat-grid label {
     color: var(--nv-muted);
+    flex-shrink: 0;
 }
 
-.nv-proficiency-bar {
+.nv-stat-grid .nv-horizon {
+    grid-column: 1 / -1;
+}
+
+body.nouveau-ui .nv-stat-grid select {
+    padding: 2px;
+    min-width: 0;
+    flex: 1;
+    font-size: 12px;
+    color: var(--nv-accent);
+}
+
+.nv-stat-grid select:disabled {
+    opacity: .7;
+}
+
+.nv-proficiency {
     display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 4px;
+    grid-template-columns: minmax(0, 84px) clamp(60px, 100% - 124px, 140px) minmax(0, 84px);
+    grid-template-rows: repeat(3, 1fr);
+    align-items: center;
+    justify-content: center;
     margin-bottom: 7px;
-    padding: 4px 6px;
+    padding: 0 6px;
     border-radius: 5px;
     border: 1px solid var(--nv-border);
     background:
-        linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(0, 0, 0, 0.25) 100%),
-        rgba(8, 17, 24, 0.72);
-    font-size: 11px;
-    text-align: center;
+        radial-gradient(ellipse at center, rgba(56, 200, 255, 0.09), transparent 68%),
+        rgba(5, 13, 20, 0.76);
 }
 
-.nv-proficiency-bar span {
-    color: var(--nv-muted);
-}
-
-.nv-proficiency-bar strong {
+.nv-proficiency-radar {
+    grid-area: 1 / 2 / 4 / 3;
+    width: 100%;
     display: block;
+}
+
+.nv-radar-grid {
+    fill: none;
+    stroke: var(--nv-border);
+}
+
+.nv-radar-rim {
+    stroke: var(--nv-border-lit);
+}
+
+.nv-proficiency-radar polygon {
+    fill: var(--nv-accent);
+    fill-opacity: .22;
+    stroke: var(--nv-accent);
+    stroke-width: 1.8;
+    stroke-linejoin: round;
+    filter: drop-shadow(0 0 3px var(--nv-glow));
+}
+
+.nv-proficiency-radar circle {
+    fill: var(--nv-text);
+    stroke: var(--nv-panel-solid);
+}
+
+.nv-proficiency-radar .is-peak {
+    fill: var(--nv-warn);
+    stroke: #fff3c3;
+    filter: drop-shadow(0 0 3px rgba(255, 196, 68, .75));
+}
+
+.nv-proficiency-value {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 2px 6px;
+    color: var(--nv-muted);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+}
+
+.nv-proficiency-value strong {
     color: var(--nv-text);
-    font-size: 11.5px;
+    font-size: 13px;
+}
+
+.nv-proficiency-value.is-peak {
+    color: var(--nv-warn);
+    font-weight: 700;
+    background: rgba(244, 200, 91, .12);
+    border-radius: 4px;
+    box-shadow: inset 0 0 0 1px rgba(244, 200, 91, .52);
+}
+
+.nv-proficiency-value.is-peak strong {
+    color: inherit;
 }
 
 /* Wounds & Status Ailments (Clickable Bandaging / Treatment) */
@@ -356,7 +431,7 @@
 /* Interactive Map Panel */
 .nv-location-banner {
     display: grid;
-    grid-template-columns: 92px minmax(0, 1fr);
+    grid-template-columns: 92px minmax(0, 1fr) auto;
     gap: 9px;
     align-items: center;
     margin-bottom: 7px;
@@ -389,6 +464,35 @@
 .nv-location-banner__meta em {
     color: var(--nv-accent);
     font-style: normal;
+}
+
+#nv-map-overview:not([hidden]) {
+    display: grid;
+    grid-template: repeat(10, 6px) / repeat(10, 6px);
+    background: radial-gradient(circle, var(--nv-border) 1px, transparent 1.5px) 3px 3px / 6px 6px;
+    border: 1px solid var(--nv-border);
+    padding: 3px;
+    border-radius: 6px;
+}
+
+#nv-map-overview i {
+    margin: 1px;
+    background: var(--nv-accent-2);
+    border-radius: 50%;
+}
+
+#nv-map-overview .is-warn { background: var(--nv-warn); }
+#nv-map-overview .is-danger { background: var(--nv-danger); }
+#nv-map-overview .is-current {
+    background: #fff;
+    box-shadow: 0 0 0 2px var(--nv-accent), 0 0 9px var(--nv-accent);
+    z-index: 1;
+}
+
+#nv-map-group {
+    margin-right: auto;
+    font-size: 12px;
+    color: var(--nv-accent);
 }
 
 .nv-map-legend {
@@ -428,7 +532,9 @@
 }
 
 .nv-map-legend__hint {
-    margin-left: auto;
+    margin-top: 6px;
+    font-size: 11px;
+    text-align: center;
     color: var(--nv-accent-2);
 }
 
@@ -439,6 +545,14 @@
     max-height: 245px;
     overflow-y: auto;
     padding-right: 2px;
+}
+
+.nv-map-grid:not([data-group="0"]) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.nv-map-node:only-child {
+    grid-column: 1 / -1;
 }
 
 .nv-map-node {
@@ -461,7 +575,10 @@
 }
 
 .nv-map-node__coord {
-    font-size: 9.5px;
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    font-size: 10px;
     color: var(--nv-muted);
     line-height: 1.1;
 }
@@ -471,12 +588,13 @@
     font-size: 11.5px;
     font-weight: 700;
     color: var(--nv-text);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
+    white-space: normal;
+    line-height: 1.35;
 }
 
-.nv-map-node:hover {
+.nv-map-node:enabled:hover,
+.nv-map-node:focus-visible {
     border-color: var(--nv-accent) !important;
     box-shadow: 0 0 10px var(--nv-glow) !important;
 }
@@ -514,8 +632,23 @@
 
 .nv-map-node.is-danger .nv-map-node__name {
     color: #ff9e9e;
-    text-decoration: line-through;
 }
+
+#nv-map .nv-map-node:disabled {
+    opacity: .78;
+    cursor: default;
+}
+
+#nv-map .nv-map-node.is-current {
+    opacity: 1;
+    border-color: var(--nv-accent) !important;
+}
+
+.nv-map-node.is-danger .nv-map-node__coord::after { content: '禁区'; color: var(--nv-danger); }
+.nv-map-node.is-warn .nv-map-node__coord::after { content: '预警'; color: var(--nv-warn); }
+.nv-map-node.is-current .nv-map-node__coord::after { content: '● 当前'; color: var(--nv-accent); }
+.nv-map-node.is-current.is-danger .nv-map-node__coord::after { content: '当前·禁区'; color: var(--nv-danger); }
+.nv-map-node.is-current.is-warn .nv-map-node__coord::after { content: '当前·预警'; color: var(--nv-warn); }
 
 .nv-note {
     margin: 0 0 6px;

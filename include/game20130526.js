@@ -141,9 +141,15 @@ function itemmixchooser(){
 //	$('iconImg').innerHTML = '<img src="img/' + gd + '_' + inum + '.gif" alt="' + inum + '">';
 //}
 function userIconMover(){
-	ugd = $('male').checked ? 'm' : 'f';
-	uinum = $('icon').selectedIndex;
-	$('userIconImg').innerHTML = '<img src="img/' + ugd + '_' + uinum + '.gif" alt="' + uinum + '">';
+	var attr = $('male').checked ? 'data-m' : 'data-f';
+	var select = $('icon'), image = $('userIconImg').querySelector('img');
+	for (var i = 0; i < select.options.length; i++) {
+		var option = select.options[i];
+		option.disabled = option.hidden = !option.hasAttribute(attr);
+	}
+	if (select.selectedIndex < 0 || select.options[select.selectedIndex].disabled) select.value = '0';
+	image.src = select.options[select.selectedIndex].getAttribute(attr);
+	image.alt = select.value;
 }
 function dniconMover(){
 	dngd = $('male').checked ? 'm' : 'f';
@@ -487,7 +493,7 @@ function updateBackgroundImage(locationId, scene, locationName) {
 		return;
 	}
 	document.body.style.backgroundImage = "url('" + bgUrl + "')";
-	document.body.style.backgroundSize = scene ? 'cover' : 'auto';
+	document.body.style.backgroundSize = (scene || Number(locationId) === 134) ? 'cover' : 'auto';
 	document.body.style.isolation = scene ? 'isolate' : '';
 	if (!changeLocationVideo && scene) {
 		var video = $('location-video');
@@ -495,6 +501,26 @@ function updateBackgroundImage(locationId, scene, locationName) {
 		changeLocationVideo = initLocationVideo(video);
 	}
 	if (changeLocationVideo) changeLocationVideo(scene || '');
+}
+
+var projectionClock;
+function refreshProjectionClock() {
+	if (projectionClock) clearInterval(projectionClock);
+	var clock = $('projection-clock');
+	if (!clock) return;
+	var seconds = Number(clock.getAttribute('data-remaining'));
+	if (!(seconds > 0)) return;
+	var until = Date.now() + seconds * 1000;
+	projectionClock = setInterval(function() {
+		var remaining = Math.max(0, Math.ceil((until - Date.now()) / 1000));
+		if (!remaining || clock !== $('projection-clock')) clearInterval(projectionClock);
+		clock.textContent = remaining;
+	}, 1000);
+}
+
+if (document.addEventListener) {
+	document.addEventListener('DOMContentLoaded', refreshProjectionClock);
+	document.addEventListener('DOMContentLoaded', refreshBGMControls);
 }
 
 function showData(sdata){
@@ -524,7 +550,11 @@ function showData(sdata){
 				}
 			}
 		}
-		if(sDi['main']) dtsRefreshLargePortraits($('main'));
+		if('main' in sDi) {
+			refreshProjectionClock();
+			dtsRefreshLargePortraits($('main'));
+		}
+		if('cmd' in sDi || 'ingamebgm' in sDi) refreshBGMControls();
 		if(window.PHPDTSPaperdoll) window.PHPDTSPaperdoll.refresh();
 		if(shwData['clbpara']) {
 			window.clbpara_data = shwData['clbpara'];
@@ -722,22 +752,40 @@ function AddMixElements(emix_arr) {
 	$('emixinfotop').style.display = 'block';
 }
 
+function refreshBGMControls() {
+	var terminal = $('terminal');
+	if (!terminal) return;
+	var controls = terminal.querySelectorAll('button[data-bgm]');
+	var player = $('gamebgm');
+	for (var i = 0; i < controls.length; i++) controls[i].disabled = !player;
+	if (!player) {
+		if ($('bgmname')) $('bgmname').textContent = '暂无音乐';
+		return;
+	}
+	var song = JSON.parse($('bgmlist').textContent)[Number($('nowbgm').textContent)];
+	if ($('bgmname')) $('bgmname').textContent = song.name;
+	player.volume = Number($('nowbgmvolume').textContent);
+	if ($('volume_num')) $('volume_num').textContent = Math.round(player.volume * 100) + '%';
+}
+
 function changeVolume(cv){
-	var v = $('gamebgm').volume;
+	if (!$('gamebgm')) return;
+	var v = Number($('nowbgmvolume').textContent);
 	v = v+cv;
 	v = Math.min(1,v); v = Math.max(0,v); 	v = v.toFixed(2);
 	Cookie.setCookie("volume",v, {
 		expireHours: 24*30,
 		path: "/",
 	});
-	s = Math.round(v*100);
+	$('nowbgmvolume').textContent = v;
 	$('gamebgm').volume = v;
-	$('volume_num').innerHTML = s+'%';
+	if ($('volume_num')) $('volume_num').textContent = Math.round(v*100)+'%';
 }
 
 function changeBGM(mode=1){
-	var bgmlist = JSON.parse($('bgmlist').innerHTML);
-	var nowbgm = Math.round($('nowbgm').innerHTML);
+	if (!$('gamebgm')) return;
+	var bgmlist = JSON.parse($('bgmlist').textContent);
+	var nowbgm = Number($('nowbgm').textContent);
 	nowbgm = nowbgm + mode;
 	if(nowbgm < 0){
 		nowbgm = bgmlist.length - 1;
@@ -746,14 +794,13 @@ function changeBGM(mode=1){
 	}
 	$('gbgm').src = bgmlist[nowbgm].url;
 	$('gbgm').type = bgmlist[nowbgm].type;
-	$('nowbgm').innerHTML = nowbgm;
+	$('nowbgm').textContent = nowbgm;
 	Cookie.setCookie("nowbgmid",bgmlist[nowbgm].id, {
 		path: "/",
 	});
-	var v = $('gamebgm').volume;
-	$('bgmname').innerHTML = bgmlist[nowbgm].name;
+	if ($('bgmname')) $('bgmname').textContent = bgmlist[nowbgm].name;
 	$('gamebgm').load();
-	$('gamebgm').volume = v;
+	$('gamebgm').volume = Number($('nowbgmvolume').textContent);
 	$('gamebgm').play();
 }
 

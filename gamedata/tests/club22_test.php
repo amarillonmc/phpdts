@@ -39,7 +39,7 @@ if(!defined('CURSCRIPT')) {
 		}
 		copy($repo.'include/talent.func.php', 'include/talent.func.php');
 		copy($repo.'include/game/ending_routes.func.php', 'include/game/ending_routes.func.php');
-		file_put_contents('include/game.func.php', '<?php');
+		file_put_contents('include/game.func.php', '<?php function location_scene($data) { return ""; }');
 		file_put_contents('view.php', '<?php echo $GLOBALS["view"];');
 		file_put_contents('include/game/revbattle.func.php', '<?php namespace revbattle; function findenemy_rev($p) { $GLOBALS["cmd"]="enemy:".$p["pid"]; }');
 		file_put_contents('include/game/battle.func.php', '<?php function findcorpse($p) { $GLOBALS["cmd"]="corpse:".$p["pid"]; }');
@@ -47,10 +47,13 @@ if(!defined('CURSCRIPT')) {
 <?php
 define('IN_GAME', true);
 define('GAME_ROOT', __DIR__.'/../');
+define('TPLDIR', './templates/default');
 list($pdata, $_POST) = json_decode(file_get_contents('request.json'), true);
 foreach($_POST as $k => $v) $$k = $v;
 $cuser = $pdata['name']; $cpass = $pdata['pass']; $gamestate = 20; $now = 1000; $gamecfg = 1;
 $coldtimeon = $showcoldtimer = 0; $arealist = array(); $areanum = $areaadd = 0; $hack = 0;
+$weather = 0; $wthinfo = array('晴');
+$deepzones = array(3); $poseinfo = array(1=>'作战', 2=>'强袭', 3=>'探物', 4=>'偷袭');
 $noisetime = 0; $noiselimit = 0; $noisemode = ''; $noiseid = $noiseid2 = 0; $plsinfo = array(1 => '无月之影');
 $nosta = '∞'; $gamevars = array(); $tablepre = 'test_'; $gtablepre = 'test_'; $alivenum = 2; $chatinfo = array('公聊', '队聊');
 require_once GAME_ROOT.'include/game/revclubskills.func.php';
@@ -62,9 +65,21 @@ $cskills = array(
 );
 $cskills_blist = $cskills_wlist = array();
 class C22CmdDb {
-	function query($sql) { return array(); }
-	function fetch_array($res) { return false; }
-	function num_rows($res) { return 0; }
+	function query($sql) {
+		if(strpos($sql, "SELECT * FROM test_players WHERE pid='501'") === 0) {
+			return array(array('pid'=>501, 'name'=>'测试随从', 'hp'=>10, 'mhp'=>10, 'sp'=>10, 'msp'=>10,
+				'att'=>10, 'def'=>10, 'wepe'=>1, 'arbe'=>1, 'pls'=>1, 'clbpara'=>array()));
+		}
+		if(preg_match("/UPDATE test_players SET pls='(\d+)', pose='(\d+)' WHERE pid='501'/", $sql, $m)) {
+			file_put_contents('seed.json', json_encode(array((int)$m[1],(int)$m[2])));
+		}
+		return array();
+	}
+	function array_update($table, $data, $where) {
+		if(!is_array(json_decode($data['clbpara'], true))) throw new RuntimeException('种火物品池保存失败');
+	}
+	function fetch_array($res) { return reset($res); }
+	function num_rows($res) { return count($res); }
 	function result($res, $i = 0) { return ''; }
 }
 $db = new C22CmdDb();
@@ -76,9 +91,7 @@ function fetch_playerdata_by_pid($id) {
 }
 function get_clbpara($v) { return is_array($v) ? $v : (json_decode($v, true) ?: array()); }
 function get_itmpara($v) { return get_clbpara($v); }
-function race_ai_resolve_active($p) { return $p; }
-function race_ai_sync_master(&$p) {}
-function race_ai_reconnect(&$p) { return false; }
+require_once GAME_ROOT.'include/game/race.func.php';
 function wheelchair_entry_notice(&$p) {}
 function wheelchair_has($p, $k, $a = true) { return false; }
 function wheelchair_review_after(&$p, $b, $c) {}
@@ -113,7 +126,7 @@ PHP;
 			'hp' => 200, 'mhp' => 200, 'sp' => 100, 'msp' => 100, 'ss' => 30, 'mss' => 30,
 			'att' => 50, 'def' => 50, 'lvl' => 2, 'skillpoint' => 3, 'state' => 0, 'inf' => '',
 			'wp' => 10, 'wk' => 10, 'wg' => 10, 'wc' => 10, 'wd' => 10, 'wf' => 10,
-			'pls' => 1, 'pgroup' => 0, 'action' => '', 'bid' => 0, 'cmdnum' => 0, 'nick' => 0,
+			'pls' => 1, 'pgroup' => 0, 'action' => '', 'bid' => 0, 'cmdnum' => 0, 'nick' => 0, 'teamID' => '',
 			'wep' => '拳头', 'wepk' => 'WN', 'wepe' => 0, 'weps' => '∞', 'wepsk' => '', 'weppara' => '',
 			'arb' => '内衣', 'arbk' => 'DN', 'arbe' => 0, 'arbs' => '∞', 'arbsk' => '', 'arbpara' => '',
 			'arh' => '', 'arhk' => '', 'arhe' => 0, 'arhs' => 0, 'arhsk' => '', 'arhpara' => '',
@@ -178,6 +191,47 @@ PHP;
 			&& isset($saved4['clbpara']['skillpara']['c22_ember']['slots'][1]),
 			'遭遇敌人时拒绝采撷并保留当前遭遇'
 		);
+
+		// 5) 从种火取回鱼篓。已有待拾物时保留两件物品，腾手后只转交一次。
+		$basket = json_encode(array(array('itm'=>'清甜溪鲫','itmk'=>'HH','itme'=>220,'itms'=>2,'itmsk'=>'')), JSON_UNESCAPED_UNICODE);
+		$item_p['clbpara']['fireseed'][501] = array('level'=>1, 'mode'=>0);
+		$item_p['clbpara']['fireseed'][501]['items'][] = array('itm'=>'鱼篓子','itmk'=>'Z','itme'=>1,'itms'=>1,'itmsk'=>'Z','itmpara'=>$basket);
+		$take = array('mode'=>'command','command'=>'special','sp_cmd'=>'sp_fireseed_getitem','fireseed_item_id'=>501,'item_id'=>0);
+		list($held) = $run_cmd($item_p, $take);
+		club22_test_assert($held['itm0'] === '◆火之碎片' && $held['clbpara']['fireseed'][501]['items'][0]['itmpara'] === $basket, '待拾物不被种火鱼篓覆盖');
+		$held['itm0'] = $held['itmk0'] = '';
+		$held['itms0'] = $held['itme0'] = 0;
+		list($held) = $run_cmd($held, array('mode'=>'command','command'=>'special','sp_cmd'=>'sp_save_fireseed_select','select_type'=>'item','fireseed_id'=>501));
+		club22_test_assert($held['clbpara']['fireseed_ui_state']['item'] == 501 && $held['clbpara']['fireseed'][501]['items'][0]['itmpara'] === $basket, '保存面板选择不破坏种火物品池');
+		list($taken, $reply) = $run_cmd($held, $take);
+		club22_test_assert($reply['innerHTML']['cmd'] === 'itemfind' && strpos($reply['innerHTML']['log'], '测试随从') !== false
+			&& $taken['itm0'] === '鱼篓子' && $taken['itmpara0'] === $basket
+			&& empty($taken['clbpara']['fireseed'][501]['items']), '腾手后取回完整鱼篓，种火物品池中移除该物品');
+
+		// 6) 四种部署模式只改变随从姿态，拒绝的指令也有明确反馈。
+		$held['pose'] = 5;
+		$deploy = array('mode'=>'command','command'=>'special','sp_cmd'=>'sp_fireseed_deploy','fireseed_id'=>501,'deploy_pls'=>1);
+		foreach(array(1,3,2,4) as $mode=>$pose) {
+			list($p,$response) = $run_cmd($held, $deploy + array('deploy_mode'=>(string)$mode));
+			club22_test_assert($p['pose'] === 5 && $p['clbpara']['fireseed'][501]['pose'] === $pose
+				&& json_decode(file_get_contents('seed.json'),true) === array(1,$pose)
+				&& strpos($response['innerHTML']['log'], 'DEBUG: 部署') === false, '部署模式'.$mode.'仅改变随从姿态');
+		}
+		list($p,$response) = $run_cmd($held, $deploy + array('deploy_mode'=>7));
+		club22_test_assert($p['pose'] === 5 && !isset($p['clbpara']['fireseed'][501]['pose'])
+			&& strpos($response['innerHTML']['log'], '无效的部署模式') !== false, '非法模式不改变姿态且显示拒绝原因');
+
+		// 7) 同一次采撷回包提供强化材料。重复和降级时保留物品。
+		$held['clbpara']['skillpara']['c22_ember']['slots'][1] = array('type'=>'hope','rem'=>0);
+		list($p,$response) = $run_cmd($held, array('mode'=>'revskpts','command'=>'upgskill_c22_ember','c22_slot'=>'1','c22_act'=>'harvest'));
+		club22_test_assert($response['clbpara']['fireseed_enhance_items'][1]['multiplier'] === 8
+			&& !isset($p['clbpara']['fireseed_enhance_items']), '采撷后当次返回焰火列表，显示数据不入存档');
+		$enhance = array('mode'=>'command','command'=>'special','sp_cmd'=>'sp_fireseed_enhance','enhance_fireseed_id'=>501,'enhance_item'=>'1');
+		list($p,$response) = $run_cmd($p,$enhance);
+		club22_test_assert($p['clbpara']['fireseed'][501]['level'] === 8 && $response['clbpara']['fireseed_enhance_items'][1]['count'] === 49
+			&& strpos($response['innerHTML']['log'], '提升到了8倍') !== false && strpos($response['innerHTML']['log'], 'HsUipfcGhU') === false, '强化后数量与倍率刷新，不重载页面');
+		list($p,$response) = $run_cmd($p,$enhance);
+		club22_test_assert($p['itms1'] === 49 && strpos($response['innerHTML']['log'], '重复或降级') !== false, '同档强化保留材料并返回真实拒绝原因');
 	} finally {
 		foreach(array_merge(glob('gamedata/cache/*') ?: array(), glob('include/game/*') ?: array(), glob('include/*') ?: array(), glob('*.php') ?: array(), glob('*.json') ?: array()) as $f) {
 			if(is_file($f)) unlink($f);
@@ -211,10 +265,20 @@ class Club22TestDb
 {
 	public $rows = array();
 	public $queries = array();
+	public $mapitem = array();
+
+	function array_update($table, $data, $where)
+	{
+		if($table === 'test_players' && preg_match("/^pid='(\d+)'$/", $where, $m)) $this->rows[$m[1]] = $data + $this->rows[$m[1]];
+	}
 
 	function query($sql)
 	{
 		$this->queries[] = $sql;
+		if($sql === "SELECT * FROM test_mapitem WHERE pls='1' LIMIT 1") return $this->mapitem;
+		if($sql === "DELETE FROM test_mapitem WHERE iid='7'") unset($this->mapitem[7]);
+		if($sql === "SELECT * FROM test_players WHERE type>0 AND hp>1 AND pls='1'") return array($this->rows[503]);
+		if(preg_match("/^UPDATE test_players SET hp='(\d+)' WHERE pid='503'$/", $sql, $m)) $this->rows[503]['hp'] = (int)$m[1];
 		if(preg_match("/SELECT \* FROM .*players WHERE pid='(\d+)'/i", $sql, $m)) {
 			$pid = (int)$m[1];
 			return isset($this->rows[$pid]) ? array($this->rows[$pid]) : array();
@@ -256,7 +320,9 @@ require_once GAME_ROOT.'include/game/title_rewards.func.php';
 require_once GAME_ROOT.'include/game/ending_routes.func.php';
 require_once GAME_ROOT.'include/game/clubslct.func.php';
 require_once GAME_ROOT.'include/game/item.club_card.php';
-require_once GAME_ROOT.'include/game/club22.func.php';
+// 与 move / search 一样，在函数作用域里首次载入。
+(function() { require_once GAME_ROOT.'include/game/club22.func.php'; })();
+club22_test_assert($fireseed_search_rate === 60 && $fireseed_drain_rate === 50, '在函数内首次载入后探物和索敌仍读到配置概率');
 require_once GAME_ROOT.'include/state.func.php';
 include config('resources');
 include config('gamecfg');
@@ -410,6 +476,7 @@ club22_test_assert(
 
 // 8. FireseedEnhance 防降级保护测试
 $pdata = club22_make_player(3, 22);
+$db->rows[3] = $pdata;
 $db->rows[501] = array(
 	'pid' => 501, 'name' => '✦希望的焰火', 'type' => 92, 'pls' => 1,
 	'hp' => 11, 'mhp' => 11, 'sp' => 600, 'msp' => 600,
@@ -422,7 +489,8 @@ $pdata['itm2'] = '✦烈焰火'; $pdata['itmk2'] = 'A'; $pdata['itme2'] = 50; $p
 $pdata['itm3'] = '★华焰火★'; $pdata['itmk3'] = 'A'; $pdata['itme3'] = 200; $pdata['itms3'] = 1; $pdata['itmsk3'] = 'HZ';
 
 club22_test_assert(FireseedEnhance(501, 1) === false && $pdata['itms1'] === 1 && $pdata['clbpara']['fireseed'][501]['level'] === 1, '1倍种火喂1倍◆焰火拒绝空耗且不扣物品');
-club22_test_assert(FireseedEnhance(501, 2) === true && $pdata['itms2'] === 0 && $pdata['clbpara']['fireseed'][501]['level'] === 8 && $db->rows[501]['mhp'] === 88, '1倍种火喂✦烈焰火正常升至8倍');
+$pdata['itmpara2'] = '{"test":1}';
+club22_test_assert(FireseedEnhance(501, 2) === true && $pdata['itms2'] === 0 && $pdata['itmpara2'] === '' && $pdata['clbpara']['fireseed'][501]['level'] === 8 && $db->rows[501]['mhp'] === 88, '1倍种火喂✦烈焰火正常升至8倍并清空已用完的材料槽');
 club22_test_assert(FireseedEnhance(501, 1) === false && $pdata['itms1'] === 1 && $pdata['clbpara']['fireseed'][501]['level'] === 8 && $db->rows[501]['mhp'] === 88, '8倍种火误喂1倍◆焰火被拦截，不降级且不扣物品');
 club22_test_assert(FireseedEnhance(501, 3) === true && $pdata['itms3'] === 0 && $pdata['clbpara']['fireseed'][501]['level'] === 32 && $db->rows[501]['mhp'] === 352, '8倍种火喂★华焰火★正常升至32倍');
 
@@ -469,5 +537,62 @@ try {
 		unlink($compiled_tpl);
 	}
 }
+
+// 10. 两方的跟随增益各算各的，上一击写入角色的 base_att / base_def 也不能带入下一击。
+require_once GAME_ROOT.'include/game/revattr.func.php';
+$weather = 0;
+$singer = $pdata;
+$singer['pose'] = $singer['tactic'] = 1;
+$singer['base_att'] = $singer['base_def'] = 500;
+$opponent = club22_make_player(5);
+$no_seed = $singer;
+unset($no_seed['clbpara']['fireseed']);
+$base_def = \revattr\get_base_def_modifier($opponent, $no_seed, 1, 100);
+$base_att = \revattr\get_base_att_modifier($no_seed, $opponent, 0, 100);
+$pdata = $opponent;
+club22_test_assert(\revattr\get_base_def_modifier($opponent, $singer, 1, 100) == $base_def + 32
+	&& \revattr\get_base_att_modifier($singer, $opponent, 0, 100) == $base_att + 32, '无种火的对手发起战斗，歌者防守和反击均按自己32倍随从结算');
+$pdata['club'] = 22;
+$db->rows[502] = array('pid'=>502, 'clbpara'=>array('owner'=>5)) + $db->rows[501];
+$pdata['clbpara']['fireseed'][502] = array('level'=>8, 'mode'=>0);
+club22_test_assert(\revattr\get_base_def_modifier($pdata, $singer, 1, 100) == $base_def + 32
+	&& \revattr\get_base_att_modifier($singer, $pdata, 0, 100) == $base_att + 32
+	&& FireseedBuffBonus(100, 100)['def'] == 8, '另一歌者的8倍随从只增幅本人');
+$db->rows[501]['pls'] = 2;
+club22_test_assert(\revattr\get_base_def_modifier($pdata, $singer, 1, 100) == $base_def, '异地随从不再提供增益');
+
+// 11. 一级种火检定边界，探物后重新读取保存的物品池，再拾取并开篓。
+require_once GAME_ROOT.'include/game/item.nouveau_booster1.php';
+$pdata = $singer;
+$pdata['clbpara']['fireseed'][501]['level'] = 1;
+$pdata['clbpara']['fireseed'][501]['pose'] = 2;
+$db->rows[3] = $pdata;
+$db->rows[501]['pls'] = 1;
+$db->rows[503] = array('pid'=>503,'type'=>1,'name'=>'目标','def'=>1,'hp'=>100);
+mt_srand(241); FireseedDrainNPC(1); // 53
+club22_test_assert($db->rows[503]['hp'] === 100, '一级种火索敌掷出53失败');
+mt_srand(82); FireseedDrainNPC(1); // 52
+club22_test_assert($db->rows[503]['hp'] < 100, '一级种火索敌掷出52成功');
+$pdata['clbpara']['fireseed'][501]['pose'] = 3;
+$fish = array('itm'=>'清甜溪鲫','itmk'=>'HH','itme'=>220,'itms'=>2,'itmsk'=>'');
+$bag = array('itm'=>'鱼篓子','itmk'=>'Z','itme'=>1,'itms'=>1,'itmsk'=>'Z','itmpara'=>json_encode(array($fish), JSON_UNESCAPED_UNICODE));
+$db->mapitem[7] = array('iid'=>7,'pls'=>1) + $bag;
+mt_srand(141); FireseedSearch(1); // 63
+club22_test_assert(isset($db->mapitem[7]) && empty($pdata['clbpara']['fireseed'][501]['items']), '一级种火探物掷出63失败');
+mt_srand(688); FireseedSearch(1); // 62
+$pdata['clbpara'] = get_clbpara($db->rows[3]['clbpara']);
+FireseedSearch(1);
+$found = $pdata['clbpara']['fireseed'][501]['items'];
+club22_test_assert(!$db->mapitem && $found === array($bag), '一级种火探物掷出62成功，重读再探不会重复拾取');
+FireseedDeploy(501, 0, 1);
+FireseedFollow(2);
+$pdata['clbpara'] = get_clbpara($db->rows[3]['clbpara']);
+$found = $pdata['clbpara']['fireseed'][501]['items'];
+club22_test_assert($pdata['clbpara']['fireseed'][501]['pls'] == 2 && $found === array($bag), '改为跟随并移动后仍保留完整鱼篓');
+foreach($found[0] as $field=>$value) $pdata[$field.'0'] = $value;
+itemget($pdata);
+$command = 'itm2';
+item_nouveau_booster1(2, $pdata);
+club22_test_assert($mode === 'fish_basket' && $pdata['clbpara']['fish_basket']['cookable_portions'] === 2, '从种火取回鱼篓仍能打开并料理两份鱼鲜');
 
 echo "Club 22 regression suite complete.\n";

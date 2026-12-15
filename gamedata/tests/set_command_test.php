@@ -7,14 +7,14 @@ function set_command_check($ok,$msg) {
 	if(!$ok) throw new Exception($msg);
 	echo "PASS: $msg\n";
 }
-function set_command_request($player,$skill='nurse') {
+function set_command_request($player,$skill='nurse',$tpldir='') {
 	$post = is_array($skill) ? $skill : array('mode'=>'revskpts','command'=>'upgskill_set_'.$skill);
-	file_put_contents('request.json',json_encode(array($player,$post)));
+	file_put_contents('request.json',json_encode(array($player,$post,$tpldir)));
 	if(is_file('player.json')) unlink('player.json');
 	exec(escapeshellarg(PHP_BINARY).' -d short_open_tag=1 command.php',$lines,$status);
 	$reply=json_decode(implode("\n",$lines),true);
 	if($status || !isset($reply['innerHTML']['cmd']) || !is_file('player.json')) throw new Exception('指令未保存或响应不是有效的游戏 JSON');
-	return array(json_decode(file_get_contents('player.json'),true),$reply['innerHTML']);
+	return array(json_decode(file_get_contents('player.json'),true),$reply['innerHTML'],$reply);
 }
 
 if(!defined('CURSCRIPT')) {
@@ -27,9 +27,10 @@ if(!defined('CURSCRIPT')) {
 		file_put_contents('include/common.inc.php',"<?php define('IN_GAME',true); require ".var_export(__FILE__,true).";");
 		file_put_contents('include/game.func.php','<?php');
 		file_put_contents('view.php','<?php echo $GLOBALS["view"];');
+		file_put_contents('include/game/search.func.php','<?php function search() { $GLOBALS["log"].="search-ok"; }');
 		file_put_contents('include/game/revbattle.func.php','<?php namespace revbattle; function findenemy_rev($p) { $GLOBALS["cmd"]="enemy:".$p["pid"]; }');
 		file_put_contents('include/game/battle.func.php','<?php function findcorpse($p) { $GLOBALS["cmd"]="corpse:".$p["pid"]; }');
-		foreach(array('revclubskills_extra.func','special.func','song.inc','setitems.func','club23.func','club24.func','club25.func',
+		foreach(array('revclubskills_extra.func','special.func','song.inc','setitems.func','clubslct.func','club23.func','club24.func','club25.func',
 			'club25.items','aievent_minion.func','race.func','mianhuping.func','flash_skills.func','build_skills.func','laika_skills.func','raid_skills.func',
 			'title_rewards.func','title_search.func','itemmain.func','fcg_skills.func') as $file)
 			copy($repo.'include/game/'.$file.'.php','include/game/'.$file.'.php');
@@ -40,7 +41,39 @@ if(!defined('CURSCRIPT')) {
 			'wep'=>'针筒','wepk'=>'WK','wepe'=>10,'weps'=>1,'wepsk'=>'','weppara'=>array('used'=>1),
 			'arb'=>'白衣','arbk'=>'DB','arbs'=>20,'arbe'=>10,'arbsk'=>'','arh'=>'护士帽','arhs'=>8);
 		$item=array('itm0'=>'面包','itmk0'=>'HH','itme0'=>30,'itms0'=>2,'itmsk0'=>'','itmpara0'=>array('marker'=>42));
-		list($p,$html)=set_command_request($item+$base);
+		$enter=$base;
+		$enter['clbpara']['noskip_dialogue']='opening';
+		list($p,$html)=set_command_request($enter,array('mode'=>'command','command'=>'search'),'./templates/nouveau');
+		set_command_check($p['clbpara']['noskip_dialogue']==='opening' && strpos($html['log'],'>opening</span>')!==false,'开场未结束时搜寻仍提示阅读开场');
+		list($p,$html,$reply)=set_command_request($p,array('mode'=>'command','command'=>'end_dialogue'),'./templates/nouveau');
+		set_command_check(empty($p['clbpara']['noskip_dialogue']) && $html['cmd']==='command','点击进入战场后解除开场并保存');
+		set_command_check($html['anum']===2 && $reply['dangerAreas']===array(0,5) && $reply['warnAreas']===array(14,21),'nouveau 回传存活人数、禁区及预警地点');
+		$nv='./templates/nouveau';
+		$hall=array('pls'=>34,'art'=>'Untainted Glory','arts'=>1)+$base;
+		list($in,$view,$map)=set_command_request($hall,array('mode'=>'command','command'=>'legacy_hall'),$nv);
+		set_command_check($map['mapGroup']===4 && $map['mapPlaces']===array(134=>'英灵殿') && !$map['dangerAreas'] && !$map['warnAreas'],'进入英灵殿，指令只返回当前分组');
+		list($out,$view,$map)=set_command_request($in,array('mode'=>'command','command'=>'legacy_leave'),$nv);
+		set_command_check($map['mapGroup']===0 && $map['mapPlaces'][34]==='代码洪流' && !isset($map['mapPlaces'][134]) && $map['dangerAreas']===array(0,5),'离开英灵殿，恢复标准地图与禁区');
+		list($bay,$view,$map)=set_command_request(array('pgroup'=>3,'pls'=>121)+$base,array('mode'=>'command','command'=>'search'),$nv);
+		set_command_check($map['mapGroup']===3 && array_keys($map['mapPlaces'])===range(120,129) && $view['pls']===$map['mapPlaces'][121],'湾城搜寻，回传十个湾城地点');
+		$settings = array('pose'=>1,'tactic'=>3,'horizon'=>0)+$base;
+		foreach(array('pose5'=>'pose','tac4'=>'tactic','hor1'=>'horizon') as $choice=>$field) {
+			list($settings)=set_command_request($settings,array('mode'=>'special','command'=>$choice),$nv);
+			set_command_check((int)$settings[$field]===(int)substr($choice,-1),'Nouveau 设置保存并重读 '.$choice);
+		}
+		$settings['clbpara']['ex_lock']=1;
+		list($settings,$view)=set_command_request($settings,array('mode'=>'special','command'=>'hor0'),$nv);
+		set_command_check((int)$settings['horizon']===1 && strpos($view['log'],'无法切换视界')!==false,'视界锁定时服务端拒绝修改');
+		list($joined)=set_command_request(array('club'=>0,'wp'=>0)+$base,array('mode'=>'special','command'=>'clubsel1'),$nv);
+		list($same)=set_command_request($joined,array('mode'=>'special','command'=>'clubsel2'),$nv);
+		set_command_check($same['club']===1 && $same['wp']===50,'无称号可加入，已选择后不能再次加入或更换');
+		list($p,$html)=set_command_request($p,array('mode'=>'command','command'=>'search'),'./templates/nouveau');
+		set_command_check(strpos($html['log'],'search-ok')!==false,'重读角色后首次搜寻可进入搜索分支');
+		$enter['clbpara']['ruleset_opening_story']='ACBRA_2009';
+		list($p,$html)=set_command_request($enter,array('mode'=>'command','command'=>'end_dialogue'),'./templates/nouveau');
+		set_command_check(empty($p['clbpara']['noskip_dialogue']) && !empty($p['clbpara']['ruleset_story_shown']),'模式专属开场在确认进入战场时标为已读');
+		list($p,$html,$reply)=set_command_request($item+$base);
+		set_command_check($html['anum']===2 && !isset($reply['dangerAreas']) && !isset($reply['warnAreas']),'其他界面沿用原有存活人数回包');
 		set_command_check($html['cmd']==='itemfind' && array_intersect_key($p,$item)===$item,'发现页打针后仍显示并保留待拾取物品');
 		set_command_check($p['inf']==='u' && $p['wep']==='拳头' && !$p['weppara'] && !in_array('set_nurse',$p['clbpara']['skill'])
 			&& in_array('set_bandage',$p['clbpara']['skill']),'最后一针解毒，保存空手与衣帽技能');
@@ -90,19 +123,28 @@ require GAME_ROOT.'include/game/itemmain.func.php';
 require GAME_ROOT.'include/game/fcg_skills.func.php';
 require GAME_ROOT.'include/game/title_search.func.php';
 require $repo.'include/game/ending_routes.func.php';
+require $repo.'include/game/severe_status.func.php';
+list($fixture,$_POST,$TPLDIR_OVERRIDE)=json_decode(file_get_contents('request.json'),true);
+$ending_routes_v2 = ($TPLDIR_OVERRIDE === './templates/nouveau');
+$current_ruleset_config = array();
 require config('clubskills');
 require config('resources');
-list($fixture,$_POST)=json_decode(file_get_contents('request.json'),true);
+$arealist=array(0,5,14,21,22); $areanum=1; $areaadd=2; $weather=0;
 extract($_POST);
 $cuser='测试'; $cpass='test'; $gamestate=20; $tablepre='test_'; $gamecfg=1; $gamevars=array();
 $now=100; $noisetime=$noiselimit=$noisemode=0; $coldtimeon=false; $alivenum=2; $chatinfo=array('公聊','队聊');
+$gtablepre='test_'; $udata=array('uid'=>1,'roomid'=>0); $clubavl=array();
 $db=new class {
 	function query($sql) {
 		if(strpos($sql,'SELECT lid,time,log FROM test_log ')===0) return array();
+		if(strpos($sql,'SELECT gid FROM test_winners ')===0) return array('gid'=>1);
+		if(strpos($sql,'SELECT gamenum FROM test_game ')===0) return array('gamenum'=>3);
 		throw new Exception($sql);
 	}
-	function fetch_array($rows) { return false; }
+	function fetch_array($rows) { return $rows ?: false; }
 };
+function dissociation_tick(&$data) {}
+function lost_searchmemory($key,&$data) { unset($data['clbpara']['smeo']); }
 function config($file,$version=1) { return $GLOBALS['repo'].'gamedata/cache/'.$file.'_'.$version.'.php'; }
 function get_clbpara($v) { return is_array($v) ? $v : (json_decode($v,true) ?: array()); }
 function get_itmsk_array($v) { return str_split($v); }
@@ -114,6 +156,7 @@ function save_gameinfo() { file_put_contents('echoes.json',json_encode($GLOBALS[
 function init_playerdata() {}
 function init_profile() {}
 function init_bgm() { return ''; }
+function location_scene($data) { return ''; }
 function wheelchair_entry_notice(&$data) {}
 function wheelchair_has($data,$skill,$active=true) { return false; }
 function wheelchair_review_after(&$data,$before,$command) {}

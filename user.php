@@ -175,7 +175,8 @@ if($mode == 'redeem') {
 		}
 	}*/
 	# 头像编辑
-	if ($icon>$iconlimit) $icon=0;
+	$icon = (int)$icon;
+	if ($icon < 0 || $icon > player_icon_limit($gender)) $icon=0;
 	# 入场音量编辑
 	$volume = round($volume/100,2); $volume = round(min(1,max(0,$volume)),2);
 	gsetcookie('volume',$volume,86400*30,0);

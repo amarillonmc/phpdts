@@ -1,21 +1,7 @@
 {template paperdoll_state}
-{template ending_routes_status}
 {template laika_status}
 {template raid_status}
-<!--{eval $nickinfo = titles_get_desc($nick,1); $fcg_name_class = in_array((int)$nick,array(9111,9112,9113,9344,9384,9385,9403,9407,9408)) ? 'fcg-title fcg-title-'.(int)$nick : ''; $nv_hp_pct = $mhp > 0 ? max(0, min(100, round($hp / $mhp * 100))) : 0; $nv_sp_pct = $msp > 0 ? max(0, min(100, round($sp / $msp * 100))) : 0; $nv_ss_pct = $mss > 0 ? max(0, min(100, round($ss / $mss * 100))) : 0; $nv_exp_pct = $upexp > 0 ? max(0, min(100, round($exp / $upexp * 100))) : 0; $nv_danger_json = !empty($arealist) && isset($areanum) ? json_encode(array_values(array_slice($arealist, 0, $areanum + 1))) : '[]'; $nv_warn_json = !empty($arealist) && isset($areanum) && isset($areaadd) ? json_encode(array_values(array_slice($arealist, $areanum + 1, $areaadd))) : '[]';}-->
-<script>
-window.shwData = {
-    locationName: {eval echo json_encode((string)($hplsinfo[$pgroup][$pls] ?? $plsinfo[$pls] ?? ''), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG);},
-    locationId: {eval echo (int)$pls;},
-    hp: {eval echo (int)$hp;},
-    mhp: {eval echo (int)$mhp;},
-    sp: {eval echo (int)$sp;},
-    msp: {eval echo (int)$msp;},
-    rage: {eval echo (int)$rage;},
-    dangerAreas: $nv_danger_json,
-    warnAreas: $nv_warn_json
-};
-</script>
+<!--{eval $nickinfo = titles_get_desc($nick,1); $fcg_name_class = in_array((int)$nick,array(9111,9112,9113,9344,9384,9385,9403,9407,9408)) ? 'fcg-title fcg-title-'.(int)$nick : ''; $nv_hp_pct = $mhp > 0 ? max(0, min(100, round($hp / $mhp * 100))) : 0; $nv_sp_pct = $msp > 0 ? max(0, min(100, round($sp / $msp * 100))) : 0; $nv_ss_pct = $mss > 0 ? max(0, min(100, round($ss / $mss * 100))) : 0; $nv_exp_pct = $upexp > 0 ? max(0, min(100, round($exp / $upexp * 100))) : 0;}-->
 <span id="pls" style="display:none"><!--{eval echo $hplsinfo[$pgroup][$pls] ?? $plsinfo[$pls] ?? '';}--></span>
 
 <section class="nv-window" id="nv-status" data-window-id="nv-status" data-window-title="生命与状态" data-window-resizable="true">
@@ -26,6 +12,7 @@ window.shwData = {
         </span>
     </div>
     <div class="nv-window__body">
+        {template ending_routes_status}
         <div class="nv-meters">
             <div class="nv-meter">
                 <div class="nv-meter__label"><span>{lang hp}</span><strong class="$hpgroup">$hp / $mhp</strong></div>
@@ -47,24 +34,105 @@ window.shwData = {
             <!--{/if}-->
         </div>
 
-        <div class="nv-stat-grid">
+        {template club23_status}
+        <!--{eval $nv_can_set = CURSCRIPT == 'game' && $mode == 'command' && $hp > 0;}-->
+        <div class="nv-stat-grid" onkeyup="event.stopPropagation()">
             <div><span>{lang level}</span><strong>Lv.$lvl ($exp/$upexp)</strong></div>
-            <div><span>{lang club}</span><strong><!--{if $club == 24 && !empty($Testingma)}-->$Testingma<!--{else}-->$clubinfo[$club]<!--{/if}--></strong></div>
+            <div>
+                <span>{lang club}</span>
+                <!--{if !$club && CURSCRIPT == 'game' && function_exists('valid_getclublist_t1') && function_exists('valid_getclublist_t2')}-->
+                <!--{eval $t1_list = valid_getclublist_t1($udata); $t2_list = valid_getclublist_t2($udata);}-->
+                <select id="clubsel" name="clubsel" aria-label="选择称号" onchange="if(this.value)postCmd('gamecmd','command.php',{data:{mode:'special',command:this.value}});" <!--{if !$nv_can_set}-->disabled<!--{/if}-->>
+                    <option value="">选择称号</option>
+                    <optgroup label="普通称号">
+                        <!--{loop $t2_list $key}--><!--{if $key && isset($clubinfo[$key])}-->
+                        <option value="clubsel$key">$clubinfo[$key]</option>
+                        <!--{/if}--><!--{/loop}-->
+                    </optgroup>
+                    <optgroup label="特殊称号">
+                        <!--{loop $t1_list $key}--><!--{if isset($clubinfo[$key])}-->
+                        <option value="clubsel$key">$clubinfo[$key]</option>
+                        <!--{/if}--><!--{/loop}-->
+                    </optgroup>
+                </select>
+                <!--{else}-->
+                <strong><!--{if $club == 24 && !empty($Testingma)}-->$Testingma<!--{else}-->$clubinfo[$club]<!--{/if}--></strong>
+                <!--{/if}-->
+            </div>
             <div><span>{lang money}</span><strong class="yellow">$money {lang moneyunit}</strong></div>
             <div><span>{lang killnum}</span><strong>$killnum<!--{if $skillpoint}--> · <em class="lime">技能点 $skillpoint</em><!--{/if}--></strong></div>
             <div><span>{lang att}</span><strong>$att</strong></div>
             <div><span>{lang def}</span><strong>$def</strong></div>
+            <!--{if CURSCRIPT == 'game'}-->
+            <div>
+                <label for="pose">{lang pose}</label>
+                <select id="pose" name="pose" title="{$posetips[$pose]}" onchange="postCmd('gamecmd','command.php',{data:{mode:'special',command:this.value}});" <!--{if !$nv_can_set}-->disabled<!--{/if}-->>
+                    <!--{if !in_array($pose,$apose)}--><option selected disabled>$poseinfo[$pose]</option><!--{/if}-->
+                    <!--{loop $apose $key}-->
+                    <option value="pose$key" <!--{if $pose == $key}-->selected<!--{/if}-->>$poseinfo[$key]</option>
+                    <!--{/loop}-->
+                </select>
+            </div>
+            <div>
+                <label for="tactic">{lang tactic}</label>
+                <select id="tactic" name="tactic" title="{$tactips[$tactic]}" onchange="postCmd('gamecmd','command.php',{data:{mode:'special',command:this.value}});" <!--{if !$nv_can_set}-->disabled<!--{/if}-->>
+                    <!--{if !in_array($tactic,$atac)}--><option selected disabled>$tacinfo[$tactic]</option><!--{/if}-->
+                    <!--{loop $atac $key}-->
+                    <option value="tac$key" <!--{if $tactic == $key}-->selected<!--{/if}-->>$tacinfo[$key]</option>
+                    <!--{/loop}-->
+                </select>
+            </div>
+            <div class="nv-horizon">
+                <label for="horizon">战术视界</label>
+                <select id="horizon" name="horizon" onchange="postCmd('gamecmd','command.php',{data:{mode:'special',command:this.value}});" <!--{if !$nv_can_set || !empty($clbpara['ex_lock']) || (function_exists('severe_can_horizon') && !severe_can_horizon($pdata))}-->disabled<!--{/if}-->>
+                    <!--{loop $horizoninfo $key $value}--><!--{if $key != 2 || $horizon == 2}-->
+                    <option value="hor$key" <!--{if $horizon == $key}-->selected<!--{/if}-->>$value</option>
+                    <!--{/if}--><!--{/loop}-->
+                </select>
+            </div>
+            <!--{else}-->
             <div><span>{lang pose}</span><strong><span tooltip="{$posetips[$pose]}">$poseinfo[$pose]</span></strong></div>
             <div><span>{lang tactic}</span><strong><span tooltip="{$tactips[$tactic]}">$tacinfo[$tactic]</span></strong></div>
+            <!--{/if}-->
         </div>
 
-        <div class="nv-proficiency-bar" aria-label="熟练度">
-            <span>{lang wp} <strong>$wp</strong></span>
-            <span>{lang wk} <strong>$wk</strong></span>
-            <span>{lang wg} <strong>$wg</strong></span>
-            <span>{lang wc} <strong>$wc</strong></span>
-            <span>{lang wd} <strong>$wd</strong></span>
-            <span>{lang wf} <strong>$wf</strong></span>
+        <!--{eval
+            // 从左上角顺时针排列，外圈是当前最高熟练度。
+            $nv_skills = array((int)$wp, (int)$wk, (int)$wg, (int)$wc, (int)$wd, (int)$wf);
+            $nv_names = array('{lang wp}', '{lang wk}', '{lang wg}', '{lang wc}', '{lang wd}', '{lang wf}');
+            $nv_axes = array(array(-24,-42), array(24,-42), array(48,0), array(24,42), array(-24,42), array(-48,0));
+            $nv_peak = max($nv_skills);
+            $nv_points = $nv_summary = array();
+            foreach($nv_skills as $nv_i => $nv_value):
+                $nv_ratio = max(0, $nv_value) / max(1, $nv_peak);
+                $nv_points[] = round($nv_axes[$nv_i][0] * $nv_ratio, 2).','.round($nv_axes[$nv_i][1] * $nv_ratio, 2);
+                $nv_summary[] = $nv_names[$nv_i].' '.$nv_value.($nv_peak > 0 && $nv_value === $nv_peak ? '（最高）' : '');
+            endforeach;
+            $nv_polygon = implode(' ', $nv_points);
+            $nv_description = implode('，', $nv_summary);
+            $nv_rows = array(0,1,5,2,4,3);
+        }-->
+        <div class="nv-proficiency" role="img" aria-label="熟练度，$nv_description" title="熟练度 · 外圈为当前最高值">
+            <svg class="nv-proficiency-radar" viewBox="-70 -63 140 126" aria-hidden="true">
+                <g class="nv-radar-grid">
+                    <path d="M-70 -42H-24L24 42H70 M-70 42H-24L24 -42H70 M-70 0H70"/>
+                    <path d="M-6 -10.5H6L12 0 6 10.5H-6L-12 0Z M-12 -21H12L24 0 12 21H-12L-24 0Z M-18 -31.5H18L36 0 18 31.5H-18L-36 0Z"/>
+                    <path class="nv-radar-rim" d="M-24 -42H24L48 0 24 42H-24L-48 0Z"/>
+                </g>
+                <!--{if $nv_peak > 0}-->
+                <polygon points="$nv_polygon"/>
+                <!--{loop $nv_skills $nv_i $nv_value}-->
+                <!--{if $nv_value === $nv_peak}-->
+                <path class="is-peak" transform="translate($nv_points[$nv_i])" d="M0 -5 5 0 0 5 -5 0Z"/>
+                <!--{elseif $nv_value > 0}-->
+                <circle transform="translate($nv_points[$nv_i])" r="2.6"/>
+                <!--{/if}-->
+                <!--{/loop}-->
+                <!--{/if}-->
+            </svg>
+            <!--{loop $nv_rows $nv_i}-->
+            <span class="nv-proficiency-value<!--{if $nv_peak > 0 && $nv_skills[$nv_i] === $nv_peak}--> is-peak<!--{/if}-->">$nv_names[$nv_i]<strong>$nv_skills[$nv_i]</strong></span>
+            <!--{/loop}-->
         </div>
 
         <div class="nv-inf-section">
@@ -120,7 +188,7 @@ window.shwData = {
     <div class="nv-window__body">
         <div class="nv-agent-card">
             <div class="nv-agent-card__portrait">
-                <img src="img/$iconImg" alt="$name" data-fallback-label="$name">
+                <img src="$playerAvatar" alt="$name" data-fallback-label="$name">
                 <!--{if $hp <= 0}--><div class="nv-agent-card__dead">已阵亡</div><!--{/if}-->
             </div>
             <div class="nv-agent-card__info">
@@ -134,7 +202,7 @@ window.shwData = {
             <!--{eval $pd_mode = 'normal'; $pd_width = 150; $pd_height = 210; $pd_draw_height = 200; $pd_fill = 0;}-->
             {template paperdoll_profile}
             <!--{else}-->
-            <img src="img/$iconImg" data-fallback="avatar" alt="$name">
+            <img src="$playerAvatar" data-fallback="avatar" alt="$name">
             <!--{/if}-->
         </div>
     </div>

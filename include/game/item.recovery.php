@@ -256,8 +256,16 @@ function item_recovery_both($itmn, &$data) {
 	$itms = & ${'itms' . $itmn};
 	$itmsk = & ${'itmsk' . $itmn};
 
-	if (($hp < $mhp) || ($sp < $msp)) {
+	$heal_internal = $itm === '强效急救剂' && function_exists('severe_has')
+		&& (severe_has($data,'bleeding') || severe_has($data,'rupture'));
+	if (($hp < $mhp) || ($sp < $msp) || $heal_internal) {
 		if(!club25_item_hide($itmn,$data)) return;
+		// 先归还内出血扣除的上限，并解除内脏破裂的恢复减益。
+		if($heal_internal) {
+			severe_cure($data,array('bleeding','rupture'));
+			$log .= '<span class="lime">强效急救剂治愈了你的内伤。</span><br>';
+			if(function_exists('daily_bingo_event')) daily_bingo_event($data,702);
+		}
 		if($club == 12){
 			$bpup = round($itme*1.25);
 		}else{
@@ -270,7 +278,7 @@ function item_recovery_both($itmn, &$data) {
 		//$sp = $sp > $msp ? $msp : $sp;
 		//$oldsp = $sp - $oldsp;
 		$addsp = $msp - $sp < $bpup ? $msp - $sp : $bpup;
-		if ($clbpara['BGMBrand'] == 'rixolamal'){
+		if (($clbpara['BGMBrand'] ?? '') == 'rixolamal'){
 			$addsp = diceroll($itme);
 			$log .= "随机数大神不喜欢给定值，你回复的体力被骰子改动了！<br>";
 		}
@@ -284,7 +292,7 @@ function item_recovery_both($itmn, &$data) {
 		//$hp = $hp > $mhp ? $mhp : $hp;
 		//$oldhp = $hp - $oldhp;
 		$addhp = $mhp - $hp < $bpup ? $mhp - $hp : $bpup;
-		if ($clbpara['BGMBrand'] == 'rixolamal'){
+		if (($clbpara['BGMBrand'] ?? '') == 'rixolamal'){
 			$addhp = diceroll($itme);
 			$log .= "随机数大神不喜欢给定值，你回复的生命被骰子改动了！<br>";
 		}
@@ -300,7 +308,9 @@ function item_recovery_both($itmn, &$data) {
 			}
 		}
 		else $addhp = 0;
-		$log .= "你使用了<span class=\"red\">$itm</span>，恢复了<span class=\"yellow\">$addhp</span>点生命和<span class=\"yellow\">$addsp</span>点体力。<br>";
+		if(!$heal_internal || $addhp || $addsp) {
+			$log .= "你使用了<span class=\"red\">$itm</span>，恢复了<span class=\"yellow\">$addhp</span>点生命和<span class=\"yellow\">$addsp</span>点体力。<br>";
+		}
 		//吃了无毒的围棋子饼干 真勇啊！
 		if($itm == '像围棋子一样的饼干') {
 			$clbpara['achvars']['eat_weiqi'] = 1;

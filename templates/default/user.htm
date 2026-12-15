@@ -1,21 +1,4 @@
 {template header}
-<script type="text/javascript">
-// 设置RuleSet头像路径
-<!--{if !empty($groomid) && $groomid > 0}-->
-	<!--{eval $result = $db->query('SELECT gruleset FROM '.$gtablepre.'game WHERE groomid = '.(int)$groomid);}-->
-	<!--{if $db->num_rows($result)}-->
-		<!--{eval $room_data = $db->fetch_array($result);}-->
-		<!--{eval $ruleset_id = $room_data['gruleset'];}-->
-		<!--{if !empty($ruleset_id)}-->
-			<!--{eval include_once GAME_ROOT.'./gamedata/ruleset/ruleset_config.php';}-->
-			<!--{eval $user_ruleset_config = get_ruleset_config($ruleset_id);}-->
-			<!--{if $user_ruleset_config && isset($user_ruleset_config['avatar_config']) && $user_ruleset_config['avatar_config']['use_ruleset_avatars']}-->
-				window.rulesetAvatarPath = '$user_ruleset_config[avatar_config][avatar_path]';
-			<!--{/if}-->
-		<!--{/if}-->
-	<!--{/if}-->
-<!--{/if}-->
-</script>
 <div class="subtitle" align="center">{lang user}</div>
 
 <p align="center" class="linen">

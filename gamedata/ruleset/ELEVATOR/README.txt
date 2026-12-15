@@ -69,7 +69,7 @@ elevator_results：以局号+账户为唯一键；付款SQL同时更新账户和
 --------------
 优先采用用户提供的 elevator_handoff.md 完整模式规格，以及 randnpc_randrecipe_elevator_port_handoff.md 的移植技术细节；“只做卷一/只迁两个模块”是旧交接范围，不限制本次完整实装请求。
 两份交接冲突处：完整模式的1.15生命曲线、每层2～4杂兵、每局8～12配方覆盖较早的模块建议；本版取10配方。学习按技术段“蓝图保留”、clbpara本局学习执行。
-原案论坛 https://91bb.icu/index.php?topic=48.0 在本次环境访问失败。物品名、效果、数量和场景依据仓库 doc/20260915-024212-elevator-ruleset-design-review.md 附录C及创作资料库复核；未声称完成论坛原始CSV逐列还原。
+原案论坛 https://91bb.icu/index.php?topic=48.0 在本次环境访问失败。物品名、效果、数量和场景依据仓库 doc/archive/design/20260915-024212-elevator-ruleset-design-review.md 附录C及创作资料库复核；未声称完成论坛原始CSV逐列还原。
 缺失的投放份数与地点配置按每种一次、贴合主题的场景归属补齐，剧情关键物品17种全局唯一；这些是可测试的首版投放，不是原帖已经确认的精确经济平衡。
 参考 dts 源 instance10_rogue/randnpc、randrecipe 的生成结构；不带入电波实例任务/结局、复合属性、连接合成、ygo/extra判定系统。
 三道谜语按交接草稿译写英文；其余需要的场景、对话、提示、结束文案和图像已随本版提供，可继续润色。
@@ -113,4 +113,4 @@ NPC与掉落：8池分别配置普通/精英名字，复用现有n_0～n_8头像
   php -d short_open_tag=1 -r "define('IN_GAME',true); require 'gamedata/ruleset/ELEVATOR/tests/elevator_ruleset_test.php';"
 还应在实际部署上以两个账户验证候梯、换层、交换物品、入侵战斗、个人离场和后台时钟。
 本次隔离联调版本为PHP7.4.33、MySQL5.7.44、Edge；不是对所有PHP/MySQL/MariaDB部署版本的兼容性声明。
-图像路径与生成说明见 img/ASSETS.txt；首版记录见 doc/20261026-213000-elevator-ruleset.txt，增补记录见 doc/20261027-054217-elevator-extensions.txt。建议新开一局体验完整的新投放；已生成的旧配方/NPC不追溯重抽。
+图像路径与生成说明见 img/ASSETS.txt；首版与增补记录见 doc/changes/rulesets.md 的 ELEVATOR 一节。建议新开一局体验完整的新投放；已生成的旧配方/NPC不追溯重抽。

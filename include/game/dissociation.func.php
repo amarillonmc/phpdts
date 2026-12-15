@@ -186,13 +186,19 @@ function dissociation_item(&$data,$itmn)
 	}
 	if($name==='【湾城通票】') return dissociation_enter($data,$itmn);
 	if(in_array($name,array('净灵水','除厄御守','清醒药剂','镇静药剂'),true)) {
-		// 原有 Cw 清醒药剂仍走普通解除混乱逻辑，附带清除噩梦而不重复消耗。
-		if($name==='清醒药剂' && $data['itmk'.$itmn]==='Cw') { severe_cure($data,array('nightmare')); return false; }
-		if($name==='清醒药剂') severe_cure($data,array('nightmare'));
-		elseif($name==='镇静药剂') severe_cure($data,array('frenzy'));
-		else severe_cleanse($data);
+		// Cw 由 item_cure 一次处理混乱和噩梦，统一提示、计数和扣药。
+		if($name==='清醒药剂' && $data['itmk'.$itmn]==='Cw') return false;
+		if($name==='清醒药剂') $cured=severe_cure($data,array('nightmare'));
+		elseif($name==='镇静药剂') $cured=severe_cure($data,array('frenzy'));
+		else $cured=severe_cleanse($data);
 		if(--$data['itms'.$itmn]<=0) destory_single_item($data,$itmn);
-		$log.='药力缓缓流过身体，困扰你的异常正在消退。<br>'; return true;
+		if($cured) {
+			$log.='药力缓缓流过身体，困扰你的异常正在消退。<br>';
+			if(function_exists('daily_bingo_event')) daily_bingo_event($data,702);
+		} elseif($name==='镇静药剂' && severe_curse($data,'beast')) {
+			$log.='野兽诅咒让你无法平静下来，需先解除诅咒。<br>';
+		} else $log.='没有解除任何异常。<br>';
+		return true;
 	}
 	return false;
 }

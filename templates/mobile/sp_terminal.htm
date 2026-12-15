@@ -12,13 +12,13 @@
             <span class="grey">BGM：～ <span id="bgmname">$bgmname</span> ～</span>
         </div>
         <div class="mb-terminal-bgm__controls">
-            <span class="eicon" onclick="changeBGM(-1);" title="上一曲">⏮️</span>
-            <span class="eicon" onclick="if($('gamebgm'))$('gamebgm').play();" title="播放">▶️</span>
-            <span class="eicon" onclick="if($('gamebgm'))$('gamebgm').pause();" title="暂停">⏸️</span>
-            <span class="eicon" onclick="changeBGM(1);" title="下一曲">⏭️</span>
-            <span class="eicon" onclick="changeVolume(-0.05);" title="减小音量">⏬</span>
+            <button type="button" class="eicon" data-bgm disabled onclick="changeBGM(-1);" title="上一曲">⏮️</button>
+            <button type="button" class="eicon" data-bgm disabled onclick="$('gamebgm').play();" title="播放">▶️</button>
+            <button type="button" class="eicon" data-bgm disabled onclick="$('gamebgm').pause();" title="暂停">⏸️</button>
+            <button type="button" class="eicon" data-bgm disabled onclick="changeBGM(1);" title="下一曲">⏭️</button>
+            <button type="button" class="eicon" data-bgm disabled onclick="changeVolume(-0.05);" title="减小音量">⏬</button>
             <span id="volume_num" class="mb-vol-readout"><!--{eval $volume = isset($_COOKIE["volume"]) ? filter_var($_COOKIE["volume"],FILTER_VALIDATE_FLOAT)*100 : 20; $v = isset($volume) ? round($volume).'%' : '20%';}-->$v</span>
-            <span class="eicon" onclick="changeVolume(0.05);" title="增大音量">⏫</span>
+            <button type="button" class="eicon" data-bgm disabled onclick="changeVolume(0.05);" title="增大音量">⏫</button>
         </div>
     </div>
 

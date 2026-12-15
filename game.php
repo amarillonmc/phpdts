@@ -232,38 +232,8 @@ if(function_exists('ruleset_game_render_hook')) {
 // 通过检查 $_POST['command'] 是否包含 'dialogue_choice' 来判断
 $just_made_choice = isset($_POST['command']) && strpos($_POST['command'], 'dialogue_choice') === 0;
 
-// 检查是否有RuleSet开场剧情需要显示
-if(!$just_made_choice && !empty($clbpara['ruleset_opening_story']) && empty($clbpara['ruleset_story_shown']))
-{
-	// 标记剧情已显示，避免重复显示
-	$clbpara['ruleset_story_shown'] = true;
-	$db->query("UPDATE {$tablepre}players SET clbpara='".json_encode($clbpara, JSON_UNESCAPED_UNICODE)."' WHERE name='$cuser'");
-
-	// 显示RuleSet剧情
-	$opendialog = 'ruleset_opening';
-	$dialogue_id = 'ruleset_opening';
-
-	// 动态添加RuleSet剧情到对话系统
-	include_once GAME_ROOT.'./gamedata/ruleset/story_config.php';
-	$room_id = intval($groomid);
-	$result = $db->query("SELECT gruleset FROM {$gtablepre}game WHERE groomid = {$room_id}");
-	if ($db->num_rows($result)) {
-		$room_data = $db->fetch_array($result);
-		$ruleset_id = $room_data['gruleset'];
-		if (!empty($ruleset_id)) {
-			$story = get_ruleset_story($ruleset_id, 'opening');
-			if ($story) {
-				// 将RuleSet剧情内容注入到对话系统
-				global $dialogues, $dialogue_log;
-				$dialogues['ruleset_opening'] = array(
-					0 => $story['content']
-				);
-				$dialogue_log['ruleset_opening'] = "<span class='lime'>※ 时光重现开始！</span><br>欢迎来到{$story['title']}的世界。<br><br>";
-			}
-		}
-	}
-}
-elseif(!$just_made_choice && (!empty($clbpara['dialogue']) || !empty($clbpara['noskip_dialogue'])))
+// RuleSet 的分镜由 opening_story 按房间选取，首屏和刷新都打开同一个 opening。
+if(!$just_made_choice && (!empty($clbpara['dialogue']) || !empty($clbpara['noskip_dialogue'])))
 {
 	if(!empty($clbpara['dialogue'])) {
 		$opendialog = 'dialogue';

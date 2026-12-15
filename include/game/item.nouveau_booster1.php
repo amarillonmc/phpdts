@@ -273,6 +273,13 @@ function item_nouveau_booster1($itmn, &$data) {
 
 	// 2. 打开鱼篓子
 	if ($itm == '鱼篓子' && in_array($itmk, array('Z', 'DA'), true)) {
+		if ((int)$itmn === 0) {
+			unset($clbpara['fish_basket']);
+			$log .= '请先拾取鱼篓子。背包已满时，请与包内道具置换，再从背包里打开鱼篓子。<br>';
+			$mode = 'command';
+			$cmd = '';
+			return true;
+		}
 		$basket_items = json_decode($itmpara, true);
 		if (!$basket_items || empty($basket_items)) {
 			$log .= '这个鱼篓子是空的！<br>';
@@ -351,6 +358,7 @@ function item_nouveau_booster1($itmn, &$data) {
 		if ($has_internal && function_exists('severe_cure')) {
 			severe_cure($data, array('bleeding', 'rupture'));
 			$log .= '<span class="lime">急救包内的止血凝胶与强效凝血剂迅速封住了你体内的重度创伤！</span><br>';
+			if (function_exists('daily_bingo_event')) daily_bingo_event($data, 702);
 		}
 		$addhp = 0;
 		if (empty($clbpara['kimi_no_hp']) && $hp < $mhp) {

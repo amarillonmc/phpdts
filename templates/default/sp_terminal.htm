@@ -1,10 +1,14 @@
 <dialog id="terminal" style="max-width: 90%;max-height: 80%;">
+<style>
+    #terminal button[data-bgm] { background: transparent; padding: 2px; min-width: 0; border: 0; box-shadow: none; cursor: pointer; }
+    #terminal button[data-bgm]:disabled { opacity: .4; cursor: default; }
+</style>
 <!-- 宽度设计：战场地图476+2px 控制菜单118+2px 间距10px-->
 <div style="text-align: center; width: 608px;">
     <!-- 背景音乐 -->
     <div>
         <!--{if !isset($bgmname)}-->
-            <!--{eval $nowbgmid = isset($_COOKIE["nowbgmid"]) ? filter_var($_COOKIE["nowbgmid"],FILTER_VALIDATE_INT) : 0; $bgmname = $bgmlist[$nowbgmid]['name'];}-->
+            <!--{eval $nowbgmid = isset($_COOKIE["nowbgmid"]) ? filter_var($_COOKIE["nowbgmid"],FILTER_VALIDATE_INT) : 0; $bgmname = $bgmlist[$nowbgmid]['name'] ?? '';}-->
         <!--{/if}-->
         <span class="grey">正在播放：～ <span id="bgmname">$bgmname</span> ～</span>
     </div>
@@ -31,10 +35,10 @@
             </tr>
             <tr class="map" height="32">
                 <td td colspan="2">
-                    <span class="eicon" onclick="changeBGM(-1);">⏮️</span>
-                    <span class="eicon" onclick="$('gamebgm').play();">▶️</span>
-                    <span class="eicon" onclick="$('gamebgm').pause();">⏸️</span>
-                    <span class="eicon" onclick="changeBGM();">⏭️</span>
+                    <button type="button" class="eicon" data-bgm disabled title="上一曲" onclick="changeBGM(-1);">⏮️</button>
+                    <button type="button" class="eicon" data-bgm disabled title="播放" onclick="$('gamebgm').play();">▶️</button>
+                    <button type="button" class="eicon" data-bgm disabled title="暂停" onclick="$('gamebgm').pause();">⏸️</button>
+                    <button type="button" class="eicon" data-bgm disabled title="下一曲" onclick="changeBGM();">⏭️</button>
                 </td>
             </tr>
             <tr height="24">
@@ -42,9 +46,9 @@
             </tr>
             <tr class="map" height="32">
                 <td colspan="2">
-                    <span class="eicon" onmousedown="changeVolume(-0.05);">⏬</span>
+                    <button type="button" class="eicon" data-bgm disabled title="减小音量" onclick="changeVolume(-0.05);">⏬</button>
                     <span id="volume_num"><!--{eval $volume = isset($_COOKIE["volume"]) ? filter_var($_COOKIE["volume"],FILTER_VALIDATE_FLOAT)*100 : 20; $v = isset($volume) ? $volume.'%' : '20%';}-->$v</span>
-                    <span class="eicon" onmousedown="changeVolume(0.05);">⏫</span>
+                    <button type="button" class="eicon" data-bgm disabled title="增大音量" onclick="changeVolume(0.05);">⏫</button>
                 </td>
             </tr>
         </table>

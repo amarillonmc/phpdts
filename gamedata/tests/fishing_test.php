@@ -342,6 +342,7 @@ fish_assert($p_stall['inf'] === 'f' && (int)$p_stall['ss'] === 60, '大排档出
 // 满背包下从仍有余物的鱼篓中取出或串烤物品时，不吞掉 itemget() 生成的 $cmd 丢弃/合并界面
 $p_full = make_fisher(array(
 	'pls' => 7,
+	'itm1' => '黄金锦鲤', 'itmk1' => 'HB', 'itme1' => 500, 'itms1' => 1,
 	'itm2' => '面包', 'itmk2' => 'HH', 'itme2' => 120, 'itms2' => 1,
 	'itm3' => '矿泉水', 'itmk3' => 'HS', 'itme3' => 120, 'itms3' => 1,
 	'itm4' => '解毒剂', 'itmk4' => 'Cp', 'itme4' => 1, 'itms4' => 1,
@@ -355,9 +356,26 @@ create_fish_basket($p_full, array(
 $tplrefresh = 1;
 $drop_tpl = GAME_ROOT . './gamedata/templates/1_itemdrop0.tpl.php';
 $drop_tpl_existed = file_exists($drop_tpl);
+$basket_json = $p_full['itmpara0'];
+$before_use = serialize($p_full);
+$p_full['clbpara']['fish_basket'] = array('position' => 0);
+$command = 'itm0';
+$log = '';
+item_nouveau_booster1(0, $p_full);
+fish_assert($mode === 'command' && $cmd === '' && strpos($log, '拾取') !== false && strpos($log, '置换') !== false
+	&& $p_full['itm0'] === '鱼篓子' && serialize($p_full) === $before_use, '满包直接使用鱼篓子时提示拾取或置换，保留背包和手中渔获且不残留错误菜单');
 ob_start();
-$command = '';
+itemget($p_full);
+ob_end_clean();
+fish_assert(strpos($cmd, 'swapitm1') !== false && $p_full['itmpara0'] === $basket_json, '继续拾取可进入满包置换界面，渔获保持完整');
+$cmd = '';
+item_recovery_both(1, $p_full);
+itemadd($p_full);
+$command = 'itm1';
 item_nouveau_booster1(1, $p_full);
+fish_assert(!$p_full['itms0'] && $p_full['itmpara1'] === $basket_json && $mode === 'fish_basket'
+	&& $p_full['clbpara']['fish_basket']['position'] === 1, '腾出背包位置后可正常收下原鱼篓并打开');
+ob_start();
 $command = 'grill_fish';
 item_nouveau_booster1(1, $p_full);
 if (ob_get_level() > 0) ob_end_clean();

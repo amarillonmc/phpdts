@@ -37,6 +37,26 @@ for(const theme of Object.keys(pages)) {
         }
         return form;
     }
+    const account = pages[theme].account;
+    assert(/id="template_2"[^>]*disabled/.test(account) && /id="template_3"[^>]*checked/.test(account));
+    assert(!account.includes("sl('template_2')"));
+    assert(/id="template_2"[^>]*checked/.test(pages[theme].admin_account));
+    assert(!/id="template_2"[^>]*disabled/.test(pages[theme].admin_account));
+    const base = './gamedata/ruleset/ACBRA_2009/img/';
+    assert(account.includes('src="'+base+'f_42.gif"'));
+    const image = {};
+    elements.userIconImg = {querySelector: () => image};
+    elements.male = {checked: true};
+    const options = [...account.matchAll(/<OPTION\b([^>]*)>/gi)].map(match => {
+        const attrs = attributes(match[1]);
+        return {hasAttribute: key => key in attrs, getAttribute: key => attrs[key]};
+    });
+    elements.icon = {options, selectedIndex: 42, value:'42'};
+    context.userIconMover();
+    assert.strictEqual(image.src,base+'m_42.gif');
+    elements.male.checked = false;
+    context.userIconMover();
+    assert.strictEqual(image.src,base+'f_42.gif');
     const mailForm=mount(pages[theme].messages,'message_cmd');
     const checkbox=elements.message_sl7;
     checkbox.click();
@@ -95,5 +115,5 @@ for(const theme of Object.keys(pages)) {
     const adminForm=mount(pages[theme].admin_users,'urpage');
     assert.strictEqual(adminForm.elements.find(a=>a.name==='reward_csrf').value,'admin-csrf');
     assert(adminForm.elements.some(a=>a.name==='boon_att'));
-    console.log('PASS: '+theme+' 模板编译、邮件领取和刷新、中文码兑换、自定义码表单与四种次数组合、后台赐福表单');
+    console.log('PASS: '+theme+' 头像预览、LULUXIA 权限、邮件领取和刷新、中文码兑换、自定义码表单与四种次数组合、后台赐福表单');
 }

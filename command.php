@@ -579,9 +579,8 @@ if($hp > 0){
 					$mode = 'command';
 				}elseif($sp_cmd == 'sp_fireseed_deploy' && $club == 22){
 					include_once GAME_ROOT.'./include/game/club22.func.php';
-					if(isset($fireseed_id) && isset($deploy_mode)){
+					if(isset($fireseed_id, $deploy_mode) && is_scalar($fireseed_id) && is_scalar($deploy_mode)){
 						$deploy_pls = isset($deploy_pls) ? intval($deploy_pls) : $pls;
-						$log .= "<span class='yellow'>DEBUG: 部署位置 $deploy_pls</span><br>";
 						FireseedDeploy($fireseed_id, $deploy_mode, $deploy_pls);
 					}else{
 						$log .= '<span class="red">请选择要部署的种火和部署模式！</span><br>';
@@ -589,10 +588,11 @@ if($hp > 0){
 					$mode = 'command';
 				}elseif($sp_cmd == 'sp_fireseed_getitem' && $club == 22){
 					include_once GAME_ROOT.'./include/game/club22.func.php';
-					if(isset($fireseed_item_id) && isset($item_id)){
+					if(isset($fireseed_item_id, $item_id) && is_scalar($fireseed_item_id) && is_scalar($item_id)){
 						// 从种火物品池中获取物品
 						if(isset($clbpara['fireseed'][$fireseed_item_id]['items'][$item_id])){
 							$item = $clbpara['fireseed'][$fireseed_item_id]['items'][$item_id];
+							$fs_name = $clbpara['fireseed'][$fireseed_item_id]['name'] ?? getFireseedRealTimeData($fireseed_item_id)['name'] ?? '种火'.$fireseed_item_id;
 
 							// 检查itm0是否为空
 							if(empty($itm0)){
@@ -607,7 +607,7 @@ if($hp > 0){
 								// 从种火物品池中移除物品
 								unset($clbpara['fireseed'][$fireseed_item_id]['items'][$item_id]);
 
-								$log .= '<span class="lime">你从种火「'.$clbpara['fireseed'][$fireseed_item_id]['name'].'」处取回了探索到的物品！</span><br>';
+								$log .= '<span class="lime">你从种火「'.$fs_name.'」处取回了探索到的物品！</span><br>';
 
 								// 调用itemfind函数触发物品发现流程
 								include_once GAME_ROOT.'./include/game/itemmain.func.php';
@@ -626,9 +626,9 @@ if($hp > 0){
 
 								// 保存更新后的clbpara数据到数据库
 								$encoded_clbpara = json_encode($clbpara, JSON_UNESCAPED_UNICODE);
-								$db->query("UPDATE {$tablepre}players SET clbpara='$encoded_clbpara' WHERE pid='$pid'");
+								$db->array_update($tablepre.'players', array('clbpara' => $encoded_clbpara), "pid='$pid'");
 
-								$log .= '<span class="lime">你从种火「'.$clbpara['fireseed'][$fireseed_item_id]['name'].'」处取回了探索到的物品「'.$item['itm'].'」！</span><br>';
+								$log .= '<span class="lime">你从种火「'.$fs_name.'」处取回了探索到的物品「'.$item['itm'].'」！</span><br>';
 								$log .= '<span class="yellow">由于你的双手已经拿着其他物品，取回的物品出现在了你的视野中。</span><br>';
 								$mode = 'command';
 							}
@@ -642,14 +642,8 @@ if($hp > 0){
 					}
 				}elseif($sp_cmd == 'sp_fireseed_enhance' && $club == 22){
 					include_once GAME_ROOT.'./include/game/club22.func.php';
-					if(isset($enhance_fireseed_id) && isset($enhance_item)){
-						$enhance_result = FireseedEnhance($enhance_fireseed_id, $enhance_item);
-						if($enhance_result) {
-							// 添加侧边栏刷新标记，确保侧边栏能够实时更新
-							$log .= "<span id='HsUipfcGhU'></span>";
-							$log .= '<span class="lime">种火强化成功！</span><br>';
-							$mode = 'command';
-						}
+					if(isset($enhance_fireseed_id, $enhance_item) && is_scalar($enhance_fireseed_id) && is_scalar($enhance_item)){
+						FireseedEnhance($enhance_fireseed_id, $enhance_item);
 					}else{
 						$log .= '<span class="red">请选择要强化的种火和焰火物品！</span><br>';
 					}
@@ -664,7 +658,7 @@ if($hp > 0){
 
 						// 保存到数据库
 						$encoded_clbpara = json_encode($clbpara, JSON_UNESCAPED_UNICODE);
-						$db->query("UPDATE {$tablepre}players SET clbpara='$encoded_clbpara' WHERE pid='$pid'");
+						$db->array_update($tablepre.'players', array('clbpara' => $encoded_clbpara), "pid='$pid'");
 
 						$log .= "<!-- 种火选择状态已保存: {$select_type} = {$fireseed_id} -->";
 					}
@@ -770,7 +764,8 @@ if($hp > 0){
 				}
 			} elseif(strpos($command,'end_dialogue') === 0) {
 				//$log.="【DEBUG】关闭了对话框。";
-				if(!empty($dialogue_log[$clbpara['dialogue']])) $log.= $dialogue_log[$clbpara['dialogue']];
+				if(isset($clbpara['dialogue']) && !empty($dialogue_log[$clbpara['dialogue']])) $log.= $dialogue_log[$clbpara['dialogue']];
+				if(($clbpara['noskip_dialogue'] ?? '') === 'opening' && !empty($clbpara['ruleset_opening_story'])) $clbpara['ruleset_story_shown'] = true;
 				unset($clbpara['dialogue']); unset($clbpara['noskip_dialogue']);
 			} elseif (in_array($command, array('choose_fish', 'grill_fish', 'soup_fish', 'close_fish_basket'), true)) {
 				// 处理鱼篓子物品选择、烤鱼串与大排档炖汤
@@ -1162,7 +1157,8 @@ if($hp > 0){
 	ruleset_command_finished:
 	//检查是否需要重生成播放器
 	$bgm_player = init_bgm();
-	if(!empty($bgm_player))
+	// null 保持播放，空字符串清掉上一份播放列表。
+	if($bgm_player !== null)
 	{
 		$gamedata['innerHTML']['ingamebgm'] = $bgm_player;
 	}
@@ -1278,6 +1274,14 @@ if(isset($opendialog)){$log.="<span style=\"display:none\" id=\"open-dialog\">{$
 if(isset($url)){$gamedata['url'] = $url;}
 $gamedata['innerHTML']['pls'] = (!isset($plsinfo[$pls]) && isset($hplsinfo[$pgroup])) ? $hplsinfo[$pgroup][$pls] : $plsinfo[$pls];
 $gamedata['innerHTML']['anum'] = $alivenum;
+if(($TPLDIR_OVERRIDE ?? '') === './templates/nouveau') {
+	// 与 move.htm 使用同一地点组。地图在 main 外，遭遇、拾取时也要刷新。
+	$nv_group = !isset($plsinfo[$pls]) && isset($hplsinfo[$pgroup]) ? (int)$pgroup : 0;
+	$gamedata['mapGroup'] = $nv_group;
+	$gamedata['mapPlaces'] = $nv_group ? $hplsinfo[$nv_group] : $plsinfo;
+	$gamedata['dangerAreas'] = $nv_group ? array() : array_slice($arealist, 0, $areanum + 1);
+	$gamedata['warnAreas'] = $nv_group ? array() : array_slice($arealist, $areanum + 1, $areaadd);
+}
 // 传递位置ID给JavaScript，用于更新背景图片
 $gamedata['locationId'] = (int)$pls;
 $gamedata['locationScene'] = location_scene($pdata);
@@ -1298,6 +1302,10 @@ $log .= "<!-- DEBUG: 最终的 log 变量长度: " . strlen($log) . " -->";
 $gamedata['innerHTML']['log'] = $log;
 if(isset($error)){$gamedata['innerHTML']['error'] = $error;}
 $gamedata['clbpara'] = $clbpara;
+if($club == 22 && !empty($clbpara['fireseed'])) {
+	include_once GAME_ROOT.'./include/game/club22.func.php';
+	$gamedata['clbpara']['fireseed_enhance_items'] = club22_enhance_items($pdata);
+}
 $gamedata['clbpara']['jiaotou_targets']=ending_routes_jiaotou_tracking();
 if(ending_routes_enabled() && !empty($gamevars['sendo'])) {
 	sendo_sync_hubs($pdata);

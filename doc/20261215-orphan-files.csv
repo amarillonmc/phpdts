@@ -1,0 +1,326 @@
+﻿分组,审计意见,仓库相对路径,工作树字节,判据,其他文件含完整路径（基线文本，不含本次审计）
+A01,无运行引用候选,gamedata/.systemmsg.htm.swp,12288,编辑器交换文件,未见
+A02,无运行引用候选,gamedata/cache/achievement_1.bak.php,33891,备份文件不符合成就配置读取路径,未见
+A02,无运行引用候选,gamedata/ruleset/LAIKAADVENT/cache/achievement_1.bak.php,33891,备份文件不符合成就配置读取路径,未见
+A02,无运行引用候选,gamedata/ruleset/RAIDCAGEDBIRD/cache/achievement_1.bak.php,33807,备份文件不符合成就配置读取路径,未见
+A02,无运行引用候选,gamedata/ruleset/YELLOWKNIFE/cache/achievement_1.bak.php,33891,备份文件不符合成就配置读取路径,未见
+A03,无运行引用候选,templates/default/achievement_3.htm2,490,模板加载不进入备份目录或使用 htm2 扩展名,未见
+A03,无运行引用候选,templates/default/backup_old_ach/achievement_1.htm,573,模板加载不进入备份目录或使用 htm2 扩展名,未见
+A03,无运行引用候选,templates/default/backup_old_ach/achievement_16.htm,530,模板加载不进入备份目录或使用 htm2 扩展名,未见
+A03,无运行引用候选,templates/default/backup_old_ach/achievement_17.htm,530,模板加载不进入备份目录或使用 htm2 扩展名,未见
+A03,无运行引用候选,templates/default/backup_old_ach/achievement_18.htm,530,模板加载不进入备份目录或使用 htm2 扩展名,未见
+A03,无运行引用候选,templates/default/backup_old_ach/achievement_19.htm,543,模板加载不进入备份目录或使用 htm2 扩展名,未见
+A03,无运行引用候选,templates/default/backup_old_ach/achievement_2.htm,1389,模板加载不进入备份目录或使用 htm2 扩展名,未见
+A03,无运行引用候选,templates/default/backup_old_ach/achievement_28.htm,552,模板加载不进入备份目录或使用 htm2 扩展名,未见
+A03,无运行引用候选,templates/default/backup_old_ach/achievement_29.htm,1452,模板加载不进入备份目录或使用 htm2 扩展名,未见
+A03,无运行引用候选,templates/default/backup_old_ach/achievement_30.htm,1524,模板加载不进入备份目录或使用 htm2 扩展名,未见
+A03,无运行引用候选,templates/default/backup_old_ach/achievement_34.htm,1577,模板加载不进入备份目录或使用 htm2 扩展名,未见
+A03,无运行引用候选,templates/default/backup_old_ach/achievement_49.htm,1232,模板加载不进入备份目录或使用 htm2 扩展名,未见
+A03,无运行引用候选,templates/default/backup_old_ach/achievement_50.htm,1224,模板加载不进入备份目录或使用 htm2 扩展名,未见
+A03,无运行引用候选,templates/default/backup_old_ach/achievement_51.htm,1146,模板加载不进入备份目录或使用 htm2 扩展名,未见
+A03,无运行引用候选,templates/default/backup_old_ach/achievement_52.htm,1182,模板加载不进入备份目录或使用 htm2 扩展名,未见
+A03,无运行引用候选,templates/default/backup_old_ach/user_battle_achievement.htm,1165,模板加载不进入备份目录或使用 htm2 扩展名,未见
+A03,无运行引用候选,templates/default/backup_old_ach/user_end_achievement.htm,671,模板加载不进入备份目录或使用 htm2 扩展名,未见
+A03,无运行引用候选,templates/default/backup_old_ach/user_lifetime_achievement.htm,970,模板加载不进入备份目录或使用 htm2 扩展名,未见
+A03,无运行引用候选,templates/default/backup_old_ach/user_mixitem_achievement.htm,1725,模板加载不进入备份目录或使用 htm2 扩展名,未见
+A03,无运行引用候选,templates/default/backup_old_ach/user_other_achievement.htm,965,模板加载不进入备份目录或使用 htm2 扩展名,未见
+A03,无运行引用候选,templates/default/backup_old_ach/user_trap_achievement.htm,769,模板加载不进入备份目录或使用 htm2 扩展名,未见
+A04,无运行引用候选,img/ach/backup/13_1.gif,6277,成就图标只在上一级目录匹配,未见
+A04,无运行引用候选,img/ach/backup/16.gif,6807,成就图标只在上一级目录匹配,未见
+A04,无运行引用候选,img/ach/backup/17.gif,7676,成就图标只在上一级目录匹配,未见
+A04,无运行引用候选,img/ach/backup/18.gif,8310,成就图标只在上一级目录匹配,未见
+A04,无运行引用候选,img/ach/backup/19.gif,6295,成就图标只在上一级目录匹配,未见
+A04,无运行引用候选,img/ach/backup/20.gif,7242,成就图标只在上一级目录匹配,未见
+A04,无运行引用候选,img/ach/backup/21.gif,3517,成就图标只在上一级目录匹配,未见
+A04,无运行引用候选,img/ach/backup/22.gif,959,成就图标只在上一级目录匹配,未见
+A04,无运行引用候选,img/ach/backup/23.gif,7743,成就图标只在上一级目录匹配,未见
+A04,无运行引用候选,img/ach/backup/24.gif,7725,成就图标只在上一级目录匹配,未见
+A04,无运行引用候选,img/ach/backup/25.gif,5558,成就图标只在上一级目录匹配,未见
+A04,无运行引用候选,img/ach/backup/26.gif,8038,成就图标只在上一级目录匹配,未见
+A04,无运行引用候选,img/ach/backup/28.gif,7455,成就图标只在上一级目录匹配,未见
+A04,无运行引用候选,img/ach/backup/30.gif,6964,成就图标只在上一级目录匹配,未见
+A04,无运行引用候选,img/ach/backup/31.gif,18716,成就图标只在上一级目录匹配,未见
+A04,无运行引用候选,img/ach/backup/32.gif,387,成就图标只在上一级目录匹配,未见
+A04,无运行引用候选,img/ach/backup/33.gif,7619,成就图标只在上一级目录匹配,未见
+A04,无运行引用候选,img/ach/backup/34_999.gif,3269,成就图标只在上一级目录匹配,未见
+A04,无运行引用候选,img/ach/backup/34.gif,3392,成就图标只在上一级目录匹配,未见
+A04,无运行引用候选,img/ach/backup/4_1.gif,6315,成就图标只在上一级目录匹配,未见
+A04,无运行引用候选,img/ach/backup/D.gif,5379,成就图标只在上一级目录匹配,未见
+A04,无运行引用候选,img/ach/backup/N.gif,763,成就图标只在上一级目录匹配,未见
+A05,无运行引用候选,map/00.gif,1429,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/01.gif,1277,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/02.gif,1026,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/03.gif,1067,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/04.gif,1370,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/05.gif,1266,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/06.gif,1324,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/07.gif,366,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/08.gif,619,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/09.gif,1041,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/10.gif,1290,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/11.gif,1052,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/12.gif,385,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/13.gif,1119,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/14.gif,961,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/15.gif,620,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/16.gif,1336,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/17.gif,964,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/18.gif,889,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/19.gif,1387,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/20.gif,986,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/21.gif,917,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/22.gif,1390,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/23.gif,1226,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/24.gif,814,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/25.gif,1230,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/26.gif,1346,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/27.gif,1361,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/28.gif,1338,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/29.gif,1115,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/30.gif,932,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/31.gif,866,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/32.gif,878,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/33.gif,1075,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/34.gif,1121,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/35.gif,1121,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/36.gif,1306,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/37.gif,1177,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/38.gif,1288,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/39.gif,1360,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/40.gif,83,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/41.gif,2202,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/42.gif,2199,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/43.gif,1933,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/44.gif,2354,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/45.gif,2236,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/46.gif,2323,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/47.gif,2213,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/48.gif,2033,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/49.gif,2308,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/99.gif,1618,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/998.txt,2435,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/CAUTION.png,1078,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/DANGER.png,722,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/fd.gif,1397,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/jyu-taku.gif,1088,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/kousya.gif,610,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/mtn1.gif,882,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/mtn2.gif,1076,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/mtn3.gif,931,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/mtn4.gif,906,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/mtn5.gif,1189,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/mtn6.gif,1011,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/mtn7.gif,896,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/mtn8.gif,1042,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/mtn9.gif,841,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/ocean.gif,1562,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/ocean2.gif,1616,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/po.gif,842,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/pond.gif,827,两处地图渲染均无此资源路径,未见
+A05,无运行引用候选,map/yakuba.gif,1302,两处地图渲染均无此资源路径,未见
+A06,无运行引用候选,include/admin/validlimitmng.php,2039,未见加载或有效分派,未见
+A06,无运行引用候选,include/game.js,12881,未见加载或有效分派,doc/etc/20241215_180000_ruleset_resource_loading_fix.txt | doc/etc/20250615_pull_request_summary.txt | doc/etc/20250615_ruleset_avatar_optimization.txt | doc/etc/20250615_ruleset_implementation.txt | doc/etc/20260615-105753-i18n-analysis.txt
+A06,无运行引用候选,include/game/revclubskills.inc.php,86,未见加载或有效分派,未见
+A06,无运行引用候选,include/gameencrypt.php,3469,未见加载或有效分派,doc/20261122-031838-php74-php86-compatibility-audit.md
+A06,无运行引用候选,include/weibolog.func.php,1201,未见加载或有效分派,doc/etc/20260615-104408-php85-upgrade-analysis.txt
+A07,无运行引用候选,gamedata/mapitem_1.php,40096,旧根目录资源，当前配置与后台读 cache,未见
+A07,无运行引用候选,gamedata/mixitem_1.php,40270,旧根目录资源，当前配置与后台读 cache,未见
+A07,无运行引用候选,gamedata/overlay_1.php,390,旧根目录资源，当前配置与后台读 cache,未见
+A07,无运行引用候选,gamedata/resources_1.php,98976,旧根目录资源，当前配置与后台读 cache,doc/20261030-213000-song-system-expansion.txt | doc/etc/20250119_nosta_global_variable_fix.txt | doc/zhenjiejin_jiaotou_spec.md
+A07,无运行引用候选,gamedata/resources.php,32051,旧根目录资源，当前配置与后台读 cache,login.php
+A07,无运行引用候选,gamedata/shopitem_1.php,6987,旧根目录资源，当前配置与后台读 cache,未见
+A07,无运行引用候选,gamedata/synitem_1.php,473,旧根目录资源，当前配置与后台读 cache,未见
+A07,无运行引用候选,gamedata/wepchange_1.php,2449,旧根目录资源，当前配置与后台读 cache,未见
+A08,无运行引用候选,gamedata/cache/style_2.css,3678,公共页面未引入这些旧样式,未见
+A08,无运行引用候选,gamedata/cache/style_20130726.css,5736,公共页面未引入这些旧样式,未见
+A08,无运行引用候选,gamedata/cache/style_20190718.css,29658,公共页面未引入这些旧样式,未见
+A09,无运行引用候选,gamedata/ruleset/ACBRA_2009/cache/style_1.css,3262,四套怀旧模式未引入这些样式与事件副本,未见
+A09,无运行引用候选,gamedata/ruleset/ACBRA_2009/include/game/event.func.php,5337,四套怀旧模式未引入这些样式与事件副本,未见
+A09,无运行引用候选,gamedata/ruleset/ACDTS_2011/cache/style_1.css,4860,四套怀旧模式未引入这些样式与事件副本,未见
+A09,无运行引用候选,gamedata/ruleset/ACDTS_2011/include/game/event.func.php,8005,四套怀旧模式未引入这些样式与事件副本,未见
+A09,无运行引用候选,gamedata/ruleset/ACDTS_298SP4_AR/cache/style_1.css,5654,四套怀旧模式未引入这些样式与事件副本,未见
+A09,无运行引用候选,gamedata/ruleset/ACDTS_298SP4_AR/include/game/event.func.php,18315,四套怀旧模式未引入这些样式与事件副本,未见
+A09,无运行引用候选,gamedata/ruleset/ACDTS_298SP4/cache/style_1.css,5654,四套怀旧模式未引入这些样式与事件副本,未见
+A09,无运行引用候选,gamedata/ruleset/ACDTS_298SP4/include/game/event.func.php,18315,四套怀旧模式未引入这些样式与事件副本,未见
+A10,无运行引用候选,gamedata/ruleset/LAIKAADVENT/cache/style_1.css,6178,三套页面取站点样式，未引入模式内副本,未见
+A10,无运行引用候选,gamedata/ruleset/LAIKAADVENT/cache/style_2.css,3678,三套页面取站点样式，未引入模式内副本,未见
+A10,无运行引用候选,gamedata/ruleset/LAIKAADVENT/cache/style_20130726.css,5736,三套页面取站点样式，未引入模式内副本,未见
+A10,无运行引用候选,gamedata/ruleset/LAIKAADVENT/cache/style_20190718.css,29658,三套页面取站点样式，未引入模式内副本,未见
+A10,无运行引用候选,gamedata/ruleset/LAIKAADVENT/cache/style_20240120.css,32034,三套页面取站点样式，未引入模式内副本,未见
+A10,无运行引用候选,gamedata/ruleset/LAIKAADVENT/cache/style_buttons.20180118.css,4377,三套页面取站点样式，未引入模式内副本,未见
+A10,无运行引用候选,gamedata/ruleset/LAIKAADVENT/cache/style_messages.20180221.css,1071,三套页面取站点样式，未引入模式内副本,未见
+A10,无运行引用候选,gamedata/ruleset/RAIDCAGEDBIRD/cache/style_1.css,6167,三套页面取站点样式，未引入模式内副本,未见
+A10,无运行引用候选,gamedata/ruleset/RAIDCAGEDBIRD/cache/style_2.css,3675,三套页面取站点样式，未引入模式内副本,未见
+A10,无运行引用候选,gamedata/ruleset/RAIDCAGEDBIRD/cache/style_20130726.css,5732,三套页面取站点样式，未引入模式内副本,未见
+A10,无运行引用候选,gamedata/ruleset/RAIDCAGEDBIRD/cache/style_20190718.css,29563,三套页面取站点样式，未引入模式内副本,未见
+A10,无运行引用候选,gamedata/ruleset/RAIDCAGEDBIRD/cache/style_20240120.css,31939,三套页面取站点样式，未引入模式内副本,未见
+A10,无运行引用候选,gamedata/ruleset/RAIDCAGEDBIRD/cache/style_buttons.20180118.css,4376,三套页面取站点样式，未引入模式内副本,未见
+A10,无运行引用候选,gamedata/ruleset/RAIDCAGEDBIRD/cache/style_messages.20180221.css,1070,三套页面取站点样式，未引入模式内副本,未见
+A10,无运行引用候选,gamedata/ruleset/YELLOWKNIFE/cache/style_1.css,6178,三套页面取站点样式，未引入模式内副本,未见
+A10,无运行引用候选,gamedata/ruleset/YELLOWKNIFE/cache/style_2.css,3678,三套页面取站点样式，未引入模式内副本,未见
+A10,无运行引用候选,gamedata/ruleset/YELLOWKNIFE/cache/style_20130726.css,5736,三套页面取站点样式，未引入模式内副本,未见
+A10,无运行引用候选,gamedata/ruleset/YELLOWKNIFE/cache/style_20190718.css,29658,三套页面取站点样式，未引入模式内副本,未见
+A10,无运行引用候选,gamedata/ruleset/YELLOWKNIFE/cache/style_20240120.css,32034,三套页面取站点样式，未引入模式内副本,未见
+A10,无运行引用候选,gamedata/ruleset/YELLOWKNIFE/cache/style_buttons.20180118.css,4377,三套页面取站点样式，未引入模式内副本,未见
+A10,无运行引用候选,gamedata/ruleset/YELLOWKNIFE/cache/style_messages.20180221.css,1071,三套页面取站点样式，未引入模式内副本,未见
+A11,无运行引用候选,gamedata/ruleset/LAIKAADVENT/cache/club22cfg.php,1004,三个载入点均直接指定公共目录,未见
+A11,无运行引用候选,gamedata/ruleset/LAIKAADVENT/cache/fishing.php,5439,三个载入点均直接指定公共目录,未见
+A11,无运行引用候选,gamedata/ruleset/LAIKAADVENT/cache/itmpara_tooltip.php,11378,三个载入点均直接指定公共目录,未见
+A11,无运行引用候选,gamedata/ruleset/RAIDCAGEDBIRD/cache/club22cfg.php,1004,三个载入点均直接指定公共目录,未见
+A11,无运行引用候选,gamedata/ruleset/RAIDCAGEDBIRD/cache/fishing.php,5383,三个载入点均直接指定公共目录,未见
+A11,无运行引用候选,gamedata/ruleset/RAIDCAGEDBIRD/cache/itmpara_tooltip.php,11378,三个载入点均直接指定公共目录,未见
+A11,无运行引用候选,gamedata/ruleset/YELLOWKNIFE/cache/club22cfg.php,1004,三个载入点均直接指定公共目录,未见
+A11,无运行引用候选,gamedata/ruleset/YELLOWKNIFE/cache/fishing.php,5439,三个载入点均直接指定公共目录,未见
+A11,无运行引用候选,gamedata/ruleset/YELLOWKNIFE/cache/itmpara_tooltip.php,11378,三个载入点均直接指定公共目录,未见
+A12,无运行引用候选,BRLOGO.jpg,71584,旧界面、横幅或剧情散图，未见读取或拼名,未见
+A12,无运行引用候选,img/a.gif,773,旧界面、横幅或剧情散图，未见读取或拼名,未见
+A12,无运行引用候选,img/achievement_0.gif,5379,旧界面、横幅或剧情散图，未见读取或拼名,未见
+A12,无运行引用候选,img/achievement_not_done.gif,763,旧界面、横幅或剧情散图，未见读取或拼名,未见
+A12,无运行引用候选,img/b.gif,799,旧界面、横幅或剧情散图，未见读取或拼名,未见
+A12,无运行引用候选,img/b01.png,114323,旧界面、横幅或剧情散图，未见读取或拼名,未见
+A12,无运行引用候选,img/backround1.gif,1865,旧界面、横幅或剧情散图，未见读取或拼名,未见
+A12,无运行引用候选,img/backround13.gif,19518,旧界面、横幅或剧情散图，未见读取或拼名,未见
+A12,无运行引用候选,img/backround6.gif,22261,旧界面、横幅或剧情散图，未见读取或拼名,未见
+A12,无运行引用候选,img/backround7.gif,1087,旧界面、横幅或剧情散图，未见读取或拼名,未见
+A12,无运行引用候选,img/backround8.gif,584,旧界面、横幅或剧情散图，未见读取或拼名,未见
+A12,无运行引用候选,img/banner468.jpg,55163,旧界面、横幅或剧情散图，未见读取或拼名,未见
+A12,无运行引用候选,img/chatting.gif,241,旧界面、横幅或剧情散图，未见读取或拼名,未见
+A12,无运行引用候选,img/enp.gif,357,旧界面、横幅或剧情散图，未见读取或拼名,未见
+A12,无运行引用候选,img/f.gif,982,旧界面、横幅或剧情散图，未见读取或拼名,未见
+A12,无运行引用候选,img/h.gif,801,旧界面、横幅或剧情散图，未见读取或拼名,未见
+A12,无运行引用候选,img/help_2.png,184829,旧界面、横幅或剧情散图，未见读取或拼名,未见
+A12,无运行引用候选,img/help.png,181225,旧界面、横幅或剧情散图，未见读取或拼名,未见
+A12,无运行引用候选,img/l.gif,689,旧界面、横幅或剧情散图，未见读取或拼名,未见
+A12,无运行引用候选,img/MiracleCampfire.jpg,58609,旧界面、横幅或剧情散图，未见读取或拼名,未见
+A12,无运行引用候选,img/newbanner468.jpg,59615,旧界面、横幅或剧情散图，未见读取或拼名,未见
+A12,无运行引用候选,img/njcm.jpg,48720,旧界面、横幅或剧情散图，未见读取或拼名,未见
+A12,无运行引用候选,img/other/saiqian.png,2144,旧界面、横幅或剧情散图，未见读取或拼名,未见
+A12,无运行引用候选,img/PB.png,147354,旧界面、横幅或剧情散图，未见读取或拼名,未见
+A12,无运行引用候选,img/PB2.gif,136656,旧界面、横幅或剧情散图，未见读取或拼名,未见
+A12,无运行引用候选,img/rbfireseed2.png,63693,旧界面、横幅或剧情散图，未见读取或拼名,未见
+A12,无运行引用候选,img/STAR2.gif,136656,旧界面、横幅或剧情散图，未见读取或拼名,未见
+A12,无运行引用候选,img/STARsp9.gif,130458,旧界面、横幅或剧情散图，未见读取或拼名,未见
+A12,无运行引用候选,img/story_1.gif,40624,旧界面、横幅或剧情散图，未见读取或拼名,未见
+A12,无运行引用候选,img/story_2.gif,22385,旧界面、横幅或剧情散图，未见读取或拼名,未见
+A12,无运行引用候选,img/story/story_n5.jpg,112126,旧界面、横幅或剧情散图，未见读取或拼名,未见
+A13,无运行引用候选,img/assets/font/fusion-pixel-12px-monospaced-zh_hans.woff2,563604,未接入的节日样式、节日图和等宽字体,未见
+A13,无运行引用候选,img/Xmas/STAR.gif,640816,未接入的节日样式、节日图和等宽字体,未见
+A13,无运行引用候选,img/Xmas/style_1.css,4875,未接入的节日样式、节日图和等宽字体,未见
+A14,无运行引用候选,gamedata/ruleset/ACBRA_2009/img/br.gif,3084,未列入 2009 头像映射，无其他路径,未见
+A14,无运行引用候选,gamedata/ruleset/ACBRA_2009/img/gpO3.gif,646,未列入 2009 头像映射，无其他路径,未见
+A14,无运行引用候选,gamedata/ruleset/ACBRA_2009/img/i_ana.gif,5302,未列入 2009 头像映射，无其他路径,未见
+A14,无运行引用候选,gamedata/ruleset/ACBRA_2009/img/i_anna.gif,5000,未列入 2009 头像映射，无其他路径,未见
+A14,无运行引用候选,gamedata/ruleset/ACBRA_2009/img/i_anno.gif,4316,未列入 2009 头像映射，无其他路径,未见
+A14,无运行引用候选,gamedata/ruleset/ACBRA_2009/img/i_bus.gif,4985,未列入 2009 头像映射，无其他路径,未见
+A14,无运行引用候选,gamedata/ruleset/ACBRA_2009/img/i_hayashida.gif,4352,未列入 2009 头像映射，无其他路径,未见
+A14,无运行引用候选,gamedata/ruleset/ACBRA_2009/img/i_inada.gif,5114,未列入 2009 头像映射，无其他路径,未见
+A14,无运行引用候选,gamedata/ruleset/ACBRA_2009/img/i_junya.gif,4596,未列入 2009 头像映射，无其他路径,未见
+A14,无运行引用候选,gamedata/ruleset/ACBRA_2009/img/i_keiko.gif,4346,未列入 2009 头像映射，无其他路径,未见
+A14,无运行引用候选,gamedata/ruleset/ACBRA_2009/img/i_ocha.gif,3621,未列入 2009 头像映射，无其他路径,未见
+A14,无运行引用候选,gamedata/ruleset/ACBRA_2009/img/i_ooki.gif,5019,未列入 2009 头像映射，无其他路径,未见
+A14,无运行引用候选,gamedata/ruleset/ACBRA_2009/img/i_sakamochi.gif,5126,未列入 2009 头像映射，无其他路径,未见
+A14,无运行引用候选,gamedata/ruleset/ACBRA_2009/img/i_uncle.gif,4623,未列入 2009 头像映射，无其他路径,未见
+A14,无运行引用候选,gamedata/ruleset/ACBRA_2009/img/misaki.gif,5004,未列入 2009 头像映射，无其他路径,未见
+A14,无运行引用候选,gamedata/ruleset/ACBRA_2009/img/n_1_.gif,5126,未列入 2009 头像映射，无其他路径,未见
+B01,保留复核,include/admin/gamemng.php,1502,旧后台组内仍有引用，现行分派未接入,未见
+B01,保留复核,include/admin/infomng.php,737,旧后台组内仍有引用，现行分派未接入,include/admin/gamemng.php
+B01,保留复核,include/admin/mapitemmng.php,760,旧后台组内仍有引用，现行分派未接入,include/admin/gamemng.php
+B01,保留复核,include/admin/sttimemng.php,1776,旧后台组内仍有引用，现行分派未接入,include/admin/gamemng.php
+B01,保留复核,include/admin/wthmng.php,899,旧后台组内仍有引用，现行分派未接入,include/admin/gamemng.php
+B02,保留复核,gamedata/ruleset/LAIKAADVENT/cache/typed.scss,20180,模式内旧 CSS 仍会导入,未见
+B02,保留复核,gamedata/ruleset/RAIDCAGEDBIRD/cache/typed.scss,20180,模式内旧 CSS 仍会导入,未见
+B02,保留复核,gamedata/ruleset/YELLOWKNIFE/cache/typed.scss,20180,模式内旧 CSS 仍会导入,未见
+B03,保留复核,templates/default/achievement_0.htm,1416,旧成就模板，保留动态拼名，未见现行卡册调用,未见
+B03,保留复核,templates/default/achievement_10.htm,558,旧成就模板，保留动态拼名，未见现行卡册调用,未见
+B03,保留复核,templates/default/achievement_11.htm,501,旧成就模板，保留动态拼名，未见现行卡册调用,未见
+B03,保留复核,templates/default/achievement_12.htm,527,旧成就模板，保留动态拼名，未见现行卡册调用,未见
+B03,保留复核,templates/default/achievement_13.htm,1220,旧成就模板，保留动态拼名，未见现行卡册调用,未见
+B03,保留复核,templates/default/achievement_14.htm,1404,旧成就模板，保留动态拼名，未见现行卡册调用,未见
+B03,保留复核,templates/default/achievement_15.htm,1437,旧成就模板，保留动态拼名，未见现行卡册调用,未见
+B03,保留复核,templates/default/achievement_20.htm,540,旧成就模板，保留动态拼名，未见现行卡册调用,未见
+B03,保留复核,templates/default/achievement_208.htm,3492,旧成就模板，保留动态拼名，未见现行卡册调用,未见
+B03,保留复核,templates/default/achievement_21.htm,555,旧成就模板，保留动态拼名，未见现行卡册调用,未见
+B03,保留复核,templates/default/achievement_22.htm,528,旧成就模板，保留动态拼名，未见现行卡册调用,未见
+B03,保留复核,templates/default/achievement_23.htm,539,旧成就模板，保留动态拼名，未见现行卡册调用,未见
+B03,保留复核,templates/default/achievement_24.htm,547,旧成就模板，保留动态拼名，未见现行卡册调用,未见
+B03,保留复核,templates/default/achievement_25.htm,544,旧成就模板，保留动态拼名，未见现行卡册调用,未见
+B03,保留复核,templates/default/achievement_255.htm,509,旧成就模板，保留动态拼名，未见现行卡册调用,未见
+B03,保留复核,templates/default/achievement_26.htm,545,旧成就模板，保留动态拼名，未见现行卡册调用,未见
+B03,保留复核,templates/default/achievement_27.htm,1294,旧成就模板，保留动态拼名，未见现行卡册调用,未见
+B03,保留复核,templates/default/achievement_3.htm,1340,旧成就模板，保留动态拼名，未见现行卡册调用,未见
+B03,保留复核,templates/default/achievement_31.htm,885,旧成就模板，保留动态拼名，未见现行卡册调用,未见
+B03,保留复核,templates/default/achievement_32.htm,458,旧成就模板，保留动态拼名，未见现行卡册调用,未见
+B03,保留复核,templates/default/achievement_33.htm,680,旧成就模板，保留动态拼名，未见现行卡册调用,未见
+B03,保留复核,templates/default/achievement_35.htm,1459,旧成就模板，保留动态拼名，未见现行卡册调用,未见
+B03,保留复核,templates/default/achievement_36.htm,1400,旧成就模板，保留动态拼名，未见现行卡册调用,未见
+B03,保留复核,templates/default/achievement_37.htm,1428,旧成就模板，保留动态拼名，未见现行卡册调用,未见
+B03,保留复核,templates/default/achievement_38.htm,1420,旧成就模板，保留动态拼名，未见现行卡册调用,未见
+B03,保留复核,templates/default/achievement_39.htm,1432,旧成就模板，保留动态拼名，未见现行卡册调用,未见
+B03,保留复核,templates/default/achievement_4.htm,1198,旧成就模板，保留动态拼名，未见现行卡册调用,未见
+B03,保留复核,templates/default/achievement_40.htm,1399,旧成就模板，保留动态拼名，未见现行卡册调用,未见
+B03,保留复核,templates/default/achievement_41.htm,1427,旧成就模板，保留动态拼名，未见现行卡册调用,未见
+B03,保留复核,templates/default/achievement_42.htm,1456,旧成就模板，保留动态拼名，未见现行卡册调用,未见
+B03,保留复核,templates/default/achievement_43.htm,1444,旧成就模板，保留动态拼名，未见现行卡册调用,未见
+B03,保留复核,templates/default/achievement_44.htm,1426,旧成就模板，保留动态拼名，未见现行卡册调用,未见
+B03,保留复核,templates/default/achievement_45.htm,1452,旧成就模板，保留动态拼名，未见现行卡册调用,未见
+B03,保留复核,templates/default/achievement_46.htm,1492,旧成就模板，保留动态拼名，未见现行卡册调用,未见
+B03,保留复核,templates/default/achievement_47.htm,1408,旧成就模板，保留动态拼名，未见现行卡册调用,未见
+B03,保留复核,templates/default/achievement_48.htm,1441,旧成就模板，保留动态拼名，未见现行卡册调用,未见
+B03,保留复核,templates/default/achievement_5.htm,524,旧成就模板，保留动态拼名，未见现行卡册调用,未见
+B03,保留复核,templates/default/achievement_53.htm,1462,旧成就模板，保留动态拼名，未见现行卡册调用,未见
+B03,保留复核,templates/default/achievement_54.htm,1459,旧成就模板，保留动态拼名，未见现行卡册调用,未见
+B03,保留复核,templates/default/achievement_55.htm,1426,旧成就模板，保留动态拼名，未见现行卡册调用,未见
+B03,保留复核,templates/default/achievement_56.htm,1355,旧成就模板，保留动态拼名，未见现行卡册调用,未见
+B03,保留复核,templates/default/achievement_57.htm,1366,旧成就模板，保留动态拼名，未见现行卡册调用,未见
+B03,保留复核,templates/default/achievement_6.htm,560,旧成就模板，保留动态拼名，未见现行卡册调用,未见
+B03,保留复核,templates/default/achievement_7.htm,546,旧成就模板，保留动态拼名，未见现行卡册调用,未见
+B03,保留复核,templates/default/achievement_8.htm,536,旧成就模板，保留动态拼名，未见现行卡册调用,未见
+B03,保留复核,templates/default/achievement_9.htm,578,旧成就模板，保留动态拼名，未见现行卡册调用,未见
+B03,保留复核,templates/default/achievement_temp.htm,4256,旧成就模板，保留动态拼名，未见现行卡册调用,未见
+B04,保留复核,templates/default/bra.htm,0,未找到现行页面入口，模板可按名查询,未见
+B04,保留复核,templates/default/end.htm,35694,未找到现行页面入口，模板可按名查询,doc/zhenjiejin_jiaotou_spec.md
+B04,保留复核,templates/default/fireseedpage.htm,14918,未找到现行页面入口，模板可按名查询,doc/20261122-031838-php74-php86-compatibility-audit.md
+B04,保留复核,templates/default/headlink.htm,463,未找到现行页面入口，模板可按名查询,未见
+B04,保留复核,templates/default/itemhelp.htm,348197,未找到现行页面入口，模板可按名查询,未见
+B04,保留复核,templates/default/lastnews.htm,157,未找到现行页面入口，模板可按名查询,.gitignore
+B04,保留复核,templates/default/mixhelp.htm,241974,未找到现行页面入口，模板可按名查询,doc/20261118-054300-update-in-game-help.txt
+B04,保留复核,templates/default/newsinfo.htm,32509,未找到现行页面入口，模板可按名查询,未见
+B04,保留复核,templates/default/report.htm,219,未找到现行页面入口，模板可按名查询,doc/20261122-031838-php74-php86-compatibility-audit.md
+B04,保留复核,templates/default/user_profile_basicdata.htm,636,未找到现行页面入口，模板可按名查询,未见
+B04,保留复核,templates/default/usercrdtsdata.htm,560,未找到现行页面入口，模板可按名查询,未见
+B05,保留复核,templates/default/itemoff.htm,1252,旧指令页面，需排除外部客户端按名调用,未见
+B05,保留复核,templates/default/sp_inf.htm,2536,旧指令页面，需排除外部客户端按名调用,未见
+B05,保留复核,templates/default/sp_pose.htm,422,旧指令页面，需排除外部客户端按名调用,未见
+B05,保留复核,templates/default/sp_pswd.htm,594,旧指令页面，需排除外部客户端按名调用,未见
+B05,保留复核,templates/default/sp_tac.htm,417,旧指令页面，需排除外部客户端按名调用,未见
+B06,保留复核,gamedata/cache/queue_vnmixitem_1.php,557,投稿旧队列，无当前读取，保留数据核对,.gitignore
+B06,保留复核,gamedata/ruleset/LAIKAADVENT/cache/queue_vnmixitem_1.php,557,投稿旧队列，无当前读取，保留数据核对,未见
+B06,保留复核,gamedata/ruleset/RAIDCAGEDBIRD/cache/queue_vnmixitem_1.php,552,投稿旧队列，无当前读取，保留数据核对,未见
+B06,保留复核,gamedata/ruleset/YELLOWKNIFE/cache/queue_vnmixitem_1.php,557,投稿旧队列，无当前读取，保留数据核对,未见
+B07,保留复核,include/game/item.func.old,198265,占卜台词仍提及文件,doc/20261122-031838-php74-php86-compatibility-audit.md
+B08,保留复核,gamedata/ruleset/ACBRA_2009/img/bru.gif,36203,旧样式中仍有同名图片引用,未见
+B08,保留复核,img/STAR.gif,206686,旧样式中仍有同名图片引用,gamedata/ruleset/ACDTS_2011/cache/style_1.css | img/Xmas/style_1.css
+B09,保留复核,img/avatar_kh/annabelle.jpg,30335,缺少现行配置命中，旧角色与回放可能存路径,未见
+B09,保留复核,img/avatar_kh/howling.jpg,25353,缺少现行配置命中，旧角色与回放可能存路径,未见
+B09,保留复核,img/avatar_kh/SAS.jpg,26309,缺少现行配置命中，旧角色与回放可能存路径,未见
+B09,保留复核,img/avatar_kh/sophia_a.jpg,157855,缺少现行配置命中，旧角色与回放可能存路径,doc/portrait-animation-review/index.html
+B09,保留复核,img/avatar_kh/sophia_a.webp,1355968,缺少现行配置命中，旧角色与回放可能存路径,doc/portrait-animation-review/characters-routes/index.html | doc/portrait-animation-review/index.html
+B09,保留复核,img/avatar_kh/sophia_fk.jpg,24013,缺少现行配置命中，旧角色与回放可能存路径,未见
+B09,保留复核,img/avatar_kh/sophia.jpg,24045,缺少现行配置命中，旧角色与回放可能存路径,未见
+B09,保留复核,img/avatar_kh/xinghai.jpg,26659,缺少现行配置命中，旧角色与回放可能存路径,未见
+B09,保留复核,img/n_104old.gif,5691,缺少现行配置命中，旧角色与回放可能存路径,未见
+B10,保留复核,gamedata/ruleset/ACBRA_2009/valid.php,6224,没有找到正常分派，需排除外部直达,未见
+B10,保留复核,gamedata/ruleset/ACDTS_2011/valid.php,10558,没有找到正常分派，需排除外部直达,未见
+B10,保留复核,gamedata/ruleset/ACDTS_298SP4_AR/valid.php,12301,没有找到正常分派，需排除外部直达,未见
+B10,保留复核,gamedata/ruleset/ACDTS_298SP4/valid.php,12301,没有找到正常分派，需排除外部直达,未见
+B11,保留复核,gamedata/chat.sql,475,旧快照或手工 SQL，站外用途无法判定,未见
+B11,保留复核,gamedata/players.sql,4240,旧快照或手工 SQL，站外用途无法判定,未见
+B11,保留复核,gamedata/sql/all_forInstall.sql,15001,旧快照或手工 SQL，站外用途无法判定,doc/modding_260707/01-先跑起来与安全改造流程.md
+B11,保留复核,gamedata/sql/all.sql,23414,旧快照或手工 SQL，站外用途无法判定,doc/20260915-024212-elevator-ruleset-design-review.md | doc/nouveau_250609/部署运维指南.md
+B11,保留复核,gamedata/sql/bra.sql,10164,旧快照或手工 SQL，站外用途无法判定,doc/20260915-024212-elevator-ruleset-design-review.md
+B11,保留复核,gamedata/sql/chat.sql,476,旧快照或手工 SQL，站外用途无法判定,未见
+B11,保留复核,gamedata/sql/log.sql,409,旧快照或手工 SQL，站外用途无法判定,未见
+B11,保留复核,gamedata/sql/mapitem.sql,498,旧快照或手工 SQL，站外用途无法判定,doc/20260915-024212-elevator-ruleset-design-review.md | doc/20260915-031129-four-ending-routes-design-review.md
+B11,保留复核,gamedata/sql/maptrap.sql,497,旧快照或手工 SQL，站外用途无法判定,doc/20260915-024212-elevator-ruleset-design-review.md
+B11,保留复核,gamedata/sql/newsinfo.sql,550,旧快照或手工 SQL，站外用途无法判定,未见
+B11,保留复核,gamedata/sql/vnworld.sql,760,旧快照或手工 SQL，站外用途无法判定,未见

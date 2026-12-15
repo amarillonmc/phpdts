@@ -30,13 +30,18 @@ function item_cure($itmn, &$data) {
 			$log .= '但是什么也没发生。<br>';
 		}
 	}elseif(in_array($ck,$ex_inf)){
+		$log .= "服用了<span class=\"red\">$itm</span>，";
 		if(strpos($inf, $ck) !== false){
 			$inf = str_replace($ck, '', $inf);
 			$flag=true;
-			$log .= "服用了<span class=\"red\">$itm</span>，{$exdmginf[$ck]}状态解除了。<br>";
-		}else{
-			$log .= "服用了<span class=\"red\">$itm</span>，但是什么效果也没有。<br>";
+			$log .= "{$exdmginf[$ck]}状态解除了。<br>";
 		}
+		if($itm==='清醒药剂' && $itmk==='Cw' && function_exists('severe_has') && severe_has($data,'nightmare')){
+			severe_cure($data,array('nightmare'));
+			$flag=true;
+			$log .= '噩梦状态解除了。<br>';
+		}
+		if(!$flag) $log .= '但是什么效果也没有。<br>';
 	}elseif ($ck == 'x'){
 		$inf = "puiewhbaf";
 		$log .= "服用了<span class=\"red\">$itm</span>，<br>";

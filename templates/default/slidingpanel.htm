@@ -1,5 +1,9 @@
 <!--{eval
     $panel_clbpara=$clbpara;
+    if($club == 22 && !empty($clbpara['fireseed'])):
+        include_once GAME_ROOT.'./include/game/club22.func.php';
+        $panel_clbpara['fireseed_enhance_items']=club22_enhance_items($pdata);
+    endif;
     if(function_exists('sendo_tracking')) $panel_clbpara['sendo_tasks']=sendo_tracking($pdata);
     if(function_exists('ending_routes_jiaotou_tracking')) $panel_clbpara['jiaotou_targets']=ending_routes_jiaotou_tracking();
     echo "<script>var clbpara_data = ".json_encode($panel_clbpara).";</script>";
@@ -140,25 +144,7 @@
                             <th>防御</th>
                             <th>ID</th>
                         </tr>
-                        <!--{if !empty($clbpara['fireseed'])}-->
-                        <!--{loop $clbpara['fireseed'] $fs_id $fs_data}-->
-                        <tr>
-                            <td><span class="yellow">$fs_data['name']</span></td>
-                            <td>$fs_data['level']</td>
-                            <td><!--{if $fs_data['mode'] == 0}-->跟随<!--{elseif $fs_data['mode'] == 1}-->探物<!--{elseif $fs_data['mode'] == 2}-->索敌<!--{else}-->隐藏<!--{/if}--></td>
-                            <td>$plsinfo[$fs_data['pls']]</td>
-                            <td>$fs_data['hp']/$fs_data['mhp']</td>
-                            <td>$fs_data['sp']/$fs_data['msp']</td>
-                            <td>$fs_data['att']</td>
-                            <td>$fs_data['def']</td>
-                            <td><span class="lime">$fs_id</span></td>
-                        </tr>
-                        <!--{/loop}-->
-                        <!--{else}-->
-                        <tr>
-                            <td colspan="9">你还没有收纳任何种火。</td>
-                        </tr>
-                        <!--{/if}-->
+                        <tr><td colspan="9">等待载入种火状态。</td></tr>
                     </table>
                 </div>
             </div>
@@ -171,7 +157,7 @@
                         <select id="fireseed_id_panel" onchange="saveFireseedSelectToServer('deploy', this.value);">
                             <!--{if !empty($clbpara['fireseed'])}-->
                             <!--{loop $clbpara['fireseed'] $fs_id $fs_data}-->
-                            <option value="$fs_id">$fs_data['name'] (等级: $fs_data['level'], ID: $fs_id)</option>
+                            <option value="$fs_id">种火$fs_id (等级: $fs_data['level'], ID: $fs_id)</option>
                             <!--{/loop}-->
                             <!--{else}-->
                             <option value="">你还没有收纳任何种火</option>
@@ -214,7 +200,7 @@
                         <select id="fireseed_item_id_panel" onchange="updateFireseedItems(this.value); saveFireseedSelectToServer('items', this.value);">
                             <!--{if !empty($clbpara['fireseed'])}-->
                             <!--{loop $clbpara['fireseed'] $fs_id $fs_data}-->
-                            <option value="$fs_id">$fs_data['name'] (等级: $fs_data['level'], ID: $fs_id)</option>
+                            <option value="$fs_id">种火$fs_id (等级: $fs_data['level'], ID: $fs_id)</option>
                             <!--{/loop}-->
                             <!--{else}-->
                             <option value="">你还没有收纳任何种火</option>
@@ -265,10 +251,10 @@
                 <div class="section-content">
                     <div class="form-group">
                         <label for="enhance_fireseed_id_panel">选择种火：</label>
-                        <select id="enhance_fireseed_id_panel" onchange="saveFireseedSelectToServer('enhance', this.value);">
+                        <select id="enhance_fireseed_id_panel" onchange="updateFireseedEnhanceItems(); saveFireseedSelectToServer('enhance', this.value);">
                             <!--{if !empty($clbpara['fireseed'])}-->
                             <!--{loop $clbpara['fireseed'] $fs_id $fs_data}-->
-                            <option value="$fs_id">$fs_data['name'] (等级: $fs_data['level'], ID: $fs_id)</option>
+                            <option value="$fs_id">种火$fs_id (倍率: $fs_data['level'])</option>
                             <!--{/loop}-->
                             <!--{else}-->
                             <option value="">你还没有收纳任何种火</option>
@@ -278,30 +264,12 @@
 
                     <div class="form-group">
                         <label for="enhance_item_panel">选择焰火物品：</label>
-                        <select id="enhance_item_panel">
-                            <!--{if isset($itm1) && ($itm1 == '◆焰火' || $itm1 == '✦烈焰火' || $itm1 == '★华焰火★' || $itm1 == '☾真焰火☽' || $itm1 == '☼焰火☼')}-->
-                            <option value="1">$itm1 (效果: $itme1, 数量: $itms1)</option>
-                            <!--{/if}-->
-                            <!--{if isset($itm2) && ($itm2 == '◆焰火' || $itm2 == '✦烈焰火' || $itm2 == '★华焰火★' || $itm2 == '☾真焰火☽' || $itm2 == '☼焰火☼')}-->
-                            <option value="2">$itm2 (效果: $itme2, 数量: $itms2)</option>
-                            <!--{/if}-->
-                            <!--{if isset($itm3) && ($itm3 == '◆焰火' || $itm3 == '✦烈焰火' || $itm3 == '★华焰火★' || $itm3 == '☾真焰火☽' || $itm3 == '☼焰火☼')}-->
-                            <option value="3">$itm3 (效果: $itme3, 数量: $itms3)</option>
-                            <!--{/if}-->
-                            <!--{if isset($itm4) && ($itm4 == '◆焰火' || $itm4 == '✦烈焰火' || $itm4 == '★华焰火★' || $itm4 == '☾真焰火☽' || $itm4 == '☼焰火☼')}-->
-                            <option value="4">$itm4 (效果: $itme4, 数量: $itms4)</option>
-                            <!--{/if}-->
-                            <!--{if isset($itm5) && ($itm5 == '◆焰火' || $itm5 == '✦烈焰火' || $itm5 == '★华焰火★' || $itm5 == '☾真焰火☽' || $itm5 == '☼焰火☼')}-->
-                            <option value="5">$itm5 (效果: $itme5, 数量: $itms5)</option>
-                            <!--{/if}-->
-                            <!--{if isset($itm6) && ($itm6 == '◆焰火' || $itm6 == '✦烈焰火' || $itm6 == '★华焰火★' || $itm6 == '☾真焰火☽' || $itm6 == '☼焰火☼')}-->
-                            <option value="6">$itm6 (效果: $itme6, 数量: $itms6)</option>
-                            <!--{/if}-->
-                        </select>
+                        <select id="enhance_item_panel"></select>
+                        <small>只能使用更高倍率的焰火。两份◆焰火与一份◆火之碎片可合成✦烈焰火。</small>
                     </div>
 
                     <div class="form-group">
-                        <button type="button" class="cmdbutton" onclick="enhanceFireseed()">强化种火</button>
+                        <button type="button" class="cmdbutton" id="enhance_fireseed_button" onclick="enhanceFireseed()">强化种火</button>
                     </div>
                 </div>
             </div>
@@ -855,11 +823,8 @@
             deployMode.dispatchEvent(event);
         }
 
-        // 初始化种火物品显示
-        const fireseedItemId = document.getElementById('fireseed_item_id');
-        if (fireseedItemId && fireseedItemId.value) {
-            updateFireseedItems(fireseedItemId.value);
-        }
+        // 首屏与每次指令都从当前背包和所选种火推导可用焰火。
+        updateFireseedTab();
     }
 
     // 保存种火选择状态到服务器
@@ -910,7 +875,7 @@
         };
 
         for (const [stateKey, selectId] of Object.entries(selectMappings)) {
-            const savedValue = clbpara.fireseed_ui_state[stateKey];
+            const savedValue = String(clbpara.fireseed_ui_state[stateKey] || '');
             const select = document.getElementById(selectId);
 
             console.log('处理选择框:', selectId, '保存的值:', savedValue);
@@ -968,188 +933,67 @@
         }
     }
 
-    // 部署种火
+    // 使用游戏指令的日志和操作区。成功收到回包后收起面板，露出拒绝原因或拾取界面。
+    function fireseedCommand(data) {
+        data.mode = 'command';
+        data.command = 'special';
+        postCmd('gamecmd', 'command.php', {
+            data: data,
+            onSuccess: closePanel,
+            onError: function(error) { showUpdateMessage(error.message, 'error'); }
+        });
+    }
+
     function deployFireseed() {
         const fireseedId = document.getElementById('fireseed_id_panel').value;
-        const deployMode = document.getElementById('deploy_mode_panel').value;
-        const deployPls = document.getElementById('deploy_pls_panel').value;
-
-        if(!fireseedId) {
-            alert('请选择要部署的种火！');
-            return;
-        }
-
-        // 保存当前选择状态到服务器
-        saveFireseedSelectToServer('deploy', fireseedId);
-
-        console.log('部署种火 - ID:', fireseedId, '模式:', deployMode, '位置:', deployPls);
-
-        // 准备数据
-        const formData = new FormData();
-        formData.append('mode', 'command');
-        formData.append('command', 'special');
-        formData.append('sp_cmd', 'sp_fireseed_deploy');
-        formData.append('fireseed_id', fireseedId);
-        formData.append('deploy_mode', deployMode);
-
-        // 无论什么模式，都添加位置字段
-        formData.append('deploy_pls', deployPls);
-
-        // 使用AJAX提交
-        const xhr = new XMLHttpRequest();
-        xhr.open('POST', 'command.php', true);
-        xhr.onload = function() {
-            if (xhr.status === 200) {
-                // 将响应内容写入命令窗口
-                if (window.parent && window.parent.document.getElementById('cmd_window')) {
-                    window.parent.document.getElementById('cmd_window').contentWindow.document.body.innerHTML = xhr.responseText;
-                } else {
-                    console.log('命令已执行，但无法更新命令窗口');
-                }
-
-                // 更新clbpara数据
-                fetchLatestClbpara();
-
-                // 显示成功消息
-                showUpdateMessage('种火部署命令已执行');
-
-                // 延迟一段时间后再次更新种火标签页，确保数据已更新
-                setTimeout(function() {
-                    updateFireseedTab();
-                }, 500);
-            } else {
-                console.error('命令执行失败:', xhr.statusText);
-                showUpdateMessage('种火部署命令执行失败', 'error');
-            }
-        };
-
-        xhr.onerror = function() {
-            console.error('网络错误，无法执行命令');
-            showUpdateMessage('网络错误，无法执行命令', 'error');
-        };
-
-        xhr.send(formData);
+        if (!fireseedId) return alert('请选择要部署的种火！');
+        fireseedCommand({
+            sp_cmd: 'sp_fireseed_deploy',
+            fireseed_id: fireseedId,
+            deploy_mode: document.getElementById('deploy_mode_panel').value,
+            deploy_pls: document.getElementById('deploy_pls_panel').value
+        });
     }
 
-    // 获取种火物品
     function getFireseedItem(fsId) {
-        // 获取选中的物品
-        const selectedItem = document.querySelector('input[name="item_id_panel"]:checked');
-
-        if(!selectedItem) {
-            alert('请选择要获取的物品！');
-            return;
-        }
-
-        // 保存当前选择状态到服务器
-        saveFireseedSelectToServer('items', fsId);
-
-        const itemId = selectedItem.value;
-
-        // 准备数据
-        const formData = new FormData();
-        formData.append('mode', 'command');
-        formData.append('command', 'special');
-        formData.append('sp_cmd', 'sp_fireseed_getitem');
-        formData.append('fireseed_item_id', fsId);
-        formData.append('item_id', itemId);
-
-        // 使用AJAX提交
-        const xhr = new XMLHttpRequest();
-        xhr.open('POST', 'command.php', true);
-        xhr.onload = function() {
-            if (xhr.status === 200) {
-                // 将响应内容写入命令窗口
-                if (window.parent && window.parent.document.getElementById('cmd_window')) {
-                    window.parent.document.getElementById('cmd_window').contentWindow.document.body.innerHTML = xhr.responseText;
-                } else {
-                    console.log('命令已执行，但无法更新命令窗口');
-                }
-
-                // 更新clbpara数据
-                fetchLatestClbpara();
-
-                // 显示成功消息
-                showUpdateMessage('物品获取命令已执行');
-
-                // 延迟一段时间后再次更新种火标签页，确保数据已更新
-                setTimeout(function() {
-                    updateFireseedTab();
-                }, 500);
-            } else {
-                console.error('命令执行失败:', xhr.statusText);
-                showUpdateMessage('物品获取命令执行失败', 'error');
-            }
-        };
-
-        xhr.onerror = function() {
-            console.error('网络错误，无法执行命令');
-            showUpdateMessage('网络错误，无法执行命令', 'error');
-        };
-
-        xhr.send(formData);
+        const item = document.querySelector('input[name="item_id_panel"]:checked');
+        if (!item || item.getAttribute('data-fs-id') !== String(fsId)) return alert('请选择要获取的物品！');
+        fireseedCommand({sp_cmd: 'sp_fireseed_getitem', fireseed_item_id: fsId, item_id: item.value});
     }
 
-    // 强化种火
+    function updateFireseedEnhanceItems() {
+        const target = document.getElementById('enhance_fireseed_id_panel');
+        const select = document.getElementById('enhance_item_panel');
+        const button = document.getElementById('enhance_fireseed_button');
+        if (!target || !select || !button) return;
+        const seed = clbpara.fireseed && clbpara.fireseed[target.value];
+        const items = clbpara.fireseed_enhance_items || {};
+        const previous = select.value;
+        select.innerHTML = '';
+        for (const slot of Object.keys(items)) {
+            const item = items[slot];
+            if (!seed || item.multiplier <= Math.max(1, Number(seed.level) || 1)) continue;
+            const option = document.createElement('option');
+            option.value = slot;
+            option.textContent = item.name + '（' + item.multiplier + '倍，数量 ' + item.count + '）';
+            option.selected = slot === previous;
+            select.appendChild(option);
+        }
+        button.disabled = select.disabled = !select.options.length;
+        if (select.disabled) {
+            const empty = document.createElement('option');
+            empty.value = '';
+            empty.textContent = seed ? '背包中没有更高倍率的焰火' : '请先选择种火';
+            select.appendChild(empty);
+        }
+    }
+
     function enhanceFireseed() {
         const fireseedId = document.getElementById('enhance_fireseed_id_panel').value;
-        const enhanceItem = document.getElementById('enhance_item_panel').value;
-
-        if(!fireseedId) {
-            alert('请选择要强化的种火！');
-            return;
-        }
-
-        if(!enhanceItem) {
-            alert('请选择用于强化的焰火物品！');
-            return;
-        }
-
-        // 保存当前选择状态到服务器
-        saveFireseedSelectToServer('enhance', fireseedId);
-
-        // 准备数据
-        const formData = new FormData();
-        formData.append('mode', 'command');
-        formData.append('command', 'special');
-        formData.append('sp_cmd', 'sp_fireseed_enhance');
-        formData.append('enhance_fireseed_id', fireseedId);
-        formData.append('enhance_item', enhanceItem);
-
-        // 使用AJAX提交
-        const xhr = new XMLHttpRequest();
-        xhr.open('POST', 'command.php', true);
-        xhr.onload = function() {
-            if (xhr.status === 200) {
-                // 将响应内容写入命令窗口
-                if (window.parent && window.parent.document.getElementById('cmd_window')) {
-                    window.parent.document.getElementById('cmd_window').contentWindow.document.body.innerHTML = xhr.responseText;
-                } else {
-                    console.log('命令已执行，但无法更新命令窗口');
-                }
-
-                // 更新clbpara数据
-                fetchLatestClbpara();
-
-                // 显示成功消息
-                showUpdateMessage('种火强化命令已执行');
-
-                // 延迟一段时间后再次更新种火标签页，确保数据已更新
-                setTimeout(function() {
-                    updateFireseedTab();
-                }, 500);
-            } else {
-                console.error('命令执行失败:', xhr.statusText);
-                showUpdateMessage('种火强化命令执行失败', 'error');
-            }
-        };
-
-        xhr.onerror = function() {
-            console.error('网络错误，无法执行命令');
-            showUpdateMessage('网络错误，无法执行命令', 'error');
-        };
-
-        xhr.send(formData);
+        const item = document.getElementById('enhance_item_panel').value;
+        if (!fireseedId) return alert('请选择要强化的种火！');
+        if (!item) return alert('请选择用于强化的焰火物品！');
+        fireseedCommand({sp_cmd: 'sp_fireseed_enhance', enhance_fireseed_id: fireseedId, enhance_item: item});
     }
 
     // 切换标签页
@@ -1495,6 +1339,7 @@
     function fetchLatestClbpara() {
         // 创建XHR对象
         const xhr = new XMLHttpRequest();
+        const previousData = clbpara;
 
         // 请求当前页面，以获取最新的clbpara数据
         // 添加时间戳防止缓存
@@ -1502,6 +1347,8 @@
 
         // 处理响应
         xhr.onload = function() {
+            // 打开面板时发出的旧请求，不得覆盖后续指令返回的新背包。
+            if (clbpara !== previousData) return;
             if (xhr.status === 200) {
                 // 尝试从响应中提取clbpara_data
                 const responseText = xhr.responseText;
@@ -1552,6 +1399,7 @@
 
     // 手动更新函数
     function manualUpdate() {
+        const previousData = clbpara;
         // 显示加载效果
         const updateButton = document.getElementById('update-button');
         if (updateButton) {
@@ -1568,6 +1416,13 @@
 
         // 处理响应
         xhr.onload = function() {
+            if (clbpara !== previousData) {
+                if (updateButton) {
+                    updateButton.textContent = '更新信息';
+                    updateButton.disabled = false;
+                }
+                return;
+            }
             if (xhr.status === 200) {
                 // 尝试从响应中提取clbpara_data
                 const responseText = xhr.responseText;
@@ -1697,27 +1552,11 @@
         const fireseedTab = document.getElementById('fireseed-tab');
         if (!fireseedTab) return;
 
-        // 检查是否有种火数据
-        if (!clbpara || !clbpara.fireseed) {
-            console.log('No fireseed data available');
-            return;
-        }
-
-        // 更新种火状态表格
         updateFireseedStatusTable();
-
-        // 更新种火选择下拉框
         updateFireseedSelects();
-
-        // 更新种火物品列表
         updateFireseedItemsList();
-
-        // 恢复种火选择状态
-        setTimeout(function() {
-            restoreFireseedSelectStates();
-        }, 100);
-
-        console.log('Fireseed tab updated');
+        restoreFireseedSelectStates();
+        updateFireseedEnhanceItems();
     }
 
     // 更新种火状态表格
@@ -2012,7 +1851,8 @@
             itemsDiv.style.display = 'none';
 
             // 如果种火有物品
-            if (fsData.items && fsData.items.length > 0) {
+            // 取回一件后 PHP 保留其余物品原下标，JSON 可能是对象。
+            if (fsData.items && Object.keys(fsData.items).length > 0) {
                 const table = document.createElement('table');
                 table.className = 'fireseed-table';
 
@@ -2026,7 +1866,7 @@
                 }
 
                 // 添加物品行
-                for (let itemId = 0; itemId < fsData.items.length; itemId++) {
+                for (const itemId of Object.keys(fsData.items)) {
                     const item = fsData.items[itemId];
                     if (!item || item.itm === undefined) continue;
 
@@ -2123,54 +1963,6 @@
                 firstItemsList.style.display = 'block';
             }
         }
-    }
-
-    // 修复种火数据
-    function fixFireseedData() {
-        if(!confirm('确定要修复种火数据吗？这将尝试修复所有种火的数据格式问题。')) {
-            return;
-        }
-
-        // 准备数据
-        const formData = new FormData();
-        formData.append('mode', 'command');
-        formData.append('command', 'special');
-        formData.append('sp_cmd', 'sp_fireseed_fix');
-
-        // 使用AJAX提交
-        const xhr = new XMLHttpRequest();
-        xhr.open('POST', 'command.php', true);
-        xhr.onload = function() {
-            if (xhr.status === 200) {
-                // 将响应内容写入命令窗口
-                if (window.parent && window.parent.document.getElementById('cmd_window')) {
-                    window.parent.document.getElementById('cmd_window').contentWindow.document.body.innerHTML = xhr.responseText;
-                } else {
-                    console.log('命令已执行，但无法更新命令窗口');
-                }
-
-                // 更新clbpara数据
-                fetchLatestClbpara();
-
-                // 显示成功消息
-                showUpdateMessage('种火数据修复命令已执行');
-
-                // 延迟一段时间后再次更新种火标签页，确保数据已更新
-                setTimeout(function() {
-                    updateFireseedTab();
-                }, 500);
-            } else {
-                console.error('命令执行失败:', xhr.statusText);
-                showUpdateMessage('种火数据修复命令执行失败', 'error');
-            }
-        };
-
-        xhr.onerror = function() {
-            console.error('网络错误，无法执行命令');
-            showUpdateMessage('网络错误，无法执行命令', 'error');
-        };
-
-        xhr.send(formData);
     }
 
     // 打开侧边栏并切换到种火管理标签页

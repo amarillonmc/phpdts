@@ -16,6 +16,17 @@
         min-height: 0;
     }
 
+    /* 固定任务栏只占一行，避免挡住状态窗下半部。 */
+    body[data-nv-script~="game"] .nv-taskbar__buttons {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: thin;
+    }
+
+    body[data-nv-script~="game"] .nv-taskbar__btn {
+        flex-shrink: 0;
+    }
+
     #nv-status,
     #nv-avatar,
     #nv-action,
@@ -42,18 +53,23 @@
         font-size: 20px !important;
     }
 
-    .nv-stat-grid,
-    .nv-meters,
+    body[data-nv-script~="game"] .nv-taskbar__status > span {
+        display: none;
+    }
+
     .nv-item-grid,
     .nv-index-counters {
         grid-template-columns: 1fr;
     }
 
-    .nv-proficiency-bar {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-
     .nv-map-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 369px) {
+    .nv-stat-grid,
+    .nv-meters {
+        grid-template-columns: 1fr;
     }
 }
