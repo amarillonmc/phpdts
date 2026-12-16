@@ -38,6 +38,7 @@ function findcorpse(&$w_pdata, $redisplay=false)
 	global $pdata;
 
 	$battle_title = '发现尸体';
+	vanity_corpsebox_check($w_pdata,$pdata,$redisplay);
 	extract($pdata,EXTR_REFS);
 	extract($w_pdata,EXTR_PREFIX_ALL,'w');
 
@@ -93,6 +94,11 @@ function findcorpse(&$w_pdata, $redisplay=false)
 	// 初始化妙手数据
 	$pickpocket_flag = 0;
 	if(!check_skill_unlock('tl_pickpocket',$pdata) && !check_skill_cost('tl_pickpocket',$pdata)) $pickpocket_flag = 1;
+
+	// 初始化诈尸惊吓盒数据
+	$corpsebox_flag = 0;
+	$w_cpara_arr = get_clbpara($w_clbpara ?? '');
+	if(empty($w_cpara_arr['corpse_prank']) && !check_skill_unlock('tl_corpsebox',$pdata) && !check_skill_cost('tl_corpsebox',$pdata)) $corpsebox_flag = 1;
 
 	// 切回机体时可能首次看见待机反杀的尸体，重绘同一面板不重复累计。
 	if($w_type == 14) {

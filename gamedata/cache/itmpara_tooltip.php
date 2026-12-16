@@ -379,6 +379,14 @@ $itmpara_tooltip = [
             return (int)$value > 0;
         }
     ],
+    'sponsor' => [
+        'title' => '荣誉冠名',
+        'format' => '由「{value}」独家赞助出品',
+        'suffix' => '',
+        'condition' => function($item_type, $value) {
+            return !empty($value);
+        }
+    ],
 
     // lore 特殊处理，直接显示内容
     'lore' => [

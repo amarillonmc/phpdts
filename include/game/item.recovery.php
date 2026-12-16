@@ -59,6 +59,7 @@ function item_recovery_stamina($itmn, &$data) {
 		else $addsp = 0;
 		if(function_exists('erc_cap_sp')) { erc_cap_sp($data); $addsp=max(0,$sp-$oldsp); }
 		$log .= "你使用了<span class=\"red\">$itm</span>，恢复了<span class=\"yellow\">$addsp</span>点体力。<br>";
+		if(empty($type)) $clbpara['vanity_food_cnt'] = (int)($clbpara['vanity_food_cnt'] ?? 0) + 1;
 		//吃了无毒果酱
 		if($itm == '桔黄色的果酱') {
 			$clbpara['achvars']['eat_jelly'] = 1;
@@ -124,6 +125,7 @@ function item_recovery_health($itmn, &$data) {
 		}
 		else $addhp = 0;
 		$log .= "你使用了<span class=\"red\">$itm</span>，恢复了<span class=\"yellow\">$addhp</span>点生命。<br>";
+		if(empty($type)) $clbpara['vanity_food_cnt'] = (int)($clbpara['vanity_food_cnt'] ?? 0) + 1;
 		if ($itms != $nosta) {
 			$itms --;
 			if ($itms <= 0) {
@@ -311,6 +313,7 @@ function item_recovery_both($itmn, &$data) {
 		if(!$heal_internal || $addhp || $addsp) {
 			$log .= "你使用了<span class=\"red\">$itm</span>，恢复了<span class=\"yellow\">$addhp</span>点生命和<span class=\"yellow\">$addsp</span>点体力。<br>";
 		}
+		if(empty($type)) $clbpara['vanity_food_cnt'] = (int)($clbpara['vanity_food_cnt'] ?? 0) + 1;
 		//吃了无毒的围棋子饼干 真勇啊！
 		if($itm == '像围棋子一样的饼干') {
 			$clbpara['achvars']['eat_weiqi'] = 1;

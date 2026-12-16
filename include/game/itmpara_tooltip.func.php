@@ -36,6 +36,13 @@ function parse_itmpara_tooltip($itmpara, $item_type = '')
                 'suffix' => '',
                 'color' => 'lore',
                 'condition' => function($item_type, $value) { return true; }
+            ),
+            'sponsor' => array(
+                'title' => '荣誉冠名',
+                'format' => '由「{value}」独家赞助出品',
+                'suffix' => '',
+                'color' => '',
+                'condition' => function($item_type, $value) { return !empty($value); }
             )
         );
 

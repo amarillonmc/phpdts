@@ -32,7 +32,7 @@ if(!defined('CURSCRIPT')) {
 		file_put_contents('include/game/battle.func.php','<?php function findcorpse($p) { $GLOBALS["cmd"]="corpse:".$p["pid"]; }');
 		foreach(array('revclubskills_extra.func','special.func','song.inc','setitems.func','clubslct.func','club23.func','club24.func','club25.func',
 			'club25.items','aievent_minion.func','race.func','mianhuping.func','flash_skills.func','build_skills.func','laika_skills.func','raid_skills.func',
-			'title_rewards.func','title_search.func','itemmain.func','fcg_skills.func') as $file)
+			'vanity_skills.func','title_rewards.func','title_search.func','itemmain.func','fcg_skills.func') as $file)
 			copy($repo.'include/game/'.$file.'.php','include/game/'.$file.'.php');
 		copy($repo.'include/talent.func.php','include/talent.func.php');
 
@@ -106,6 +106,15 @@ if(!defined('CURSCRIPT')) {
 		set_command_check($p['itms1']===2 && empty($p['clbpara']['tr_85']),'不可丢弃物不能被删除');
 		list($p,$html)=set_command_request(array('action'=>'enemy','bid'=>2)+$wardrobe,$use);
 		set_command_check($html['cmd']==='enemy:2' && empty($p['itms1']) && empty($p['clbpara']['tr_112']),'遭遇时不能领缺件或绕过战斗');
+
+		$vanity_p = array('rage'=>80,'clbpara'=>array('skill'=>array('tl_confess','tl_fakedeath','tl_sponsor'),'skillpara'=>array('tl_confess'=>array('active'=>1),'tl_fakedeath'=>array('times'=>2))),
+			'itm1'=>'美工刀','itmk1'=>'WK','itme1'=>32,'itms1'=>10,'itmsk1'=>'','itmpara1'=>'')+$item+$base;
+		list($vp,$vhtml)=set_command_request($vanity_p,array('mode'=>'revskpts','command'=>'upgskill_tl_sponsor','tl_sp_slot'=>'1'));
+		set_command_check($vhtml['cmd']==='itemfind' && $vp['rage']===60 && strpos((string)$vp['itmpara1'],'测试')!==false && array_intersect_key($vp,$item)===$item,'发现物品页发动冠名后保留待拾取物品并写入冠名水印');
+		list($vp_en,$vhtml_en)=set_command_request(array('action'=>'enemy','bid'=>2)+$vanity_p,array('mode'=>'revskpts','command'=>'upgskill_tl_confess'));
+		set_command_check($vhtml_en['cmd']==='enemy:2' && empty($vp_en['clbpara']['skillpara']['tl_confess']['active']),'遇敌页面可正常切换问心开关');
+		list($vp_fd,$vhtml_fd)=set_command_request(array('action'=>'enemy','bid'=>2)+$vanity_p,array('mode'=>'revskpts','command'=>'upgskill_tl_fakedeath'));
+		set_command_check($vhtml_fd['cmd']==='enemy:2' && $vp_fd['rage']===80 && strpos($vhtml_fd['log'],'请先处理当前遭遇')!==false,'遇敌页面拒绝发动碰瓷装死且不消耗怒气');
 	} finally {
 		foreach(array_merge(glob('include/game/*'),glob('include/*.php'),glob('*.php'),glob('*.json')) as $file) unlink($file);
 		rmdir('include/game'); rmdir('include'); chdir($cwd); rmdir($dir);
@@ -147,6 +156,7 @@ function dissociation_tick(&$data) {}
 function lost_searchmemory($key,&$data) { unset($data['clbpara']['smeo']); }
 function config($file,$version=1) { return $GLOBALS['repo'].'gamedata/cache/'.$file.'_'.$version.'.php'; }
 function get_clbpara($v) { return is_array($v) ? $v : (json_decode($v,true) ?: array()); }
+function get_itmpara($v) { return get_clbpara($v); }
 function get_itmsk_array($v) { return str_split($v); }
 function openfile($file) { return file($file); }
 function fetch_playerdata_by_name($name) { $data=$GLOBALS['fixture']; reload_set_items($data); return $data; }

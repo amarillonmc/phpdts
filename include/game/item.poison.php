@@ -81,6 +81,7 @@ function item_poison($itmn, &$data) {
 
 	$hp -= $damage;
 	$poison_para = get_itmpara($data['itmpara'.$itmn] ?? '');
+	vanity_broadcast_sponsor($itm,$poison_para,'',true);
 	if(empty($poison_para['c25_poison_done']) && ($damage > 0 || $new_poison)) {
 		$poison_para['c25_poison_done'] = 1;
 		club25_item_write_para($data['itmpara'.$itmn],$poison_para);

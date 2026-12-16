@@ -1,0 +1,29 @@
+<!--{eval $skid = 'tl_sponsor'; $cskill = $cskills[$skid]; $sp_slots = vanity_sponsor_slots($uidata);}-->
+<tr>
+    <td class="b1" width="40"><span>{$cskill['name']}</span></td>
+    <td class="b3">
+        <table class="skilltable">
+            <tr>
+                <td class="skilldesc_left b3">
+                    <!--{eval $cdesc = parse_skilldesc($skid,$uidata);}-->
+                    <span class="skilldesc">{$cdesc}</span>
+                    <!--{if empty($no_skill_input)}-->
+                    <div style="margin-top:4px;">
+                        选择包裹物品：
+                        <select name="tl_sp_slot" id="tl_sp_slot">
+                            <!--{loop $sp_slots $spi $sp_label}-->
+                            <option value="{$spi}">{$sp_label}</option>
+                            <!--{/loop}-->
+                        </select>
+                    </div>
+                    <!--{/if}-->
+                </td>
+                <td class="skilldesc_right b3">
+                    <!--{if empty($no_skill_input)}-->
+                    <input type="button" value="{$cskill['input']}" onclick="if(postCmd('gamecmd','command.php',{data:{mode:'revskpts',command:'upgskill_tl_sponsor',tl_sp_slot:$('tl_sp_slot').value}}))this.disabled=true;">
+                    <!--{/if}-->
+                </td>
+            </tr>
+        </table>
+    </td>
+</tr>

@@ -17,6 +17,9 @@
 <!--{if $pickpocket_flag}-->
 <input type="radio" name="command" id="pickpocket" value="pickpocket"><a onclick=sl('pickpocket'); href="javascript:void(0);" ><span tooltip="消耗30点怒气，将自己的一个物品置入其中">置入物品</span></a><br>
 <!--{/if}-->
+<!--{if $corpsebox_flag}-->
+<input type="radio" name="command" id="corpsebox" value="corpsebox"><a onclick=sl('corpsebox'); href="javascript:void(0);" ><span tooltip="消耗25点怒气，布置零伤害的诈尸惊吓盒，让下一个翻尸体的人尖叫暴露位置">布置惊吓盒</span></a><br>
+<!--{/if}-->
 <!--{if $loot_depot_flag}-->
 <input type="radio" name="command" id="loot_depot" value="loot_depot"><a onclick=sl('loot_depot'); href="javascript:void(0);" >转移安全箱权限</a><br>
 <!--{/if}-->

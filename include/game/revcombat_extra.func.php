@@ -342,6 +342,9 @@ namespace revcombat
 				if($flag) $log .= "<span class='yellow'>「延咒」使{$pd['nm']}受到了诅咒！</span><br>";
 			}
 		}
+
+		# 「问心」强迫喊话判定
+		\vanity_confess_hit($pa,$pd,$active);
 	
 		# 「妙手」效果判定
 		if (isset($pa['bskill_tl_pickpocket']))

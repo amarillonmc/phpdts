@@ -450,6 +450,7 @@ function add_once_area($atime) {
 				if(!$db->affected_rows()) continue;
 				race_ai_world_death($sub,$state,$endtime);
 				check_club24_achievement($sub);
+				vanity_trigger_epitaph($sub,$deathpls);
 				addnews($endtime,"death$state",$sub['name'],$sub['type'],$deathpls);
 			}
 			$db->free_result($query);
@@ -485,6 +486,7 @@ function add_once_area($atime) {
 					if(!$db->affected_rows()) continue;
 					race_ai_world_death($sub,$state,$endtime);
 					check_club24_achievement($sub);
+					vanity_trigger_epitaph($sub,$deathpls);
 					addnews($endtime,"death$state",$sub['name'],$sub['type'],$deathpls);
 					$deathnum++;
 					} else {
@@ -1048,6 +1050,7 @@ function antiAFK($timelimit = 0){
 		if($db->affected_rows()){
 			include_once GAME_ROOT.'./include/game/achievement.func.php';
 			check_club24_achievement($kcontent);
+			vanity_trigger_epitaph($kcontent,$kcontent['pls']);
 			addnews($now,'death32',$kcontent['name'],'',$kcontent['pls']);
 			$alivenum--;
 			$deathnum++;

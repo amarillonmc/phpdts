@@ -115,6 +115,23 @@
 			$log .= "<span class=\"lime\">你消耗了全部的<span class=\"yellow\">{$cost_rage}</span>点怒气发动「逆转布雷」，在当前地图秘密布下了<span class=\"red\">{$trap_num}</span>枚附带异常状态的<span class=\"yellow\">★逆转地雷★</span>（效果{$trap_eff}）！</span><br>";
 			return 1;
 		}
+		if($event == 'tl_fakedeath') return vanity_skill_fakedeath($data);
+		if($event == 'tl_graffiti') {
+			global $tl_g_head, $tl_g_tail;
+			$gh = isset($_POST['tl_g_head']) ? $_POST['tl_g_head'] : (isset($tl_g_head) ? $tl_g_head : 0);
+			$gt = isset($_POST['tl_g_tail']) ? $_POST['tl_g_tail'] : (isset($tl_g_tail) ? $tl_g_tail : 0);
+			return vanity_skill_graffiti($data, $gh, $gt);
+		}
+		if($event == 'tl_ventrilo') {
+			global $tl_v_sound;
+			$vs = isset($_POST['tl_v_sound']) ? $_POST['tl_v_sound'] : (isset($tl_v_sound) ? $tl_v_sound : 'random');
+			return vanity_skill_ventrilo($data, is_scalar($vs) ? (string)$vs : 'random');
+		}
+		if($event == 'tl_sponsor') {
+			global $tl_sp_slot;
+			$sslot = isset($_POST['tl_sp_slot']) ? $_POST['tl_sp_slot'] : (isset($tl_sp_slot) ? $tl_sp_slot : 0);
+			return vanity_skill_sponsor($data, $sslot);
+		}
 
 		# 事件：激活技能
 		if($event == 'active_news')
@@ -882,6 +899,7 @@
 					$edata['itme'.$i] = $pdata['itme'.$itmn];
 					$edata['itms'.$i] = $pdata['itms'.$itmn];
 					$edata['itmsk'.$i] = $pdata['itmsk'.$itmn];
+					$edata['itmpara'.$i] = isset($pdata['itmpara'.$itmn]) ? $pdata['itmpara'.$itmn] : '';
 					player_save($edata);
 					$log .= '你冷静下来张望四周，然后迅速将一个道具放入了尸体身上的物品中。<br>希望不要有人发现……？<br>';
 					destory_single_item($pdata, $itmn);	

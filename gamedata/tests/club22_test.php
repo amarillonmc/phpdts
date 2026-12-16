@@ -33,7 +33,7 @@ if(!defined('CURSCRIPT')) {
 			'club22.func', 'revclubskills.func', 'revclubskills_extra.func', 'special.func', 'song.inc',
 			'setitems.func', 'club23.func', 'club24.func', 'club25.func', 'club25.items', 'aievent_minion.func',
 			'race.func', 'mianhuping.func', 'flash_skills.func', 'build_skills.func', 'laika_skills.func',
-			'raid_skills.func', 'title_rewards.func', 'title_search.func', 'itemmain.func', 'fcg_skills.func'
+			'raid_skills.func', 'vanity_skills.func', 'title_rewards.func', 'title_search.func', 'itemmain.func', 'fcg_skills.func'
 		) as $file) {
 			copy($repo.'include/game/'.$file.'.php', 'include/game/'.$file.'.php');
 		}

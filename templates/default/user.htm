@@ -1,166 +1,433 @@
 {template header}
-<div class="subtitle" align="center">{lang user}</div>
-
-<p align="center" class="linen">
-	需要修改密码则输入原密码和新密码，留空为不修改。<br />
-	注意：若玩家已进入游戏，对性别和头像的修改将在下一局生效。<br />
-	<span id="notice"></span><br />
-	<span id="info" class="yellow"></span>
-</p>
-<center>
-<form method="post" action="user.php" name="userdata">
-	<input type="hidden" name="mode" value="edit">
-	<div>
-		<div style="display:inline-block;">
-			<span class ="yellow b">{lang basicdata}</span>
-				{template userbasicdata}
+<!--{eval $us_user = isset($username_html) ? $username_html : htmlspecialchars((string)($username ?? ''), ENT_QUOTES, 'UTF-8', false); $us_nick = $nickinfo ?? ''; $us_vgames = $validgames ?? 0; $us_wgames = $wingames ?? 0; $us_wrate = $winning_rate ?? '0%'; $us_c1 = $credits ?? 0; $us_c2 = $credits2 ?? 0; $us_pd_state = $paperdoll_live_state ?? ''; $us_avatar = $avatar_preview ?? 'img/question.gif'; $us_sel_icon = $select_icon ?? 0; $us_gender = $gender ?? 'm'; $us_sex_m = isset($sexinfo['m']) ? $sexinfo['m'] : '男生'; $us_sex_f = isset($sexinfo['f']) ? $sexinfo['f'] : '女生'; $us_icons = isset($iconarray) && is_array($iconarray) ? $iconarray : array(); $us_tplid = isset($u_templateid) ? (int)$u_templateid : 0; $us_gid = isset($udata['groupid']) ? (int)$udata['groupid'] : 1; $us_nicks = isset($nick_options) && is_array($nick_options) ? $nick_options : array(); $us_nick_def = $default_nick_comment ?? '选择一个有趣的头衔，部分头衔存在特殊的入场效果。'; $us_nick_cmt = $cur_nick_comment ?? $us_nick_def; $us_motto = $motto_html ?? ''; $us_killmsg = $killmsg_html ?? ''; $us_lastword = $lastword_html ?? ''; $us_vol = $bgm_volume ?? 20; $us_boons = isset($boon_cards) && is_array($boon_cards) ? $boon_cards : array(); $us_queue = isset($activation_queue) && is_array($activation_queue) ? $activation_queue : array(); $us_boon_cnt = isset($boon_count) ? (int)$boon_count : count($us_queue); $us_first_boon = !empty($us_boons[0]['name']) ? $us_boons[0]['name'] : ''; $us_tl_avail = !empty($talent_available); $us_tl_free = isset($talent_free) ? (int)$talent_free : 0; $us_def_tab = !empty($talent_notice) ? 'talent' : 'identity'; $us_has_sync = (!empty($show_sync_button) && empty($show_reverse_migrate_button)) || !empty($show_reverse_migrate_button);}-->
+<link rel="stylesheet" href="templates/default/assets/user-studio.css?v=20261215">
+<div class="user-studio" id="user-studio" data-default-tab="$us_def_tab">
+	<header class="us-cover">
+		<div class="us-nav-switch">
+			<div class="us-book-pills">
+				<a class="us-book-pill" href="user_profile.php">📖 成就卡册</a>
+				<span class="us-book-pill is-current" aria-current="page">✏️ 资料与整备</span>
+			</div>
+			<div class="us-cover-note">若已进入对局，对性别与经典头像的修改将在下一局生效</div>
 		</div>
-		&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-		<div style="display:inline-block;">
-			<span class ="yellow b">{lang advanceddata}</span>
-				{template useradvdata}
+		<div class="us-brand">
+			<svg viewBox="0 0 94 44" aria-hidden="true"><path d="M47 39C35 30 25 30 14 29V9L8 7V33Q29 33 47 40Q65 33 86 33V7L80 9V29Q62 29 47 39V20M14 9Q29 9 40 17M80 9Q65 9 54 17M47 0L50 9L58 12L50 15L47 24L44 15L36 12L44 9Z"/><path d="M19 15L35 19M19 21L39 26M75 15L59 19M75 21L55 26"/></svg>
+			<h1>参战整备室</h1>
+			<div>{lang user} · 衣橱 · 天赋 · 赐福</div>
+		</div>
+		<div class="us-stats">
+			<span>有效局数<b>$us_vgames</b></span>
+			<span>获胜局数<b>$us_wgames</b></span>
+			<span>胜率<b>$us_wrate</b></span>
+			<div class="us-stats-wallet">
+				<span>积分 <b id="credits">$us_c1</b></span>
+				<span>切糕 <b id="credits2">$us_c2</b></span>
+			</div>
+		</div>
+	</header>
+
+	<div class="us-main">
+		<aside class="us-card-col" aria-label="参战者实时预览名片">
+			<div class="us-card-head">
+				<span class="us-card-title">参战者名片</span>
+				<!--{if $us_pd_state !== ''}-->
+				<div class="us-preview-toggle" role="group" aria-label="形象预览切换">
+					<button type="button" class="us-preview-btn" data-us-preview="paperdoll" aria-pressed="true">纸娃娃</button>
+					<button type="button" class="us-preview-btn" data-us-preview="avatar" aria-pressed="false">经典头像</button>
+				</div>
+				<!--{/if}-->
+			</div>
+
+			<div class="us-stage">
+				<div class="us-stage-figure">
+					<!--{if $us_pd_state !== ''}-->
+					<div id="us-live-pd-wrap">
+						<canvas width="150" height="210" id="us-live-pd" data-pd-state="$us_pd_state" data-pd-height="200" role="img" aria-label="当前纸娃娃形象"></canvas>
+					</div>
+					<!--{/if}-->
+					<div id="us-live-avatar-wrap"<!--{if $us_pd_state !== ''}--> hidden<!--{/if}-->>
+						<img id="us-live-avatar" src="$us_avatar" alt="$us_sel_icon">
+					</div>
+				</div>
+				<div class="us-owner-name">$us_user</div>
+				<div class="us-live-nick" id="us-live-nick">$us_nick</div>
+			</div>
+
+			<div class="us-quotes" aria-label="战斗台词实时预览">
+				<div class="us-quote-item">
+					<span class="us-quote-label">{lang motto}</span>
+					<div class="us-quote-text" id="us-live-motto"><!--{if $us_motto !== ''}-->「{$us_motto}」<!--{else}-->尚未填写口头禅<!--{/if}--></div>
+				</div>
+				<div class="us-quote-item">
+					<span class="us-quote-label">{lang killmsg}</span>
+					<div class="us-quote-text" id="us-live-killmsg"><!--{if $us_killmsg !== ''}-->「{$us_killmsg}」<!--{else}-->尚未填写杀人宣言<!--{/if}--></div>
+				</div>
+				<div class="us-quote-item">
+					<span class="us-quote-label">{lang lastword}</span>
+					<div class="us-quote-text" id="us-live-lastword"><!--{if $us_lastword !== ''}-->「{$us_lastword}」<!--{else}-->尚未填写被害遗言<!--{/if}--></div>
+				</div>
+			</div>
+
+			<div class="us-card-foot">
+				<div class="us-next-boon">
+					<!--{if $us_first_boon !== ''}-->
+					<span>下局赐福：<b>$us_first_boon</b></span>
+					<!--{elseif $us_boon_cnt > 0}-->
+					<span>待用赐福：<b>$us_boon_cnt 份</b></span>
+					<!--{else}-->
+					<span>待用赐福：暂无</span>
+					<!--{/if}-->
+					<button type="button" class="us-btn" style="padding:2px 8px;font-size:11px" data-us-jump="boons">查看</button>
+				</div>
+			</div>
+		</aside>
+
+		<div class="us-bench-col">
+			<nav class="us-tabs" role="tablist" aria-label="整备室功能分区">
+				<button type="button" class="us-tab" role="tab" data-us-tab="identity" aria-selected="true">🪪 身份与台词</button>
+				<button type="button" class="us-tab" role="tab" data-us-tab="paperdoll" aria-selected="false">👗 纸娃娃衣橱</button>
+				<button type="button" class="us-tab" role="tab" data-us-tab="talent" aria-selected="false">
+					<span>🌟 账户天赋树</span>
+					<!--{if $us_tl_avail && $us_tl_free > 0}--><span class="us-tab-badge">可用 $us_tl_free</span><!--{/if}-->
+				</button>
+				<button type="button" class="us-tab" role="tab" data-us-tab="boons" aria-selected="false">
+					<span>🎁 赐福与兑换</span>
+					<!--{if $us_boon_cnt > 0}--><span class="us-tab-badge">$us_boon_cnt</span><!--{/if}-->
+				</button>
+				<button type="button" class="us-tab" role="tab" data-us-tab="prefs" aria-selected="false">⚙️ 界面与安全</button>
+				<!--{if $us_has_sync}-->
+				<button type="button" class="us-tab" role="tab" data-us-tab="sync" aria-selected="false">🔄 数据同步</button>
+				<!--{/if}-->
+			</nav>
+
+			<div class="us-workbench">
+				<div class="us-feedback-wrap">
+					<div id="notice" class="us-feedback" role="status" aria-live="polite"></div>
+					<div id="info" class="us-feedback" role="status" aria-live="polite"></div>
+					<div id="error" class="us-feedback us-feedback--error" role="alert"></div>
+				</div>
+
+				<form method="post" action="user.php" name="userdata" id="userdata" onsubmit="postCmd('userdata','user.php');return false;">
+					<input type="hidden" name="mode" value="edit">
+
+					<section class="us-pane" data-us-pane="identity">
+						<div class="us-pane-head">
+							<h2>参战身份与战斗台词</h2>
+							<span class="us-pane-sub">修改头衔或台词时，左侧参战者名片可实时预览展示效果</span>
+						</div>
+
+						<div class="us-form-grid">
+							<div class="us-row">
+								<div class="us-label">{lang gender}与{lang icon}</div>
+								<div class="us-field">
+									<div class="us-avatar-picker">
+										<div class="us-gender-group">
+											<label class="us-gender-opt">
+												<input type="radio" id="male" name="gender" onclick="userIconMover()" value="m" <!--{if $us_gender != 'f'}-->checked<!--{/if}-->>
+												<span>$us_sex_m</span>
+											</label>
+											<label class="us-gender-opt">
+												<input type="radio" name="gender" onclick="userIconMover()" value="f" <!--{if $us_gender == 'f'}-->checked<!--{/if}-->>
+												<span>$us_sex_f</span>
+											</label>
+										</div>
+										<div class="us-icon-selector">
+											<div id="userIconImg" class="iconImg us-icon-thumb">
+												<img src="$us_avatar" alt="$us_sel_icon">
+											</div>
+											<div>
+												<select id="icon" name="icon" onchange="userIconMover()">
+													<!--{loop $us_icons $icon_opt}-->
+													$icon_opt
+													<!--{/loop}-->
+												</select>
+												<div class="us-icon-hint">0 号为入场随机</div>
+											</div>
+										</div>
+									</div>
+								</div>
+							</div>
+
+							<div class="us-row">
+								<label class="us-label" for="nick">{lang usertitle}</label>
+								<div class="us-field">
+									<select id="nick" name="nick">
+										<!--{loop $us_nicks $nopt}-->
+										<option value="$nopt[val]"<!--{if $nopt['selected']}--> selected<!--{/if}--> comments="$nopt[comment_attr]" data-nick-html="$nopt[badge_attr]">$nopt[label]</option>
+										<!--{/loop}-->
+									</select>
+									<div id="nickcmt" class="us-nick-desc" data-default-cmt="$us_nick_def">$us_nick_cmt</div>
+								</div>
+							</div>
+
+							<!--{if !empty($t1_list) && !empty($t2_list)}-->
+							<div class="us-row">
+								<label class="us-label" for="us-club">内定称号</label>
+								<div class="us-field">
+									<select id="us-club" name="club">
+										<optgroup label="普通称号">
+											<!--{loop $t2_list $key}-->
+											<option value="$key">$clubinfo[$key]</option>
+											<!--{/loop}-->
+										</optgroup>
+										<optgroup label="特殊称号">
+											<!--{loop $t1_list $key}-->
+											<option value="$key">$clubinfo[$key]</option>
+											<!--{/loop}-->
+										</optgroup>
+									</select>
+									<div class="us-icon-hint">选择“无”时，可在游戏内使用称号卡变更称号。</div>
+								</div>
+							</div>
+							<!--{/if}-->
+
+							<div class="us-row">
+								<label class="us-label" for="us-motto">{lang motto}</label>
+								<div class="us-field">
+									<input id="us-motto" type="text" name="motto" maxlength="30" value="$us_motto" placeholder="{lang motto_comment}">
+								</div>
+							</div>
+
+							<div class="us-row">
+								<label class="us-label" for="us-killmsg">{lang killmsg}</label>
+								<div class="us-field">
+									<input id="us-killmsg" type="text" name="killmsg" maxlength="30" value="$us_killmsg" placeholder="{lang killmsg_comment}">
+								</div>
+							</div>
+
+							<div class="us-row">
+								<label class="us-label" for="us-lastword">{lang lastword}</label>
+								<div class="us-field">
+									<input id="us-lastword" type="text" name="lastword" maxlength="30" value="$us_lastword" placeholder="{lang lastword_comment}">
+								</div>
+							</div>
+						</div>
+
+						<div class="us-actions">
+							<span class="us-actions-hint">保存本页基本身份、台词与界面偏好设置；纸娃娃与天赋树在各自页签独立保存。</span>
+							<div class="us-btn-group">
+								<input type="reset" class="us-btn" id="reset" name="reset" value="{lang reset}">
+								<input type="submit" class="us-btn us-btn--primary" id="post" onclick="postCmd('userdata','user.php');return false;" value="保存身份与资料">
+							</div>
+						</div>
+					</section>
+
+					<section class="us-pane" data-us-pane="prefs" hidden>
+						<div class="us-pane-head">
+							<h2>界面偏好与账户安全</h2>
+							<span class="us-pane-sub">账号：{$us_user} · 切换界面后刷新页面即可载入新界面样式</span>
+						</div>
+
+						<div class="us-form-grid">
+							<div class="us-row">
+								<div class="us-label">当前界面</div>
+								<div class="us-field">
+									<div class="us-theme-grid">
+										<label class="us-theme-card" for="template_1">
+											<input type="radio" id="template_1" name="templateid" value="0" <!--{if !$us_tplid}-->checked<!--{/if}-->>
+											<span>
+												<span class="us-theme-name">经典界面</span>
+												<span class="us-theme-desc">传统大房间高密度布局</span>
+											</span>
+										</label>
+										<label class="us-theme-card" for="template_3">
+											<input type="radio" id="template_3" name="templateid" value="2" <!--{if $us_tplid == 2}-->checked<!--{/if}-->>
+											<span>
+												<span class="us-theme-name">NOUVEAU（测试中）</span>
+												<span class="us-theme-desc">新版桌面多窗口界面</span>
+											</span>
+										</label>
+										<label class="us-theme-card" for="template_4">
+											<input type="radio" id="template_4" name="templateid" value="3" <!--{if $us_tplid == 3}-->checked<!--{/if}-->>
+											<span>
+												<span class="us-theme-name">MOBILE（移动专版）</span>
+												<span class="us-theme-desc">针对手机触屏优化的移动界面</span>
+											</span>
+										</label>
+										<label class="us-theme-card<!--{if $us_gid < 9}--> is-disabled<!--{/if}-->" for="template_2">
+											<input type="radio" id="template_2" name="templateid" value="1" <!--{if $us_gid < 9}-->disabled<!--{elseif $us_tplid == 1}-->checked<!--{/if}-->>
+											<span>
+												<span class="us-theme-name">LULUXIA（未开放）</span>
+												<span class="us-theme-desc">施工中，暂未向普通账户开放</span>
+											</span>
+										</label>
+									</div>
+								</div>
+							</div>
+
+							<div class="us-row">
+								<label class="us-label" for="us-volume-num">{lang bgmvolume}</label>
+								<div class="us-field">
+									<div class="us-volume-box">
+										<input type="range" id="us-volume-range" class="us-volume-range" min="0" max="100" value="$us_vol" aria-label="{lang bgmvolume}滑块">
+										<input type="number" id="us-volume-num" name="volume" min="0" max="100" value="$us_vol">
+										<span>%</span>
+									</div>
+									<div class="us-icon-hint">{lang bgmvolume_comment}</div>
+								</div>
+							</div>
+
+							<div class="us-row">
+								<div class="us-label">账户密码</div>
+								<div class="us-field">
+									<details class="us-pass-drawer">
+										<summary>
+											<span>🔒 修改登录密码（不修改请保持收起，留空即可）</span>
+											<span class="us-pass-arrow" aria-hidden="true">▸</span>
+										</summary>
+										<div class="us-pass-body">
+											<div class="us-pass-row">
+												<label for="opass">{lang opass}</label>
+												<input type="password" id="opass" name="opass" maxlength="24" value="" autocomplete="current-password" placeholder="输入当前使用的密码">
+											</div>
+											<div class="us-pass-row">
+												<label for="npass">{lang npass}</label>
+												<input type="password" id="npass" name="npass" maxlength="24" value="" autocomplete="new-password" placeholder="{lang password_comment}">
+											</div>
+											<div class="us-pass-row">
+												<label for="rnpass">{lang rnpass}</label>
+												<input type="password" id="rnpass" name="rnpass" maxlength="24" value="" autocomplete="new-password" placeholder="再次输入新密码进行确认">
+											</div>
+										</div>
+									</details>
+								</div>
+							</div>
+						</div>
+
+						<div class="us-actions">
+							<span class="us-actions-hint">密码栏留空时不会改动当前登录密码。</span>
+							<div class="us-btn-group">
+								<input type="reset" class="us-btn" value="{lang reset}">
+								<input type="submit" class="us-btn us-btn--primary" onclick="postCmd('userdata','user.php');return false;" value="保存偏好与安全设置">
+							</div>
+						</div>
+					</section>
+				</form>
+
+				<section class="us-pane" data-us-pane="paperdoll" hidden>
+					{template user_paperdoll}
+				</section>
+
+				<section class="us-pane" data-us-pane="talent" hidden>
+					{template user_talent}
+				</section>
+
+				<section class="us-pane" data-us-pane="boons" hidden>
+					<div class="us-pane-head">
+						<h2>激活码兑换与待用赐福</h2>
+						<span class="us-pane-sub">支持中文与英文激活码（不区分大小写）</span>
+					</div>
+
+					<div class="us-redeem-box">
+						<form method="post" action="user.php" name="activation_form" id="activation_form" class="us-redeem-form" onsubmit="postCmd('activation_form','user.php');return false;">
+							<input type="hidden" name="mode" value="redeem">
+							<input type="hidden" name="reward_csrf" value="$activation_csrf">
+							<input type="hidden" name="activation_request" id="activation_request" value="$activation_request">
+							<label for="activation_code" style="font-weight:600">激活码</label>
+							<input type="text" name="activation_code" id="activation_code" maxlength="80" size="40" autocomplete="off" placeholder="输入激活码兑换邮件奖励…" required>
+							<input type="submit" class="us-btn us-btn--primary" value="兑换奖励">
+						</form>
+						<div id="activation_info">$activation_info</div>
+						<div class="us-redeem-note">兑换成功后奖励将发送至 <a href="messages.php">站内邮箱</a>，查收邮件附件后到账。</div>
+					</div>
+
+					<div class="us-boon-head">
+						<h3>待用赐福队列（共 $us_boon_cnt 份）</h3>
+					</div>
+					<p class="us-boon-rule">按领取顺序，每次传统大房间战斗入场自动消耗队首一份。小房间，以及种火卡牌、AN:OTHER、帧间电梯、闪回等独立入场模式均会保留赐福。</p>
+					<!--{if $us_boons}-->
+					<ol class="us-boon-grid">
+						<!--{loop $us_boons $bidx $bcard}-->
+						<li class="us-boon-card<!--{if $bidx == 0}--> is-first<!--{/if}-->">
+							<span class="us-boon-idx">#<!--{echo $bidx + 1}--></span>
+							<!--{if $bcard['rarity'] !== ''}--><span class="us-boon-tier" data-tier="$bcard[rarity]">$bcard[rarity]</span><!--{/if}-->
+							<div class="us-boon-body">
+								<div class="us-boon-name">
+									<span>$bcard[name]</span>
+									<!--{if $bidx == 0}--><span class="us-boon-next-tag">下局生效</span><!--{/if}-->
+								</div>
+								<div class="us-boon-detail">$bcard[detail]</div>
+							</div>
+						</li>
+						<!--{/loop}-->
+					</ol>
+					<!--{elseif $us_queue}-->
+					<ol class="us-boon-grid">
+						<!--{loop $us_queue $qidx $boon_text}-->
+						<li class="us-boon-card<!--{if $qidx == 0}--> is-first<!--{/if}-->">
+							<span class="us-boon-idx">#<!--{echo $qidx + 1}--></span>
+							<div class="us-boon-body"><div class="us-boon-detail">$boon_text</div></div>
+						</li>
+						<!--{/loop}-->
+					</ol>
+					<!--{else}-->
+					<div class="us-boon-empty">当前暂无待用赐福。可通过激活码、站内活动或重构湾城获取入场赐福。</div>
+					<!--{/if}-->
+				</section>
+
+				<!--{if $us_has_sync}-->
+				<section class="us-pane" data-us-pane="sync" hidden>
+					<div class="us-pane-head">
+						<h2>跨服账户数据同步</h2>
+						<span class="us-pane-sub">目标服务器：{$master_server_name}</span>
+					</div>
+
+					<!--{if $show_sync_button && !$show_reverse_migrate_button}-->
+					<div class="us-sync-card">
+						<h3>主从数据库同步</h3>
+						<form method="post" action="user.php" name="syncdata" id="syncform" class="us-form-grid">
+							<input type="hidden" name="mode" value="sync_master">
+							<div class="us-pass-row">
+								<label for="master_username">主服用户名</label>
+								<input type="text" name="master_username" id="master_username" size="20" placeholder="在{$master_server_name}的用户名">
+							</div>
+							<div class="us-pass-row">
+								<label for="master_password">主服密码</label>
+								<input type="password" name="master_password" id="master_password" size="20" placeholder="在{$master_server_name}的密码">
+							</div>
+							<div>
+								<input type="button" class="us-btn us-btn--primary" value="{$sync_button_text}" onclick="syncMasterData();">
+							</div>
+						</form>
+						<!--{if $user_sync_status}-->
+						<div class="us-sync-status">
+							已绑定主服务器账户：{$user_sync_status['master_username']}（上次同步：{$user_sync_status['sync_time_formatted']}）
+						</div>
+						<!--{/if}-->
+						<p class="us-sync-note">注意：同步将覆盖当前账户的积分、成就、头衔等数据。每个主服务器账户只能绑定一个从服务器账户。</p>
+					</div>
+					<!--{/if}-->
+
+					<!--{if $show_reverse_migrate_button}-->
+					<div class="us-sync-card us-sync-card--reverse">
+						<h3>反向迁移（推送到远端从服务器）</h3>
+						<form method="post" action="user.php" name="reversemigratedata" id="reversemigrateform" class="us-form-grid">
+							<input type="hidden" name="mode" value="reverse_migrate">
+							<div class="us-pass-row">
+								<label for="reverse_remote_username">远端用户名</label>
+								<input type="text" name="remote_username" id="reverse_remote_username" size="20" placeholder="在{$master_server_name}的用户名">
+							</div>
+							<div class="us-pass-row">
+								<label for="reverse_remote_password">远端密码</label>
+								<input type="password" name="remote_password" id="reverse_remote_password" size="20" placeholder="在{$master_server_name}的密码">
+							</div>
+							<div>
+								<input type="button" class="us-btn us-btn--primary" value="{$reverse_migrate_button_text}" onclick="reverseMigrateData();">
+							</div>
+						</form>
+						<!--{if $user_reverse_migrate_status}-->
+						<div class="us-sync-status">
+							已推送到远端服务器：{$user_reverse_migrate_status['master_username']}（上次推送：{$user_reverse_migrate_status['sync_time_formatted']}）
+						</div>
+						<!--{/if}-->
+						<p class="us-sync-note">注意：反向迁移将把本地账户数据推送到远端从服务器 {$master_server_name}，需使用远端有效账户验证身份；本地数据不受影响。</p>
+					</div>
+					<!--{/if}-->
+				</section>
+				<!--{/if}-->
+			</div>
 		</div>
 	</div>
-
-
-	<div id="postdata">
-		<input type="submit" id="post" onClick="postCmd('userdata','user.php');return false;" value="{lang submit}">
-		<input type="reset" id="reset" name="reset" value="{lang reset}">
-	</div>
-</form>
-	<div style="margin:20px auto;max-width:850px;text-align:left">
-		<form method="post" action="user.php" name="activation_form" id="activation_form" onsubmit="postCmd('activation_form','user.php');return false;">
-			<input type="hidden" name="mode" value="redeem">
-			<input type="hidden" name="reward_csrf" value="$activation_csrf">
-			<input type="hidden" name="activation_request" id="activation_request" value="$activation_request">
-			<label>激活码 <input type="text" name="activation_code" id="activation_code" maxlength="80" size="40" autocomplete="off" required></label>
-			<input type="submit" value="兑换奖励">
-		</form>
-		<div id="activation_info" class="yellow">$activation_info</div>
-		<div>支持中文激活码，英文字母不区分大小写。奖励将发送至<a href="messages.php">站内邮箱</a>，查收附件后到账。</div>
-		<p>待用赐福：按领取顺序，每次传统大房间战斗入场自动使用一份。小房间，以及种火卡牌、AN:OTHER、帧间电梯、闪回等独立入场模式均会保留赐福。</p>
-		<!--{if $activation_queue}-->
-		<ol><!--{loop $activation_queue $boon_text}--><li>$boon_text</li><!--{/loop}--></ol>
-		<!--{else}--><div>暂无待用赐福。</div><!--{/if}-->
-	</div>
-	{template user_paperdoll}
-	{template user_talent}
-	<!--{if $show_sync_button && !$show_reverse_migrate_button}-->
-	<div style="margin-top: 20px; padding: 15px; border: 2px solid #FFD700; background-color: #FFFACD; border-radius: 5px;">
-		<div style="text-align: center; font-weight: bold; color: #B8860B; margin-bottom: 10px;">
-			主从数据库同步功能
-		</div>
-		<form method="post" action="user.php" name="syncdata" id="syncform">
-			<input type="hidden" name="mode" value="sync_master">
-			<table align="center" style="border-collapse: collapse;">
-				<tr>
-					<td style="padding: 5px; text-align: right;">主服务器用户名：</td>
-					<td style="padding: 5px;">
-						<input type="text" name="master_username" id="master_username" size="20" placeholder="在{$master_server_name}的用户名">
-					</td>
-				</tr>
-				<tr>
-					<td style="padding: 5px; text-align: right;">主服务器密码：</td>
-					<td style="padding: 5px;">
-						<input type="password" name="master_password" id="master_password" size="20" placeholder="在{$master_server_name}的密码">
-					</td>
-				</tr>
-				<tr>
-					<td colspan="2" style="padding: 10px; text-align: center;">
-						<input type="button" value="{$sync_button_text}" onclick="syncMasterData();" style="padding: 8px 15px; background-color: #FFD700; border: 1px solid #B8860B; border-radius: 3px; cursor: pointer;">
-					</td>
-				</tr>
-			</table>
-		</form>
-		<!--{if $user_sync_status}-->
-		<div style="margin-top: 10px; text-align: center; font-size: 12px; color: #666;">
-			已绑定主服务器账户：{$user_sync_status['master_username']} (上次同步：{$user_sync_status['sync_time_formatted']})
-		</div>
-		<!--{/if}-->
-		<div style="margin-top: 10px; text-align: center; font-size: 11px; color: #888;">
-			注意：同步将覆盖当前账户的积分、成就、头衔等数据。每个主服务器账户只能绑定一个从服务器账户。
-		</div>
-	</div>
-
-	<script type="text/javascript">
-	function syncMasterData() {
-		var username = document.getElementById('master_username').value;
-		var password = document.getElementById('master_password').value;
-
-		if(!username || !password) {
-			alert('请输入主服务器的用户名和密码');
-			return false;
-		}
-
-		if(!confirm('确定要从主服务器同步数据吗？这将覆盖当前账户的相关数据。')) {
-			return false;
-		}
-
-		postCmd('syncform', 'user.php');
-		return false;
-	}
-	</script>
-	<!--{/if}-->
-
-	<!--{if $show_reverse_migrate_button}-->
-	<div style="margin-top: 20px; padding: 15px; border: 2px solid #FF6347; background-color: #FFF5EE; border-radius: 5px;">
-		<div style="text-align: center; font-weight: bold; color: #CD5C5C; margin-bottom: 10px;">
-			反向迁移功能 (推送到远端从服务器)
-		</div>
-		<div style="text-align: center; font-size: 12px; color: #8B4513; margin-bottom: 10px;">
-			当前模式：反向迁移模式 | 目标服务器：{$master_server_name}
-		</div>
-		<form method="post" action="user.php" name="reversemigratedata" id="reversemigrateform">
-			<input type="hidden" name="mode" value="reverse_migrate">
-			<table align="center" style="border-collapse: collapse;">
-				<tr>
-					<td style="padding: 5px; text-align: right;">远端用户名：</td>
-					<td style="padding: 5px;">
-						<input type="text" name="remote_username" id="reverse_remote_username" size="20" placeholder="在{$master_server_name}的用户名">
-					</td>
-				</tr>
-				<tr>
-					<td style="padding: 5px; text-align: right;">远端密码：</td>
-					<td style="padding: 5px;">
-						<input type="password" name="remote_password" id="reverse_remote_password" size="20" placeholder="在{$master_server_name}的密码">
-					</td>
-				</tr>
-				<tr>
-					<td colspan="2" style="padding: 10px; text-align: center;">
-						<input type="button" value="{$reverse_migrate_button_text}" onclick="reverseMigrateData();" style="padding: 8px 15px; background-color: #FF6347; color: white; border: 1px solid #CD5C5C; border-radius: 3px; cursor: pointer;">
-					</td>
-				</tr>
-			</table>
-		</form>
-		<!--{if $user_reverse_migrate_status}-->
-		<div style="margin-top: 10px; text-align: center; font-size: 12px; color: #666;">
-			已推送到远端服务器：{$user_reverse_migrate_status['master_username']} (上次推送：{$user_reverse_migrate_status['sync_time_formatted']})
-		</div>
-		<!--{/if}-->
-		<div style="margin-top: 10px; text-align: center; font-size: 11px; color: #888;">
-			注意：反向迁移将把您的本地账户数据推送到远端从服务器 {$master_server_name}，需要在远端服务器有有效账户进行身份验证。本地数据不会受影响。
-		</div>
-	</div>
-
-	<script type="text/javascript">
-	function reverseMigrateData() {
-		var username = document.getElementById('reverse_remote_username').value;
-		var password = document.getElementById('reverse_remote_password').value;
-
-		if(!username || !password) {
-			alert('请输入远端从服务器的用户名和密码');
-			return false;
-		}
-
-		if(!confirm('确定要将本地账户数据推送到远端从服务器吗？需要使用远端服务器的有效账户进行身份验证。本地数据不会受影响。')) {
-			return false;
-		}
-
-		postCmd('reversemigrateform', 'user.php');
-		return false;
-	}
-	</script>
-	<!--{/if}-->
-</center>
-	<br />
+</div>
+<script src="templates/default/assets/user-studio.js?v=20261215"></script>
 {template footer}

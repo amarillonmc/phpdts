@@ -1,0 +1,24 @@
+新增七本商店趣味技能书（Vanity Skillbooks）
+
+背景与目的
+在版本收尾阶段新增 7 本纯娱乐与轻度信息博弈向的商店技能书（全部 0 禁上架于「书籍」分类，定价控制在 777 元「妙手」以下的梗数字档位），利用现有聊天、新闻、声源、物品参数与尸体交互机制提供多人房节目效果，不影响既有战斗数值平衡。
+
+改动内容
+1. 商店与资源配置（gamedata/cache/shopitem_1.php、clubskills_1.php、tooltip_1.php、itmpara_tooltip.php、resources_1.php）
+   - 《物理读心术·敲击问心之卷》（233 元，tl_confess「问心」）：开关技，战斗命中玩家（75%）或 NPC（25%）时强迫对方在聊天栏（type=3 红字带地点）喊出实况老底、日常心虚忏悔或 NPC 专属吐槽（单次交战行动至多触发 1 次）。
+   - 《湾城戏剧学院·碰瓷与假死讲义》（250 元，tl_fakedeath「碰瓷」）：限次主动技（每局 2 次，耗 25 怒气），原地向新闻与聊天栏伪造自身阵亡播报与预设遗言。
+   - 《岳城十三弄·街头涂鸦暗语集》（303 元，tl_graffiti「涂鸦」）：主动技（耗 15 怒气），以预设暗语词条拼接在当前地点写入 gamevars['graffiti']（按 pgroup 与 pls 隔离，单点覆盖定长），他人移动抵达或探索该地时在日志展示。
+   - 《BASSLINE废土口技大全》（365 元，tl_ventrilo「腹语」）：主动技（耗 15 怒气），向另一处非禁区地点投射虚假枪声、爆炸声、灵气或歌声残响，10% 概率串频为奇异鸟鸣回响（新增 $noiseinfo['birdsong']）。
+   - 《林氏软件·未清理的尸体碰撞箱》（404 元，tl_corpsebox「诈尸」）：尸体发现页新增「布置惊吓盒」（耗 25 怒气），若尸体有空槽自动塞入不可用纸条防止空尸被探索过滤；其他玩家首次翻看该尸体时触发零伤害惊吓日志、在聊天栏红字尖叫暴露位置并通知布置者，触发后立即清除。
+   - 《动物团礼仪部·体面送行手册》（444 元，tl_epitaph「墓志铭」）：被动技，记录本局扑空探索与食用恢复补给次数；真实阵亡（覆盖战斗/自然死亡 check_death_events 及禁区、AFK 死亡）时播报讣告并在阵亡地 mapitem 留下带碑文 lore 的纪念墓碑。
+   - 《模因工厂·品牌植入营销学》（518 元，tl_sponsor「冠名」）：主动技（耗 20 怒气），为包裹物品写入 itmpara['sponsor'] 悬停水印（不改原物品名，不影响合成）；冠名武器完成击杀（易手或击杀玩家必播，本人刷 NPC 25% 播报）及冠名陷阱、毒补给触发伤害时插播赞助商贴片聊天。同步补齐「妙手」置入尸体与普通埋雷对冠名 itmpara 的保留。
+
+2. 逻辑与界面交互（include/game/vanity_skills.func.php、command.php、templates/default/corpse.htm、skill_temp.htm、skill_tl_*.htm 等）
+   - 新增 include/game/vanity_skills.func.php 集中承载 7 项技能逻辑，并接入 revclubskills、revcombat_extra、battle、search、itemmain、item.trap、item.poison、item.recovery、state、system。
+   - 技能面板操作按钮统一走 postCmd 显式参数提交并接入 command.php 临时页保护分支：在物品发现页、尸体页使用主动技可保留当前临时现场；遇敌页允许切换「问心」开关，拒绝其他消耗型主动技。
+
+验证与已知限制
+- 本机 PHP 7.4.33（开启 short_open_tag）对全部 19 个涉及 PHP 文件及 5 个经 parse_template 编译后的模板产物执行 php -l 语法检查通过。
+- 新增 gamedata/tests/vanity_skills_test.php（46 项断言）并在 set_command_test.php 补充跨进程临时页/遇敌页技能调用断言；连同 club22、club24、club25_combat、quest_q6、mobile_template、laika_ruleset、raid_ruleset 回归脚本全部运行通过。
+- Summary (EN): Added 7 low-cost vanity skillbooks (`tl_confess`, `tl_fakedeath`, `tl_graffiti`, `tl_ventrilo`, `tl_corpsebox`, `tl_epitaph`, `tl_sponsor`) to the shop with corresponding hooks, templates, tooltips, and regression tests.
+- 限制：本次通过命令行脚本与桩环境验证逻辑与模板编译，尚未连接真实 MySQL 数据库在浏览器内进行多人实时联调；上线部署时若关闭了自动模板刷新，需清理或刷新编译模板缓存。

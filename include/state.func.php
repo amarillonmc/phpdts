@@ -268,6 +268,9 @@
 		$dname = !$pd['type'] && (!empty($pd['nick']) || $pd['nick'] == 0) ? $pd['nick'].'|'.$pd['name'] : $pd['name'];
 		$kname = !$pa['type'] && (!empty($pa['nick']) || $pa['nick'] == 0) ? $pa['nick'].'|'.$pa['name'] : $pa['name'];
 		addnews ($now,'death'.$pd['state'],$dname,$dtype,$kname,$pa['wep_name'],$lastword);
+		if(in_array($death,Array('N','P','K','G','J','C','D','F','B'),true)) {
+			vanity_broadcast_sponsor(isset($pa['wep_name']) ? $pa['wep_name'] : (isset($pa['wep']) ? $pa['wep'] : ''),isset($pa['weppara']) ? $pa['weppara'] : '',isset($pa['name']) ? $pa['name'] : '',empty($pd['type']));
+		}
 
 		return $lastword;
 	}
@@ -495,6 +498,7 @@
 		if(!$pd['type']) {
 			include_once GAME_ROOT.'./include/game/achievement.func.php';
 			check_club24_achievement($pd);
+			vanity_trigger_epitaph($pd);
 		}
 		global $db,$tablepre,$log,$now,$nosta;
 		include_once GAME_ROOT.'./include/game/quest.func.php';

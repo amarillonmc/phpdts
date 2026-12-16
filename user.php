@@ -122,6 +122,7 @@ if($mode == 'redeem') {
 
 } elseif($mode == 'edit') {
 	$gamedata=Array();$gamedata['innerHTML']['info'] = '';
+	$has_pass_input = (isset($opass) && $opass !== '') || (isset($npass) && $npass !== '') || (isset($rnpass) && $rnpass !== '');
 	if($opass && $npass && $rnpass){
 		$pass_right = true;
 		$pass_check = pass_check($npass,$rnpass);
@@ -143,9 +144,11 @@ if($mode == 'redeem') {
 			$passqry = '';
 			$gamedata['innerHTML']['info'] .= $_INFO['pass_failure'].'<br />';
 		}
+	}elseif($has_pass_input){
+		$passqry = '';
+		$gamedata['innerHTML']['info'] .= '如需修改密码，请完整填写原密码与两次新密码。<br />';
 	}else{
 		$passqry = '';
-		$gamedata['innerHTML']['info'] .= $_INFO['pass_failure'].'<br />';
 	}
 	$credits = $udata['credits'];$credits2 = $udata['credits2'];
 	/*if($exchg12||$exchg21){
@@ -178,7 +181,10 @@ if($mode == 'redeem') {
 	$icon = (int)$icon;
 	if ($icon < 0 || $icon > player_icon_limit($gender)) $icon=0;
 	# 入场音量编辑
-	$volume = round($volume/100,2); $volume = round(min(1,max(0,$volume)),2);
+	$raw_prev_vol = isset($_COOKIE['volume']) ? filter_var($_COOKIE['volume'], FILTER_VALIDATE_FLOAT) : false;
+	$prev_volume = ($raw_prev_vol !== false) ? round(min(1,max(0,(float)$raw_prev_vol)),2) : 0.2;
+	$volume = round(((float)($volume ?? 20))/100,2); $volume = round(min(1,max(0,$volume)),2);
+	$volume_changed = ($prev_volume !== $volume);
 	gsetcookie('volume',$volume,86400*30,0);
 	# 切换用户界面
 	$templateid = isset($templateid) ? intval($templateid) : 0;
@@ -211,12 +217,13 @@ if($mode == 'redeem') {
 		dts_set_ui_mode_cookie('desktop');
 	}
 	$db->query("UPDATE {$gtablepre}users SET gender='$gender', icon='$icon',{$passqry}motto='$motto',  killmsg='$killmsg', lastword='$lastword', nick='$nick', u_templateid='$templateid' WHERE username='$cuser'");
-	if($db->affected_rows()){
+	if($db->affected_rows() || $volume_changed){
 		$gamedata['innerHTML']['info'] .= $_INFO['data_success'];
-	}else{
+	}elseif(!$has_pass_input){
 		$gamedata['innerHTML']['info'] .= $_INFO['data_failure'];
 	}
 	$gamedata['innerHTML']['credits'] = $credits;$gamedata['innerHTML']['credits2'] = $credits2;
+	$gamedata['innerHTML']['us-live-nick'] = titles_get_desc($nick);
 	$gamedata['value']['opass'] = $gamedata['value']['npass'] = $gamedata['value']['rnpass'] = '';$gamedata['value']['exchg12'] = $gamedata['value']['exchg21'] = 0;
 	if(isset($error)){$gamedata['innerHTML']['error'] = $error;}
 	ob_clean();
@@ -244,25 +251,74 @@ if($mode == 'redeem') {
 	$talent_notice = htmlspecialchars($talent_notice,ENT_QUOTES,'UTF-8');
 	$nickinfo = titles_get_desc($nick);
 	$iconarray = get_iconlist($icon);
-	$select_icon = $icon;
+	$select_icon = (int)$icon;
+	if($select_icon < 0 || $select_icon > player_icon_limit($gender)) $select_icon = 0;
+	$avatar_preview = htmlspecialchars(avatar_image_path($gender, $select_icon), ENT_QUOTES, 'UTF-8');
+	$validgames = (int)($udata['validgames'] ?? 0);
+	$wingames = (int)($udata['wingames'] ?? 0);
+	$winning_rate = $validgames ? round($wingames/$validgames*100).'%' : '0%';
+	$credits = (int)($udata['credits'] ?? 0);
+	$credits2 = (int)($udata['credits2'] ?? 0);
+	$username_html = htmlspecialchars((string)$udata['username'], ENT_QUOTES, 'UTF-8', false);
+	$motto_html = htmlspecialchars((string)($udata['motto'] ?? ''), ENT_QUOTES, 'UTF-8', false);
+	$killmsg_html = htmlspecialchars((string)($udata['killmsg'] ?? ''), ENT_QUOTES, 'UTF-8', false);
+	$lastword_html = htmlspecialchars((string)($udata['lastword'] ?? ''), ENT_QUOTES, 'UTF-8', false);
+	$raw_vol = isset($_COOKIE['volume']) ? filter_var($_COOKIE['volume'], FILTER_VALIDATE_FLOAT) : false;
+	$bgm_volume = ($raw_vol !== false) ? (int)round(min(1, max(0, (float)$raw_vol)) * 100) : 20;
+
+	$default_nick_comment = '选择一个有趣的头衔，部分头衔存在特殊的入场效果。';
+	$cur_nick_comment = $default_nick_comment;
+	$nick_options = array();
+	$owned_nicks = (!empty($nicksrev['nicks']) && is_array($nicksrev['nicks'])) ? $nicksrev['nicks'] : array(0);
+	foreach($owned_nicks as $nval) {
+		$raw_cmt = isset($title_desc[$nval]['title']) ? trim(str_replace(array("\r\n", "\r"), "\n", (string)$title_desc[$nval]['title'])) : '';
+		$cmt_html = $raw_cmt !== '' ? nl2br(htmlspecialchars($raw_cmt, ENT_QUOTES, 'UTF-8', false), false) : '';
+		$is_sel = ((string)$udata['nick'] === (string)$nval);
+		if($is_sel && $cmt_html !== '') $cur_nick_comment = $cmt_html;
+		$nick_options[] = array(
+			'val' => (int)$nval,
+			'selected' => $is_sel,
+			'label' => htmlspecialchars((string)($titles_list[$nval] ?? $nval), ENT_QUOTES, 'UTF-8', false),
+			'comment_attr' => htmlspecialchars($cmt_html, ENT_QUOTES, 'UTF-8'),
+			'badge_attr' => htmlspecialchars((string)titles_get_desc($nval), ENT_QUOTES, 'UTF-8'),
+		);
+	}
+
 	$activation_csrf = hash_hmac('sha256', 'activation:'.$udata['uid'], (string)$cpass);
 	$activation_request = bin2hex(random_bytes(16));
-	$activation_queue = array(); $activation_info = '';
+	$activation_queue = array(); $boon_cards = array(); $activation_info = '';
 	try {
 		account_boons_ensure_storage();
 		$boon_user = $db->fetch_array($db->query("SELECT boons FROM {$gtablepre}users WHERE uid=".(int)$udata['uid']));
-		foreach(account_boons_load($boon_user['boons']) as $boon) $activation_queue[] = account_reward_html(account_boon_describe($boon));
+		foreach(account_boons_load($boon_user['boons']) as $boon) {
+			$activation_queue[] = account_reward_html(account_boon_describe($boon));
+			$b_parts = array();
+			foreach(($boon['stats'] ?? array()) as $b_k=>$b_v) $b_parts[] = account_boon_stats()[$b_k].' +'.$b_v;
+			if(!empty($boon['item']['itm'])) $b_parts[] = '携带「'.$boon['item']['itm'].'」';
+			if(!empty($boon['perk']) && isset(account_boon_perks()[$boon['perk']])) $b_parts[] = account_boon_perks()[$boon['perk']];
+			$boon_cards[] = array(
+				'rarity' => !empty($boon['rarity']) ? account_reward_html($boon['rarity']) : '',
+				'name' => account_reward_html($boon['name']),
+				'detail' => account_reward_html(implode('、', $b_parts)),
+			);
+		}
 	} catch(Throwable $e) {
 		$activation_info = '赐福队列暂时无法读取，请稍后重试。';
 		error_log('Account boons: '.$e->getMessage());
 	}
+	$boon_count = count($boon_cards);
+	$paperdoll_live_state = '';
 	try {
 		paperdoll_ensure_storage();
 		$paperdoll_user = paperdoll_current_user($udata['uid'], $cpass);
-		$paperdoll_boot = paperdoll_json(paperdoll_account_state($paperdoll_user) + array(
+		$pd_acct = paperdoll_account_state($paperdoll_user);
+		$paperdoll_boot = paperdoll_json($pd_acct + array(
 			'catalog' => paperdoll_catalog(), 'csrf' => hash_hmac('sha256', 'paperdoll:'.$udata['uid'], (string)$cpass),
 			'endpoint' => 'user.php?mode=paperdoll'
 		));
+		$pd_disp = $pd_acct['state'];
+		unset($pd_disp['unlocked'], $pd_disp['free_used'], $pd_disp['revision']);
+		$paperdoll_live_state = htmlspecialchars(json_encode($pd_disp, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), ENT_QUOTES, 'UTF-8');
 	} catch(Throwable $e) {
 		error_log('Paperdoll: '.$e->getMessage());
 		$paperdoll_boot = paperdoll_json(array('error' => '形象编辑暂时不可用，请稍后重试。'));
@@ -285,6 +341,7 @@ if($mode == 'redeem') {
 		$user_reverse_migrate_status['sync_time_formatted'] = date('Y-m-d H:i:s', $user_reverse_migrate_status['sync_time']);
 	}
 	$reverse_migrate_button_text = $user_reverse_migrate_status ? "重新推送到{$master_server_name}" : "推送到{$master_server_name}";
+	$extrahead = (isset($TPLDIR_OVERRIDE) && $TPLDIR_OVERRIDE === 'templates/default' ? '<meta name="viewport" content="width=device-width, initial-scale=1">' : '');
 
 	include template('user');
 }

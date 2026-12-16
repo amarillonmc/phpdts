@@ -1,35 +1,64 @@
-<div id="talent-panel" style="max-width:1100px;margin:24px auto;text-align:left">
-	<div class="subtitle">账户天赋树</div>
-	<p class="yellow">$talent_notice</p>
+<div id="talent-panel">
+	<div class="us-pane-head">
+		<h2>账户天赋树</h2>
+		<span class="us-pane-sub">头衔、专属技能与种族永久收集；仅佩戴对应树的头衔入场才会携带该树专属技能</span>
+	</div>
+	<div class="ut-notice" role="status">$talent_notice</div>
 	<!--{if $talent_available}-->
-	<p>成就所得 $talent_data[earned_points] 点，已购 $talent_data[bought_points] 点；已分配 <b>$talent_used / $talent_limit</b>，可用 <b>$talent_free</b> 点。切糕：$talent_user[credits2]。</p>
-	<p>小节点的当前投入在下次入场时生效，各树共享。头衔、专属技能和种族永久收集，洗点不会丢失；只有佩戴对应树的头衔入场，才会携带该树的专属技能。历史与独立玩法不使用本系统。</p>
-	<form method="post" action="user.php#talent-panel" style="display:inline">
-		<input type="hidden" name="mode" value="talent"><input type="hidden" name="talent_csrf" value="$talent_csrf"><input type="hidden" name="base" value="$talent_base"><input type="hidden" name="talent_action" value="buy">
-		<button type="submit">购买 1 点（$talent_buy_price 切糕）</button>
-	</form>
-	<form method="post" action="user.php#talent-panel" style="display:inline" onsubmit="return confirm('确认消耗切糕重置当前投入？已收集的头衔、技能与种族会保留。');">
-		<input type="hidden" name="mode" value="talent"><input type="hidden" name="talent_csrf" value="$talent_csrf"><input type="hidden" name="base" value="$talent_base"><input type="hidden" name="talent_action" value="reset">
-		<button type="submit">洗点（$talent_reset_price 切糕）</button>
-	</form>
-	<p>当前房间仍有存活角色时不能洗点。购买每 10 点进入下一价格档，洗点逐次进入下一价格档，最高档不再上涨。</p>
-	<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">
+	<div class="ut-summary-bar">
+		<div class="ut-points">
+			成就所得 <b>$talent_data[earned_points]</b> 点，已购 <b>$talent_data[bought_points]</b> 点；已分配 <b>$talent_used / $talent_limit</b>，可用 <b>$talent_free</b> 点 · 切糕 <b>$talent_user[credits2]</b>
+		</div>
+		<div class="ut-actions">
+			<form method="post" action="user.php#talent-panel" style="display:inline">
+				<input type="hidden" name="mode" value="talent"><input type="hidden" name="talent_csrf" value="$talent_csrf"><input type="hidden" name="base" value="$talent_base"><input type="hidden" name="talent_action" value="buy">
+				<button type="submit" class="ut-btn">购买 1 点（$talent_buy_price 切糕）</button>
+			</form>
+			<form method="post" action="user.php#talent-panel" style="display:inline" onsubmit="return confirm('确认消耗切糕重置当前投入？已收集的头衔、技能与种族会保留。');">
+				<input type="hidden" name="mode" value="talent"><input type="hidden" name="talent_csrf" value="$talent_csrf"><input type="hidden" name="base" value="$talent_base"><input type="hidden" name="talent_action" value="reset">
+				<button type="submit" class="ut-btn">洗点（$talent_reset_price 切糕）</button>
+			</form>
+		</div>
+	</div>
+	<p class="ut-rules">小节点的当前投入在下次入场时生效，各树共享；洗点不会丢失已收集的头衔、专属技能与种族。历史与独立玩法不使用本系统。当前房间仍有存活角色时不能洗点；购买每 10 点进入下一价格档，洗点逐次进入下一价格档，最高档不再上涨。</p>
+	<div class="ut-filters" role="group" aria-label="筛选天赋树">
+		<button type="button" class="ut-filter" data-ut-filter="all" aria-pressed="true">全部</button>
+		<button type="button" class="ut-filter" data-ut-filter="g0" aria-pressed="false">幻境动物团</button>
+		<button type="button" class="ut-filter" data-ut-filter="g1" aria-pressed="false">红杀教头</button>
+		<button type="button" class="ut-filter" data-ut-filter="g2" aria-pressed="false">幻境自主存在体</button>
+		<button type="button" class="ut-filter" data-ut-filter="lit" aria-pressed="false">已投入</button>
+	</div>
+	<div class="ut-grid">
 	<!--{loop $talent_trees $treeid $tree}-->
-	<section style="border:1px solid #777;padding:12px">
-		<div style="text-align:center"><img src="img/talent/$treeid.png" alt="" width="64" height="64" onerror="this.style.display='none'"><h3>$tree[name] · $tree[title]</h3>
-		<!--{if $tree['group'] == 0}-->幻境动物团<!--{elseif $tree['group'] == 1}-->红杀教头<!--{else}-->幻境自主存在体<!--{/if}--></div>
+	<!--{eval $tree_alloc = isset($talent_data['alloc'][$treeid]) && is_array($talent_data['alloc'][$treeid]) ? $talent_data['alloc'][$treeid] : array(); $tree_lit_cnt = count($tree_alloc); $tree_total_cnt = count($tree['nodes']);}-->
+	<section class="ut-tree<!--{if $tree_lit_cnt}--> is-allocated<!--{/if}-->" data-ut-group="g$tree[group]">
+		<div class="ut-tree-head">
+			<img src="img/talent/$treeid.png" alt="" width="46" height="46" onerror="this.style.display='none'">
+			<div class="ut-tree-meta">
+				<h3>$tree[name] · $tree[title]</h3>
+				<div class="ut-tree-group">
+					<span><!--{if $tree['group'] == 0}-->幻境动物团<!--{elseif $tree['group'] == 1}-->红杀教头<!--{else}-->幻境自主存在体<!--{/if}--></span>
+					<!--{if $tree_lit_cnt}--><span class="ut-tree-spent">已点亮 $tree_lit_cnt / $tree_total_cnt</span><!--{/if}-->
+				</div>
+			</div>
+		</div>
 		<!--{loop $tree['nodes'] $nodeid $node}-->
-		<!--{eval $node_lit = in_array($nodeid,$talent_data['alloc'][$treeid] ?? array(),true); $node_ready = $nodeid == 0 || in_array($nodeid-1,$talent_data['alloc'][$treeid] ?? array(),true);}-->
-		<!--{if $nodeid}--><div style="height:16px;border-left:2px solid #777;margin-left:18px"></div><!--{/if}-->
-		<form method="post" action="user.php#talent-panel" style="border:1px solid #777;padding:8px;<!--{if $node_lit}-->background:rgba(100,180,140,.2)<!--{/if}-->">
+		<!--{eval $node_lit = in_array($nodeid, $tree_alloc, true); $node_ready = $nodeid == 0 || in_array($nodeid - 1, $tree_alloc, true);}-->
+		<!--{if $nodeid}--><div class="ut-link<!--{if $node_lit}--> is-lit<!--{/if}-->"></div><!--{/if}-->
+		<form method="post" action="user.php#talent-panel" class="ut-node<!--{if $node_lit}--> is-lit<!--{elseif $node_ready}--> is-ready<!--{/if}-->">
 			<input type="hidden" name="mode" value="talent"><input type="hidden" name="talent_csrf" value="$talent_csrf"><input type="hidden" name="base" value="$talent_base"><input type="hidden" name="talent_action" value="learn"><input type="hidden" name="tree" value="$treeid"><input type="hidden" name="node" value="$nodeid">
-			<b>$node[name]</b>（$node[cost] 点）<br><span style="font-size:12px">$node[desc]</span><br>
-			<!--{if $node['kind'] == 'race'}--><span class="yellow">种族：$raceinfo[$node[value]]</span><br><!--{/if}-->
-			<button type="submit" <!--{if $node_lit || !$node_ready || $talent_free < $node['cost']}-->disabled<!--{/if}-->><!--{if $node_lit}-->已点亮<!--{else}-->点亮<!--{/if}--></button>
+			<div class="ut-node-top">
+				<span class="ut-node-name">$node[name]</span>
+				<span class="ut-node-cost">$node[cost] 点</span>
+			</div>
+			<div class="ut-node-desc">$node[desc]</div>
+			<!--{if $node['kind'] == 'race'}--><div class="ut-node-race">解锁种族：{$raceinfo[$node['value']]}</div><!--{/if}-->
+			<button type="submit" class="ut-btn ut-node-btn" <!--{if $node_lit || !$node_ready || $talent_free < $node['cost']}-->disabled<!--{/if}-->><!--{if $node_lit}-->✓ 已点亮<!--{else}-->点亮<!--{/if}--></button>
 		</form>
 		<!--{/loop}-->
 	</section>
 	<!--{/loop}-->
 	</div>
+	<p class="ut-empty" hidden>当前筛选条件下没有对应的天赋树。</p>
 	<!--{/if}-->
 </div>

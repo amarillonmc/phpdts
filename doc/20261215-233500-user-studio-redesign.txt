@@ -1,0 +1,22 @@
+账户资料页（user.php）成就卡册风「参战整备室」界面改版
+
+背景与目的
+新版陆续在 user.php 加入了激活码与待用赐福队列、自定义纸娃娃、账户天赋树等模块后，页面出现 4 种不同宽度容器裸拼、低频改密与高频个性化混放、长滚屏以及与新版个人主页（user_profile.php「成就卡册」）视觉脱节的问题。本次在不改动后端数据库结构、表单接口与共用注册/入场子模板（userbasicdata.htm、usergdicon.htm、userwords.htm）的前提下，将 user.php 重整为与成就卡册同源的深青描金封套「参战整备室」（左常驻实时名片 + 右分页工作区）。
+
+改动内容
+1. 账户资料逻辑微调与展示数据准备（user.php）
+   - 优化 mode=edit 密码反馈：当原密码、新密码、确认密码三栏全部留空（未展开修改密码）时，不再附带输出「未修改密码。」干扰提示；仅填写部分密码栏时明确提示需完整填写三栏。
+   - 补充默认背景音量 Cookie 变更检测：仅调整音量并提交时正常返回「接受对帐户资料的修改。」；保存成功后同步在 JSON 响应返回 us-live-nick 刷新实时头衔徽章。
+   - 在展示分支整理已转义的头衔选项元数据（初始即显示当前头衔效果说明）、带品质字段的结构化赐福卡片数据（$boon_cards，同时保留原 $activation_queue 兼容）、纸娃娃名片预览初始状态，以及经典界面下的移动端 viewport 头信息。
+
+2. 成就卡册风整备室模板、样式与联动脚本（templates/default/user.htm、user_talent.htm、templates/default/assets/user-studio.css、user-studio.js）
+   - 顶部封套栏与 user_profile.htm 对齐：左侧提供「📖 成就卡册 / ✏️ 资料与整备」一键往返切换，右侧统一常驻有效局数、胜率、积分（#credits）与切糕余额（#credits2，兼容纸娃娃保存后自动刷新）。
+   - 左侧常驻「参战者名片」：支持在纸娃娃画布与经典头像间切换预览；在右侧更换纸娃娃部件/配色、切换性别/头像、切换头衔或输入口头禅/杀人宣言/遗言时，左侧名片均实时同步预览效果，底部显示下一局待生效赐福。
+   - 右侧分页工作区：按原有独立表单拆分为「身份与台词」「纸娃娃衣橱」「账户天赋树」「赐福与兑换」「界面与安全」（及按需显示的「数据同步」）页签，零表单嵌套冲突，支持 #paperdoll、#talent / #talent-panel、#boons、#prefs 等锚点直达与天赋提交回跳。
+   - 细节清理：界面切换改为 2×2 卡片选择；音量改为滑块与数字框双向同步；修改密码改为 <details> 默认收起；纸娃娃部件在宽屏下双列排布缩短高度；待用赐福双列卡片化并高亮品质徽标与「下局生效」；账户天赋树统一样式并增加阵营/已投入前端筛选按钮。
+
+验证与已知限制
+- 本机 PHP 7.4.33（short_open_tag=1）对 user.php 及经 parse_template 编译后的 user.htm、user_paperdoll.htm、user_talent.htm 执行语法检查通过，编译渲染全过程在严格错误处理下零 Notice/Warning，无嵌套 <form>。
+- 运行 node gamedata/tests/account_rewards_ui_test.js（覆盖 default、nouveau、mobile 三套界面渲染与激活码 AJAX 提交）、gamedata/tests/paperdoll_test.php、gamedata/tests/talent_race_test.php（含 16 棵天赋树 96 个节点编译渲染校验）、gamedata/tests/mobile_template_test.php，以及针对跨页签 userdata 表单序列化、user-studio.js 交互联动和 mode=edit 五种密码/音量提交分支的专项脚本验证，全部通过。
+- Summary (EN): Redesigned `user.php` (`templates/default/user.htm` & `user_talent.htm`) into an Achievement-Album-styled preparation studio (`user-studio.css` / `user-studio.js`) featuring a sticky live character preview card, decoupled workbench tabs, collapsible password drawer, rarity-badged boon cards, 2-column paperdoll controls, talent group filters, and cleaner empty-password edit feedback.
+- 限制：本次通过 PHP 7.4 CLI、模板编译与 Node VM 脚本完成行为验证，尚未连接真实 MySQL 数据库在真实浏览器中做线上站点视觉巡检；部署时如关闭了 $tplrefresh，需刷新编译模板缓存。

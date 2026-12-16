@@ -2587,6 +2587,90 @@ $cskills = Array
 			'minrage' => 20,
 		),
 	),
+	'tl_confess' => Array
+	(
+		'name' => '问心',
+		'tags' => Array('switch'),
+		'desc' => '技能开启后，战斗中攻击命中玩家（<span class="yellow">[:pc_obbs:]%</span>概率）或NPC（<span class="yellow">[:npc_obbs:]%</span>概率）时，<br>强迫对手在聊天栏喊出心里话或尴尬现状并暴露当前位置（单次交战行动至多触发1次）。<br>[^skill-active^]',
+		'input' => '切换',
+		'log' => '',
+		'events' => Array('active|tl_confess'),
+		'vars' => Array(
+			'pc_obbs' => 75,
+			'npc_obbs' => 25,
+		),
+		'svars' => Array(
+			'active' => 1,
+		),
+		'pvars' => Array('skill-active'),
+	),
+	'tl_fakedeath' => Array
+	(
+		'name' => '碰瓷',
+		'tags' => Array('active','limit'),
+		'desc' => '消耗<span class="yellow">[:ragecost:]</span>点怒气，原地向全战场伪造一条你的阵亡新闻与临终遗言。<br><span class="grey">本局剩余可装死次数：</span><span class="yellow">[^skillpara|tl_fakedeath-times^]</span>',
+		'input' => '装死',
+		'log' => '',
+		'events' => Array('tl_fakedeath'),
+		'vars' => Array(
+			'ragecost' => 25,
+		),
+		'svars' => Array(
+			'times' => 2,
+		),
+		'pvars' => Array('skillpara|tl_fakedeath-times'),
+	),
+	'tl_graffiti' => Array
+	(
+		'name' => '涂鸦',
+		'tags' => Array('active'),
+		'desc' => '消耗<span class="yellow">[:ragecost:]</span>点怒气，用预设暗语词条在当前地点喷涂一条街头涂鸦（覆盖当地旧涂鸦），<br>此后抵达或探索该地点的参战者都会看见你的留言。',
+		'input' => '喷涂',
+		'log' => '',
+		'events' => Array('tl_graffiti'),
+		'vars' => Array(
+			'ragecost' => 15,
+		),
+	),
+	'tl_ventrilo' => Array
+	(
+		'name' => '腹语',
+		'tags' => Array('active'),
+		'desc' => '消耗<span class="yellow">[:ragecost:]</span>点怒气，向另一处随机非禁区地点投射虚假的枪声、爆炸声或歌声残响。<br><span class="grey">偶尔会串频蹿出奇异的鸟鸣口哨杂音。</span>',
+		'input' => '投射',
+		'log' => '',
+		'events' => Array('tl_ventrilo'),
+		'vars' => Array(
+			'ragecost' => 15,
+		),
+	),
+	'tl_corpsebox' => Array
+	(
+		'name' => '诈尸',
+		'tags' => Array('passive'),
+		'desc' => '发现尸体时，可消耗<span class="yellow">[:ragecost:]</span>点怒气布置一次性的零伤害「诈尸惊吓盒」；<br>下一名翻看该尸体的玩家会被吓得在聊天栏尖叫并暴露当前位置。',
+		'vars' => Array(
+			'ragecost' => 25,
+		),
+	),
+	'tl_epitaph' => Array
+	(
+		'name' => '墓志铭',
+		'tags' => Array('passive'),
+		'desc' => '本局真正阵亡时，向全战场隆重播报你的生前迷惑行为统计（扑空探索、胡吃海塞与临终遗产），<br>并在阵亡地点留下一块刻有墓志铭的纪念墓碑。',
+	),
+	'tl_sponsor' => Array
+	(
+		'name' => '冠名',
+		'tags' => Array('active'),
+		'desc' => '消耗<span class="yellow">[:ragecost:]</span>点怒气，为背包中的一件物品打上你的独家赞助水印（不改变原名，不影响合成）；<br>当冠名武器完成击杀，或冠名陷阱、毒物触发伤害时，向全战场插播赞助商贴片广告。',
+		'input' => '冠名',
+		'log' => '',
+		'events' => Array('tl_sponsor'),
+		'vars' => Array(
+			'ragecost' => 20,
+		),
+	),
 );
 
 

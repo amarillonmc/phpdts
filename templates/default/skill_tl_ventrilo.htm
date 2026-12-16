@@ -1,0 +1,30 @@
+<!--{eval $skid = 'tl_ventrilo'; $cskill = $cskills[$skid]; $vsounds = vanity_ventrilo_sounds();}-->
+<tr>
+    <td class="b1" width="40"><span>{$cskill['name']}</span></td>
+    <td class="b3">
+        <table class="skilltable">
+            <tr>
+                <td class="skilldesc_left b3">
+                    <!--{eval $cdesc = parse_skilldesc($skid,$uidata);}-->
+                    <span class="skilldesc">{$cdesc}</span>
+                    <!--{if empty($no_skill_input)}-->
+                    <div style="margin-top:4px;">
+                        模拟声响：
+                        <select name="tl_v_sound" id="tl_v_sound">
+                            <option value="random">随机声响</option>
+                            <!--{loop $vsounds $vsk $vsv}-->
+                            <option value="{$vsk}">{$vsv}</option>
+                            <!--{/loop}-->
+                        </select>
+                    </div>
+                    <!--{/if}-->
+                </td>
+                <td class="skilldesc_right b3">
+                    <!--{if empty($no_skill_input)}-->
+                    <input type="button" value="{$cskill['input']}" onclick="if(postCmd('gamecmd','command.php',{data:{mode:'revskpts',command:'upgskill_tl_ventrilo',tl_v_sound:$('tl_v_sound').value}}))this.disabled=true;">
+                    <!--{/if}-->
+                </td>
+            </tr>
+        </table>
+    </td>
+</tr>

@@ -239,16 +239,17 @@ if($hp > 0){
 		}
 		$set_action = $mode === 'revskpts' && in_array($command,Array('upgskill_set_nurse','upgskill_set_season'),true);
 		$c22_action = $mode === 'revskpts' && $command === 'upgskill_c22_ember';
+		$vanity_action = $mode === 'revskpts' && in_array($command,Array('upgskill_tl_confess','upgskill_tl_fakedeath','upgskill_tl_graffiti','upgskill_tl_ventrilo','upgskill_tl_sponsor'),true);
 		$title_action = $mode === 'revskpts' && is_string($command) && strpos($command,'title_use_') === 0;
-		if($mode === 'club25' || $set_action || $c22_action || $title_action) {
+		if($mode === 'club25' || $set_action || $c22_action || $vanity_action || $title_action) {
 			if($title_action) {
 				title_reward_use($pdata,substr($command,10),$_POST['title_turn'] ?? null);
-			} elseif($set_action || $c22_action) {
+			} elseif($set_action || $c22_action || $vanity_action) {
 				$sk = substr($command,9);
-				if(!empty($action) && !in_array($action,Array('corpse','pacorpse','focus'),true)) {
+				if(!empty($action) && !in_array($action,Array('corpse','pacorpse','focus'),true) && $sk !== 'tl_confess') {
 					$log .= '请先处理当前遭遇。<br>';
 				} elseif(empty($cskills[$sk]) || !in_array($sk,$clbpara['skill'] ?? Array(),true)) {
-					$log .= $c22_action ? '<span class="red">你现在无法使用这个称号技能。</span><br>' : '没有穿齐这套装备。<br>';
+					$log .= ($c22_action || $vanity_action) ? '<span class="red">你尚未习得这项技能。</span><br>' : '没有穿齐这套装备。<br>';
 				} else {
 					upgclbskills($sk);
 				}

@@ -342,6 +342,7 @@ $noiseinfo = Array(
 	'棺材舞'=>'棺材舞',
 	'Caramelldansen'=>'Caramelldansen',
 	'Moonlight Shadow'=>'Moonlight Shadow',
+	'birdsong' => '清脆如鸟鸣口哨般的奇异回响',
 	'song' => '熟悉的旋律',
 	);
 $exdmgname = Array('p' => '毒性攻击', 'u' => '火焰燃烧', 'i'=>'冻气缠绕', 'd'=>'爆炸','e'=>'电击','w'=>'音波攻击','f' => '<span class="yellow">炽热之焰</span>','k' => '<span class="clan">凝结之息</span>');

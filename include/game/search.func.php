@@ -157,6 +157,7 @@ function move($moveto = 99,&$data=NULL)
 	}
 
 	$log .= $areainfo[$pls].'<br>';
+	vanity_show_graffiti($pls,$pgroup);
 	if(($nick ?? 0) == 110) title_search_sync($data);
 	if($pls != $from) {
 		unset($clbpara['fishing_spot']);
@@ -236,6 +237,7 @@ function search(&$data=NULL)
 	}
 
 	$log .= "{$actlog}，你搜索着周围的一切。。。<br>";
+	vanity_show_graffiti($pls,$pgroup);
 
 	# 「幻想」头衔效果：增加的视野格每次探索刷新为当前地图的随机物品
 	if(isset($nick) && $nick == 1) {
@@ -282,6 +284,7 @@ function search(&$data=NULL)
 		}
 		if(!$empty_search) title_search_window($data,89);
 	}
+	if($empty_search && !$type) $clbpara['vanity_empty_sch'] = (int)($clbpara['vanity_empty_sch'] ?? 0) + 1;
 	if($empty_search && !$moved && $burnhp > 0 && $hp > 0 && set_skill_equipped($data,'set_jm'))
 	{
 		$hp += $burnhp;

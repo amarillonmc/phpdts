@@ -302,6 +302,7 @@ function trap(&$data=NULL){
 			if(!empty($data['skilllog'])) $log.= $data['skilllog'];
 			$log .= "受到<span class=\"dmg\">$damage</span>点伤害！<br>";
 			$trappara = get_itmpara($itmpara0);
+			vanity_broadcast_sponsor($itm0,$trappara,$trname,true);
 			if(function_exists('severe_enabled') && severe_enabled() && !empty($trappara['phosphorus'])) {
 				$clbpara['phosphorus_burn']=min(5,($clbpara['phosphorus_burn'] ?? 0)+1);
 				$clbpara['searing_until']=$now+120;
@@ -1580,6 +1581,14 @@ function getcorpse($item,&$data=NULL)
 		check_add_searchmemory($edata['pid'],'corpse',$edata['name'],$data);
 		$log = '';
 		$mode = 'sp_pickpocket';
+		return;
+	}
+
+	if($item == 'corpsebox')
+	{
+		skill_tl_corpsebox_act($edata);
+		$action = ''; $bid = 0;
+		$mode = 'command';
 		return;
 	}
 

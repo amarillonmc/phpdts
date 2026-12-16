@@ -1,0 +1,33 @@
+<!--{eval $skid = 'tl_graffiti'; $cskill = $cskills[$skid]; $gwords = vanity_graffiti_words();}-->
+<tr>
+    <td class="b1" width="40"><span>{$cskill['name']}</span></td>
+    <td class="b3">
+        <table class="skilltable">
+            <tr>
+                <td class="skilldesc_left b3">
+                    <!--{eval $cdesc = parse_skilldesc($skid,$uidata);}-->
+                    <span class="skilldesc">{$cdesc}</span>
+                    <!--{if empty($no_skill_input)}-->
+                    <div style="margin-top:4px;">
+                        <select name="tl_g_head" id="tl_g_head">
+                            <!--{loop $gwords['heads'] $ghk $ghv}-->
+                            <option value="{$ghk}">{$ghv}</option>
+                            <!--{/loop}-->
+                        </select>
+                        <select name="tl_g_tail" id="tl_g_tail">
+                            <!--{loop $gwords['tails'] $gtk $gtv}-->
+                            <option value="{$gtk}">{$gtv}</option>
+                            <!--{/loop}-->
+                        </select>
+                    </div>
+                    <!--{/if}-->
+                </td>
+                <td class="skilldesc_right b3">
+                    <!--{if empty($no_skill_input)}-->
+                    <input type="button" value="{$cskill['input']}" onclick="if(postCmd('gamecmd','command.php',{data:{mode:'revskpts',command:'upgskill_tl_graffiti',tl_g_head:$('tl_g_head').value,tl_g_tail:$('tl_g_tail').value}}))this.disabled=true;">
+                    <!--{/if}-->
+                </td>
+            </tr>
+        </table>
+    </td>
+</tr>

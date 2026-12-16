@@ -19,6 +19,7 @@ function item_trap($itmn, &$data) {
 	$itme = & ${'itme' . $itmn};
 	$itms = & ${'itms' . $itmn};
 	$itmsk = & ${'itmsk' . $itmn};
+	$itmpara = & ${'itmpara' . $itmn};
 
 	if(!check_skill_unlock('c13_master', $data))
 	{
@@ -44,7 +45,7 @@ function item_trap($itmn, &$data) {
 		if(erc_has($data,'npc_pawn_evolve') && diceroll(99)<10) $trapk='TOc';
 	}
 	if(function_exists('erc_has') && erc_has($data,'npc_white_phosphorus') && erc_pay($data,80)) { $trappara['ai93_inf']='u'; $trappara['phosphorus']=1; }
-	if(isset($trappara['ai93_inf']) && in_array($trappara['ai93_inf'],array('b','h','a','f','i','u','e','p','w'))) {
+	if((isset($trappara['ai93_inf']) && in_array($trappara['ai93_inf'],array('b','h','a','f','i','u','e','p','w'))) || !empty($trappara['sponsor'])) {
 		$db->array_insert($tablepre.'maptrap',array('itm'=>$itm,'itmk'=>$trapk,'itme'=>$trap_power,'itms'=>1,'itmsk'=>$pid,'pls'=>$pls,'itmpara'=>json_encode($trappara,JSON_UNESCAPED_UNICODE)));
 	} else {
 		$db->query("INSERT INTO {$tablepre}maptrap (itm, itmk, itme, itms, itmsk, pls) VALUES ('$itm', '$trapk', '$trap_power', '1', '$pid', '$pls')");
@@ -64,7 +65,7 @@ function item_trap($itmn, &$data) {
 		$itms --;
 		if ($itms <= 0) {
 			$log .= "<span class=\"red\">$itm</span>用光了。<br>";
-			$itm = $itmk = $itmsk = '';
+			$itm = $itmk = $itmsk = $itmpara = '';
 			$itme = $itms = 0;
 		}
 	}
@@ -80,6 +81,7 @@ function item_trap_detector($itmn, &$data) {
 	$itme = & ${'itme' . $itmn};
 	$itms = & ${'itms' . $itmn};
 	$itmsk = & ${'itmsk' . $itmn};
+	$itmpara = & ${'itmpara' . $itmn};
 	
 	$trapresult = $db->query("SELECT * FROM {$tablepre}maptrap WHERE pls = '$pls' AND itme>='$itme'");
 	$trpnum = $db->num_rows($trapresult);
@@ -87,7 +89,7 @@ function item_trap_detector($itmn, &$data) {
 		$itms--;
 		if ($itms <= 0) {
 			$log .= "<span class=\"red\">$itm</span>用光了。<br>";
-			$itm = $itmk = $itmsk = '';
+			$itm = $itmk = $itmsk = $itmpara = '';
 			$itme = $itms = 0;
 		}
 	}
