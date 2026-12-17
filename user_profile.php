@@ -4,6 +4,7 @@ define('CURSCRIPT', 'user_profile');
 require './include/common.inc.php';
 require_once GAME_ROOT.'./include/game/achievement.func.php';
 require_once GAME_ROOT.'./include/game/achievement_album.func.php';
+require_once GAME_ROOT.'./include/game/showcase.func.php';
 
 $self = empty($_REQUEST['playerID']);
 if($self && (!$cuser || !$cpass)) gexit($_ERROR['no_login'],__file__,__line__);
@@ -36,6 +37,27 @@ if(!empty($udata['achievement']) && empty($udata['achrev'])) {
 	if($curuser && $udata['achrev']) {
 		$db->query("UPDATE {$gtablepre}users SET achrev=X'".bin2hex(json_encode($udata['achrev']))."' WHERE uid=".(int)$udata['uid']." AND BINARY COALESCE(achrev,'')=X'".bin2hex($raw_ach)."'");
 	}
+}
+
+$showcase_state = showcase_state($udata['showcase'] ?? null);
+$showcase_error = '';
+$showcase_json = '';
+if($showcase_state === false) {
+	if($curuser) $showcase_error = '展柜存档读取失败，原有存档已保留。';
+} elseif($curuser || array_filter($showcase_state['slots'])) {
+	$showcase = showcase_inventory($udata,$showcase_state,$curuser);
+	if($curuser) {
+		if(in_array($_POST['action'] ?? '', array('showcase_buy','showcase_save'),true)) {
+			$showcase_error = showcase_edit($udata,$showcase_state,$showcase,$_POST);
+			if($showcase_error === '') {
+				header('Location: user_profile.php#'.($_POST['action'] === 'showcase_buy' ? 'arrange' : 'showcase'),true,303);
+				exit;
+			}
+		}
+		$showcase['owner'] = array('uid'=>(int)$udata['uid'],'token'=>showcase_token($udata),
+			'price'=>(int)SHOWCASE_SLOT_PRICE,'balance'=>(int)$udata['credits2'],'max'=>count(showcase_catalog())+1);
+	}
+	if($curuser || $showcase['slots']) $showcase_json = json_encode($showcase,JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE);
 }
 
 $bingo = daily_bingo_view($udata);

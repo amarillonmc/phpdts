@@ -899,6 +899,17 @@ function supernametag($item){
 	$mark = '';
 	$rn0 = $rn;
 	$rn = $mark.$rename.$mark;
+	// 超臆想时空可以精确改成同类纪念品的名字，展柜不能把仿品当成原件。
+	if(rtrim($rn,' ') !== rtrim($rn0,' ')) {
+		require_once GAME_ROOT.'./include/game/showcase_award.func.php';
+		if(showcase_item_id(rtrim($rn,' '),$rnk) !== '') {
+			$para_key = strpos($item,'itm') === 0 ? 'itmpara'.$i : $item.'para';
+			global ${$para_key};
+			$para = (array)get_itmpara(${$para_key} ?? '');
+			$para['showcase_renamed'] = 1;
+			${$para_key} = is_array(${$para_key}) ? $para : json_encode($para,JSON_UNESCAPED_UNICODE);
+		}
+	}
 //	$rnsk = str_replace('Z','x',$rnsk);
 	$log .= "{$rn0}已改名为<span class=\"yellow\">$rn</span>！<br>";
 	if(${'itms'.$ntitm} != $nosta){

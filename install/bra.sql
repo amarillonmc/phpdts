@@ -72,6 +72,7 @@ CREATE TABLE bra_users (
   `lastword` char(30) NOT NULL DEFAULT '',
   `u_templateid` tinyint(3) unsigned NOT NULL DEFAULT '0',
   `paperdoll` text NULL,
+  `showcase` text NULL,
   `boons` mediumtext NULL,
   `citydata` mediumtext NULL,
   PRIMARY KEY  (uid),

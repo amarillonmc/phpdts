@@ -204,8 +204,8 @@ function raid_unlock_single_achievement($aid, $username, $progress_val = 1)
     include_once GAME_ROOT.'./include/game/achievement.func.php';
     $old_v = function_exists('fetch_achievement_rev') ? intval(fetch_achievement_rev($aid, $username)) : 0;
     $new_v = max($old_v, intval($progress_val));
-    if (function_exists('update_achievement_rev') && $new_v !== $old_v) {
-        update_achievement_rev($aid, $username, $new_v);
+    if (function_exists('update_achievement_rev') && ($new_v !== $old_v || $aid === 674)) {
+        update_achievement_rev($aid, $username, $new_v, $aid === 674);
     }
     $done = function_exists('check_achievement_rev') ? intval(check_achievement_rev($aid, $username)) : 0;
     if ($done) return false;

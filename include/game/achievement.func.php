@@ -70,13 +70,14 @@ function fetch_achievement_rev($which,$who)
 	return $value;
 }
 
-function update_achievement_rev($which,$who,$value)
+function update_achievement_rev($which,$who,$value,$completed=false)
 {
 	global $db,$gtablepre;
 	$result = $db->query("SELECT achrev FROM {$gtablepre}users WHERE username = '$who'");
 	$ach = $db->result($result,0);
 	$ach = print_achievement_rev($ach);
-	$ach[$which]['v'] = $value;
+	if($completed) showcase_achievement_hit($ach[$which],$which,$value);
+	else $ach[$which]['v'] = $value;
 	//echo "成就值变更阶段： 成就{$which} 的值被修正为 {$value}<br>";
 	$ach = json_encode($ach);
 	$db->query("UPDATE {$gtablepre}users SET achrev='$ach' WHERE username='".$who."'" );
@@ -147,7 +148,8 @@ function check_mixitem_achievement_rev($nn,$item,&$player=NULL)
 		$alvl = check_achievement_rev($aid,$nn);$achlist = get_achlist($aid);
 		// 检查最快时长
 		$timeused=$now-$starttime; $avars = fetch_achievement_rev($aid,$nn);
-		if(empty($avars) || $timeused < $avars) update_achievement_rev($aid,$nn,$timeused);
+		if($timeused <= 900) update_achievement_rev($aid,$nn,$avars ? min($avars,$timeused) : $timeused,true);
+		elseif(empty($avars) || $timeused < $avars) update_achievement_rev($aid,$nn,$timeused);
 		// 检查是否满足条件进入下一阶段
 		while(!$alvl && $timeused <= 900) 
 		{
@@ -695,7 +697,7 @@ function check_club25_achievement($who,$winmode,$data=NULL)
 	if(function_exists('race_account_name')) $who = race_account_name($who);
 	if(!in_array((int)$winmode,Array(2,3,7),true) || !isset($titles_list[124])) return;
 	$ach = get_achlist(210);
-	if(empty($ach['lvl']) || check_achievement_rev(210,$who)) return;
+	if(empty($ach['lvl'])) return;
 	if(empty($data)) {
 		$escwho = addslashes($who);
 		$result = $db->query("SELECT * FROM {$tablepre}players WHERE name='$escwho' AND type=0");
@@ -704,7 +706,8 @@ function check_club25_achievement($who,$winmode,$data=NULL)
 	if(empty($data) || ending_routes_achievement_account($data) !== $who || !isset($data['type']) || $data['type'] != 0 || $data['hp'] <= 0) return;
 	$para = get_clbpara($data['clbpara']);
 	if(empty($para['achvars']['c25_trap_hit']) || empty($para['achvars']['c25_food_hit'])) return;
-	update_achievement_rev(210,$who,1);
+	update_achievement_rev(210,$who,1,true);
+	if(check_achievement_rev(210,$who)) return;
 	done_achievement_rev(210,1,$who);
 	get_title($ach['title'][0],$who);
 }

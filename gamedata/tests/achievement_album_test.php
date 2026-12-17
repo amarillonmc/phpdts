@@ -29,7 +29,8 @@ if(!defined('CURSCRIPT')) {
 		copy($repo.'user_profile.php','user_profile.php');
 		file_put_contents('include/common.inc.php',"<?php define('IN_GAME',true); require ".var_export(__FILE__,true).";");
 		copy($repo.'include/template.func.php','include/template.func.php');
-		foreach(array('achievement','achievement_album','achievement_routes','wheelchair','daily_bingo','title_rewards') as $name)
+		copy($repo.'gamedata/showcase.php','gamedata/showcase.php');
+		foreach(array('achievement','achievement_album','achievement_routes','showcase','showcase_achievement','wheelchair','daily_bingo','title_rewards') as $name)
 			copy($repo."include/game/$name.func.php","include/game/$name.func.php");
 		foreach(array('achievement_1','achievement_flavor_1','daily_bingo','setitems_1','titles_1','title_entry','title_rewards_1','talent_1',
 			'talent_titles','fcg_titles','mianhuping','flash_titles','build_titles','laika_titles','raid_titles') as $name)
@@ -88,11 +89,18 @@ if(!defined('CURSCRIPT')) {
 		album_check(!isset($cards[501]) && strpos($html,'异世般的食材')===false && strpos($html,$text['flavor'][501])===false
 			&& strpos($html,$text['flavor'][502])===false,'隐藏成就未解锁时不输出名称或背面');
 
-		$other = array('uid'=>8,'username'=>'旅人<甲>','achrev'=>json_encode(array(501=>array('l'=>1)))) + $user;
+		$other = array('uid'=>8,'username'=>'旅人<甲>',
+			'achrev'=>json_encode(array(501=>array('l'=>1),505=>array('l'=>1,'v'=>3),631=>array('l'=>1,'v'=>7))),
+			'showcase'=>json_encode(array('items'=>array(),'slots'=>array('a631','')))) + $user;
 		$visit = album_request($other,array('playerID'=>$other['username']),$submit,'本人','test',2);
 		album_check(!$visit['writes'] && strpos($visit['html'],'name="token"')===false && strpos($visit['html'],'旅人&lt;甲&gt;')!==false
 			&& strpos($visit['html'],$text['flavor'][501])!==false && strpos($visit['html'],$text['flavor'][0])===false,
 			'nouveau 回退显示被访者的已解锁隐藏卡，转义名字，访客不能换盘');
+		preg_match('/id="showcase-data"[^>]*>(.*?)<\/script>/s',$visit['html'],$match);
+		$public = json_decode($match[1] ?? '',true);
+		album_check(!isset($public['owner']) && ($public['slots'] ?? null)===array('a631')
+			&& array_keys($public['items'])===array('a631') && $public['items']['a631']['tier']===3,
+			'访客只能看到摆出的成就展品和当前等级，不含空位、未展出藏品和管理凭证');
 		$invalid = album_request($user,array('playerID'=>'本人'),$submit,'本人','错误');
 		album_check(!$invalid['writes'] && strpos($invalid['html'],'name="token"')===false,'同名但凭证错误不能领取或看到令牌');
 		$invalid = album_request($user,array(),array('action'=>'refdaily','token'=>array('错误')));
@@ -165,6 +173,7 @@ $db = new class {
 	function query($sql) {
 		$who = "username=X'".bin2hex($this->user['username'])."'";
 		if($sql==="SELECT * FROM test_users WHERE $who" || $sql==="SELECT daily,achrev,nicksrev FROM test_users WHERE $who") return $this->user;
+		if($sql==="SELECT COUNT(*) FROM test_elevator_results WHERE $who AND depth>=15 AND paid=1") return false;
 		if(preg_match("/^UPDATE test_users SET daily=X'([a-f0-9]+)',achrev=X'([a-f0-9]+)' WHERE $who /",$sql,$m)) {
 			$this->user['daily'] = hex2bin($m[1]); $this->user['achrev'] = hex2bin($m[2]);
 			$this->writes++;

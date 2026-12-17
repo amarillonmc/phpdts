@@ -17,6 +17,13 @@
 			<div><span>积分 <b>{$credits}</b></span> <span>切糕 <b>{$credits2}</b></span></div>
 		</div>
 	</header>
+	<!--{if $showcase_error}--><p class="ac-alert" role="alert">{$showcase_error}</p><!--{/if}-->
+	<!--{if $showcase_json}-->
+	<link rel="stylesheet" href="templates/default/assets/showcase.css?v=20261217">
+	<section id="showcase" aria-label="公开展柜"></section>
+	<script type="application/json" id="showcase-data">{$showcase_json}</script>
+	<script src="templates/default/assets/showcase.js?v=20261217b" defer></script>
+	<!--{/if}-->
 	<nav class="ac-tabs" aria-label="卡册分类">
 		<button type="button" class="ac-tab" data-tab="daily" aria-pressed="true">每日挑战</button>
 		<!--{loop $album['pages'] $kind $page}-->

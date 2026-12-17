@@ -310,7 +310,11 @@ if(CURSCRIPT !== 'chat')
 	// 游戏指令及页面还会读取、保存玩家。保留初始化锁至请求结束，避免受击的
 	// subliminal/技能次数被并发探索或旧页面数据覆盖；进程退出自动释放。
 	// RAID/LAIKA 的请求钩子会自行取得同一把锁，沿用其原有释放与重取流程。
-	if((CURSCRIPT !== 'game' || function_exists('ruleset_command_request_begin_hook'))
+	// 开展位与结算、下注等旧的余额整额回写互斥。普通资料页仍在此释放锁。
+	$spending_credits2 = (CURSCRIPT === 'user_profile' && ($_POST['action'] ?? '') === 'showcase_buy')
+		|| (CURSCRIPT === 'alive' && in_array($gbmode ?? '',array('gsponsor','gamble'),true))
+		|| (CURSCRIPT === 'vn_postitem' && ($vnmode ?? '') === 'postmode');
+	if(!$spending_credits2 && (CURSCRIPT !== 'game' || function_exists('ruleset_command_request_begin_hook'))
 		&& !(CURSCRIPT === 'valid' && ($mode ?? '') === 'enter' && !function_exists('ruleset_valid_page_hook'))) fclose($plock);
 }
 ?>

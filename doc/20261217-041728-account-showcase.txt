@@ -1,0 +1,16 @@
+账户展柜与三维检视
+
+玩家在成就卡册封面下方看公开横柜，本人可折叠到头像旁，从卡册或参战整备室布置。初始零展位，未开槽也能收集和私下检视。每格按固定价格单独购买，同件不重复陈列。余额与槽位同时更新，旧表单不能按过期价格购买。
+
+携带 28 种纪念物中的任意一种留名时，按个人装备及已拾取背包登记首回、结局、时间和累计次数。组队按实际留名名单结算，按账号、回次、物品去重。现有同名同类的历史改名品缺少可追溯标记。新改名品在改名处标识。另有 13 种成就展品直接按达成进度解锁，空便当盒暂缓。留名物在 1/3/7 次升级，成就档位见 gamedata/showcase.php。历史按可查进度认定，只有首通或最佳值的已达成记录先计一次，电梯查已结算逐局结果。未回填旧优胜档案。
+BUILD 伴生种火限一位，保存个体编号。合成或遣散后保留空位。薪火相传、重构湾城分别给检视加火苗底座和湾城街景。
+
+部署
+gamedata/showcase.php 默认每格 100 切糕。正式服在 config.inc.php 的 PHP 区域中添加 define('SHOWCASE_SLOT_PRICE', 2333); 即可覆盖。无需改前端。
+新安装由 install/bra.sql 建 users.showcase TEXT NULL。旧站首次入藏或开槽时自动补列，若数据库账号无 ALTER 权限，需先给实际公共 users 表加同名列。按现有站点流程刷新模板。展柜记录保存在该站用户表，未改动跨站同步。
+img/showcase/ 已含 41 份 GLB 和各自的 144、512 像素 WebP。只在检视时请求模型，浏览器按档位绘制光泽和活动部件，不支持 WebGL 时显示静态图。仅重新制图时需要 Node.js 和 sharp，命令为 node tools/showcase/bake.cjs。替换资源时同步更新展示脚本的缓存参数。
+
+验证
+PHP 7.4.33 开启 short_open_tag，运行 gamedata/tests 下 showcase_test、showcase_award_test、showcase_achievement_test、achievement_album_test 等回归脚本和相关模式测试。例：
+php -d short_open_tag=1 -r "define('IN_GAME', true); require 'gamedata/tests/showcase_test.php';"
+本地隔离 MySQL 5.7.44、mysqli、PHP 7.4.33，使用测试账号和替代初始化，运行真实资料页、模板、提交和重载。验证旧表补列、100 和 2333 两档、重复提交、余额不足、访客隔离、个体种火替换。Edge 检视全部模型，在三套模板检查布局、拖动和静态降级。未连接现网站点，未做真实多人跨房竞态、外部种火渲染服务或低端真机验证。

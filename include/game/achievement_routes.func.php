@@ -1,5 +1,6 @@
 <?php
 if(!defined('IN_GAME')) exit('Access Denied');
+require_once __DIR__.'/showcase_achievement.func.php';
 
 function ending_routes_achievement_enabled()
 {
@@ -29,11 +30,17 @@ function ending_routes_award_achievement($id, $account, $mark=1)
 		$raw = (string)$row['achrev'];
 		$ach = json_decode($raw, true);
 		if(!is_array($ach)) $ach = array();
-		if(!empty($ach[$id]['l'])) return false;
-		$progress = $id == 649 ? ((int)($ach[$id]['v'] ?? 0) | ((int)$mark & 3)) : 1;
-		$level = ($id != 649 || $progress == 3) ? 1 : 0;
-		if(isset($ach[$id]) && $ach[$id] == array('v'=>$progress, 'l'=>$level)) return false;
-		$ach[$id] = array('v'=>$progress, 'l'=>$level);
+		if($id == 631 || $id == 633) {
+			$level = empty($ach[$id]['l']);
+			if(!showcase_achievement_hit($ach[$id],$id)) return false;
+			$ach[$id]['l'] = 1;
+		} else {
+			if(!empty($ach[$id]['l'])) return false;
+			$progress = $id == 649 ? ((int)($ach[$id]['v'] ?? 0) | ((int)$mark & 3)) : 1;
+			$level = ($id != 649 || $progress == 3) ? 1 : 0;
+			if(isset($ach[$id]) && $ach[$id] == array('v'=>$progress, 'l'=>$level)) return false;
+			$ach[$id] = array('v'=>$progress, 'l'=>$level);
+		}
 		$encoded = json_encode($ach);
 		if($encoded === false) return false;
 		$db->query("UPDATE {$gtablepre}users SET achrev=X'".bin2hex($encoded)."' WHERE username={$who} AND BINARY COALESCE(achrev,'')=X'".bin2hex($raw)."'");

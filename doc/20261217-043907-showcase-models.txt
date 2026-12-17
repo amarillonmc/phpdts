@@ -1,0 +1,12 @@
+展柜造型修订
+
+红杀八教头令牌改为立体棋子，正面嵌入创作知识库「98-人设图/徽标」中的个人徽标，背面标棋名。白凰的炮采用狐耳符炮，绯刹的士用双刃护盾。
+龙虎标记与动物团徽章采用同形挂环令牌。龙虎正面重塑为金角红鬃龙和王字额纹白虎。未找到独立的动物团统一图稿，按七人徽标共通方框配飞翼、齿轮与爪印。旧红杀徽章把黑岩所用的黑红裂纹双框与时空护卫金色双 Z 沙漏叠合。
+按游戏内装甲立绘及装备设定，「我打败残留的思念了！」展示键刃盔甲 H 的头盔，「打倒10体思念之证」展示『虚空装备III』，色子保留原形并加头盔、武器浮雕。
+
+只替换这 14 件的 GLB 与两档 WebP。八张徽标图存于 tools/showcase/insignia，烘焙时内嵌到 GLB，由检视脚本读取贴图坐标和图片，不额外发起网络请求。脚本与资源缓存参数更新至 20261217b，部署时按原流程刷新模板。未改动展品获取、升级或开槽。
+本地安装 sharp 后，从仓库根目录重制本批资源可执行
+node tools/showcase/bake.cjs '^(rook|bishop|knight|pawn|king|queen|cannon|guard|dragon|paw|legacy|echo|ten|dice)$'
+
+验证
+PHP 7.4.33 开启 short_open_tag，运行 gamedata/tests 下 showcase_test、showcase_award_test、showcase_achievement_test 和 achievement_album_test 通过。新增八枚令牌的内嵌徽标与贴图坐标检查。Edge 离线检视 41 件模型，检查本批多角度和窄屏显示，其余 27 件的模型与图片文件哈希未变。未在正式站或手机真机验证。
