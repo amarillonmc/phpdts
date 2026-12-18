@@ -132,6 +132,11 @@ class EndingBattleDb extends C24Db {
 		if(preg_match("/^SELECT \* FROM test_players WHERE pls='(\d+)' AND pid!='(\d+)'$/",$sql,$m)) {
 			return new C24Result(array_filter($this->players,function($p) use($m) { return $p['pls']==$m[1] && $p['pid']!=$m[2]; }));
 		}
+		if(preg_match('/^SELECT \* FROM test_players WHERE hp>0 AND pls=(\d+) AND pgroup=(\d+) AND type IN \(34,39\)$/',$sql,$m)) {
+			return new C24Result(array_filter($this->players,function($p) use($m) {
+				return $p['hp']>0 && $p['pls']==$m[1] && $p['pgroup']==$m[2] && in_array($p['type'],array(34,39));
+			}));
+		}
 		if(preg_match("/^SELECT \* FROM test_players WHERE pid='(\d+)'$/",$sql,$m)) return new C24Result(isset($this->players[$m[1]]) ? array($this->players[$m[1]]) : array());
 		if(strpos($sql,'SELECT COUNT(*) FROM test_players WHERE type=34')===0) {
 			$rows=array_filter($this->players,function($row) use($sql) {
@@ -390,5 +395,36 @@ $current_ruleset_config=array('ending_routes_v2'=>0,'club_skills'=>1);
 c24_assert(ending_routes_jiaotou_tracking()===array(),'关闭新路线的规则集不显示教头位置');
 $current_ruleset_config=array(); unset($gamevars['jiaotou_challenge']);
 c24_assert(ending_routes_jiaotou_tracking()===array(),'只有朱鹮挑战而未开启红杀挑战时不显示教头位置');
+
+// 战斗会把隐藏地点并入普通地名表，按新请求重读资源，走实际搜索入口。
+include config('resources'); include config('gamecfg');
+$db=new EndingBattleDb(); $gamevars=array(); $gamestate=40; $weather=17;
+$event_obbs=-1; $trap_max_obbs=0;
+$blood_id=dissociation_spawn(39,7,'true',127)[0];
+$phantom=c24_player(406); $phantom['pgroup']=3; $phantom['pls']=127;
+$test_dice=1; erc_action($phantom);
+c24_assert($phantom['hp']===$phantom['mhp'] && empty(fetch_playerdata_by_pid($blood_id)['clbpara']['stealth_reveal']),'伪解离玩家在同一地点不会触发另一视界的袖箭或现形');
+
+$actor=c24_player(404,20); $actor['race']=5; $actor['pose']=6; $actor['tactic']=2; $actor['wg']=264;
+$actor['clbpara']['skill'][]='tl_fcg_attune'; $actor['clbpara']['fcg_color']='G'; $actor['clbpara']['fcg_charge']=5;
+$actor['clbpara']['quest']['cooldown']['assign']=$now+500;
+dissociation_strip($actor,'true',$now+2897); $actor['pls']=127; c24_bind($actor);
+$test_dice=25; $log=''; search($actor);
+c24_assert(strpos($log,'似乎有人隐藏着')!==false && empty(fetch_playerdata_by_pid($blood_id)['clbpara']['stealth_reveal']),'极光下狂飙搜索，未触发袖箭时血翎仍在潜行');
+$test_dice=1; $log=''; ob_start(); search($actor); ob_end_clean();
+c24_assert(strpos($log,'袖箭')!==false && strpos($log,'绿火将毒素转化为生机')!==false && $actor['action']==='enemy' && $actor['bid']===$blood_id,'绿火解毒不妨碍玩家在袖箭触发的同一次搜索中发现血翎');
+$blood=fetch_playerdata_by_pid($blood_id);
+c24_assert($blood['clbpara']['stealth_reveal']===$now+45 && $blood['clbpara']['dissociation_route']==='true','血翎重读后保留45秒现形及真解离路线');
+$test_fixed_damage=100;
+ob_start(); \revbattle\revbattle_prepare('G','',$actor); ob_end_clean();
+c24_assert(fetch_playerdata_by_pid($blood_id)['hp']<$blood['hp'],'从遇敌页攻击现形的血翎可以造成伤害');
+
+$db->players[$actor['pid']]['pls']=126; // 让第一名玩家离开，避免下一人随机遇到他。
+$now+=44; $test_dice=25;
+$other=c24_player(405); $other['pgroup']=3; $other['horizon']=2; $other['pls']=127; c24_bind($other);
+ob_start(); discover(100,$other); ob_end_clean();
+c24_assert($other['action']==='enemy' && $other['bid']===$blood_id,'同视界的其他玩家也能在现形期间发现血翎');
+$now++; $other['action']=''; $other['bid']=0; $log=''; discover(100,$other);
+c24_assert(!$other['bid'] && strpos($log,'似乎有人隐藏着')!==false,'45秒到期后血翎恢复潜行');
 
 echo "All ending battle integration tests passed.\n";

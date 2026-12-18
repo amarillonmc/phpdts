@@ -813,11 +813,14 @@ function erc_action(&$data,$is_move=false)
 		while($npc=$db->fetch_array($result)) {
 			$npc['clbpara']=severe_para($npc);
 			if(erc_has($npc,'npc_interference') || erc_has($npc,'npc_sequence')) erc_interfere($npc,$data);
-			if((int)$npc['type']==39 && ($npc['clbpara']['er_sub'] ?? -1)==7 && diceroll(99)<25) {
+			if((int)$npc['type']==39 && ($npc['clbpara']['er_sub'] ?? -1)==7 && $npc['horizon']==$data['horizon'] && diceroll(99)<25) {
+				// 袖箭不经过战斗命中结算，先保存现形时间，让本次搜索就能发现血翎。
+				$npc['clbpara']['stealth_reveal']=$now+45;
+				player_save($npc);
 				$data['clbpara']['blood_poison']=min(4,($data['clbpara']['blood_poison'] ?? 0)+1);
 				\revattr\get_inf_rev($data,'p');
 				$data['hp']=max(1,$data['hp']-(int)ceil($data['mhp']*.03));
-				$GLOBALS['log'].='暗处飞来一支袖箭，血毒顺着伤口蔓延。<br>';
+				$GLOBALS['log'].='暗处飞来一支袖箭，血毒顺着伤口蔓延。<br>袖箭暴露了血翎的位置！接下来45秒内可以在这里搜索她。<br>';
 				if($data['clbpara']['blood_poison']>=4) { death('poison',$npc['name'],39,'',$data); return; }
 			}
 		}
