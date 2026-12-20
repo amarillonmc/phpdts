@@ -103,7 +103,7 @@ namespace revcombat
 		global $infinfo,$plsinfo,$hplsinfo,$nosta,$chase_obbs,$dfight_obbs;
 		$before_pa = $pa['hp']; $before_pd = $pd['hp'];
 		unset($pa['ai93_panic_done'],$pd['ai93_panic_done']);
-		unset($pa['c24_verdict_done'],$pa['c24_rapid'],$pa['c24_selfshot'],$pa['c24_self_damage'],$pd['c24_verdict_done'],$pd['c24_rapid']);
+		unset($pa['c24_verdict_done'],$pa['c24_rapid'],$pa['c24_selfshot'],$pa['c24_self_damage'],$pa['overrainbow_damage'],$pd['c24_verdict_done'],$pd['c24_rapid'],$pd['overrainbow_damage']);
 		if($pa['club'] == 24) unset($pa['is_counter']);
 
 		# 登记非功能性地点信息时合并隐藏地点
@@ -194,6 +194,7 @@ namespace revcombat
 		elseif(!empty($att_dmg))
 		{
 			$att_result = weapon_damage_result($pa,$pd,$active,$att_dmg,$proto);
+			if(!settle_overrainbow_damage($pa,$pd,1-$active)) $att_result = 0;
 		} 
 		elseif(\ai93_hitrun($pa,$pd) || \ai93_react($pa,$pd)) {
 			// 落空/零伤害也已交手；只补高级小兵反应，不触发其他命中效果。
@@ -228,6 +229,7 @@ namespace revcombat
 				if($pd['type'])
 				{
 					npc_changewep_rev($pd,$pa,$active);
+					if(!empty($pd['change_wep_log'])) { $log .= $pd['change_wep_log']; unset($pd['change_wep_log']); }
 					$log .= npc_chat_rev ($pd,$pa, 'defend' );
 				}
 				# 登记反击标记，表示这次打击属于反击攻击
@@ -269,7 +271,8 @@ namespace revcombat
 		elseif(!empty($def_dmg))
 		{
 			$def_result = weapon_damage_result($pd,$pa,1-$active,$def_dmg,$proto);
-			if($received > 0 && $def_dmg > 0 && \title_reward_has($pd,99) && empty($pd['clbpara']['tr_99'])) {
+			if(!settle_overrainbow_damage($pd,$pa,$active)) $def_result = 0;
+			if($pd['hp'] > 0 && $received > 0 && $def_dmg > 0 && \title_reward_has($pd,99) && empty($pd['clbpara']['tr_99'])) {
 				$pd['clbpara']['tr_99'] = 1;
 				$return = min(500,round($received/4));
 				if($def_result && $return && !\fcg_direct_hit($pd,$pa,$return,1-$active,'原件退回',false)) $def_result = 0;
@@ -336,7 +339,7 @@ namespace revcombat
 		if(($pd['bskill'] ?? '') === 'tl_binglai') unset($pd['bskill'],$pd['bskilllog']);
 		unset($pa['c25_net_input'],$pa['c25_net_settled'],$pa['c25_net_stop'],$pa['bskill_c25_net']);
 		unset($pd['c25_net_input'],$pd['c25_net_settled'],$pd['c25_net_stop'],$pd['bskill_c25_net']);
-		unset($pa['c24_verdict_done'],$pa['c24_rapid'],$pa['c24_selfshot'],$pd['c24_verdict_done'],$pd['c24_rapid']);
+		unset($pa['c24_verdict_done'],$pa['c24_rapid'],$pa['c24_selfshot'],$pa['overrainbow_damage'],$pd['c24_verdict_done'],$pd['c24_rapid'],$pd['overrainbow_damage']);
 		\fcg_battle_end($pa,$pd); \fcg_battle_end($pd,$pa);
 		\flash_skills_battle_end($pa); \flash_skills_battle_end($pd);
 		if(function_exists('laika_skills_battle_end')) { \laika_skills_battle_end($pa,$active ? 1 : 0); \laika_skills_battle_end($pd,$active ? 0 : 1); }

@@ -101,6 +101,38 @@ namespace revcombat
 		return $result;
 	}
 
+	function settle_overrainbow_damage(&$attacker,&$defender,$def_active)
+	{
+		global $now;
+		if(empty($attacker['overrainbow_damage'])) return 1;
+		$reflect = (int)$attacker['overrainbow_damage'];
+		unset($attacker['overrainbow_damage']);
+		if($reflect <= 0 || $attacker['hp'] <= 0) return $attacker['hp'] <= 0 ? 0 : 1;
+		$before = $attacker['hp'];
+		$attacker['hp'] = max(0,$attacker['hp']-$reflect);
+		checkdmg($defender['name'],$attacker['name'],$reflect);
+		if($attacker['hp'] <= 0) {
+			$attacker['gg_flag'] = 50;
+			if(!isset($defender['final_damage'])) $defender['final_damage'] = $reflect;
+			$result = rev_combat_result($defender,$attacker,$def_active,false);
+			unset($attacker['gg_flag']);
+			\title_reward_half_hp($attacker,$before);
+			return $result;
+		}
+		\title_reward_half_hp($attacker,$before);
+		if(function_exists('severe_enabled') && \severe_enabled() && (int)($attacker['type'] ?? 0) === 19 && ($attacker['name'] ?? '') === '红暮') {
+			$places = \get_safe_plslist();
+			$places = array_values(array_diff($places,array($attacker['pls'])));
+			if($places) {
+				$attacker['pls'] = $places[array_rand($places)];
+				$attacker['erc_retreat'] = 1;
+				\addnews($now,'hongmu_retreat',$attacker['name'],$attacker['pls']);
+				return 0;
+			}
+		}
+		return 1;
+	}
+
 	# 初始化双方的攻击相关参数：
 	# 依以下次序判定：
 	# 1.防守方防守方式、防守方被动技能参数、武器射程、攻击熟练度、武器名； 
@@ -223,6 +255,7 @@ namespace revcombat
 		}
 
 		# NPC喊话判定
+		if(!empty($pa['change_wep_log'])) { $log .= $pa['change_wep_log']; unset($pa['change_wep_log']); }
 		if($pa['type']) $log .= npc_chat_rev ($pa,$pd,'attack');
 
 		return;

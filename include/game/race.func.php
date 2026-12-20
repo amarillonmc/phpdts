@@ -92,8 +92,8 @@ function race_ai_create_body(&$active,$free=false)
 	for($i=0;$i<=6;$i++) { $body['itm'.$i]=$body['itmk'.$i]=$body['itmsk'.$i]=$body['itmpara'.$i]=''; $body['itme'.$i]=$body['itms'.$i]=0; }
 	$body['wep']='拳头'; $body['wepk']='WN'; $body['weps']=$nosta;
 	$body['arb']='分体外壳'; $body['arbk']='DB'; $body['arbe']=5; $body['arbs']=15;
-	$body['clbpara'] = array('ai_master'=>$owner,'ai_active'=>0);
-	foreach(array('talent_bonus','talent_skills','talent_tree','randver1','randver2','randver3','ex_lock','dissociation_route','dissociation_deadline') as $key) if(isset($active['clbpara'][$key])) $body['clbpara'][$key]=$active['clbpara'][$key];
+	$body['clbpara'] = array('ai_master'=>$owner,'ai_active'=>0,'randver1'=>rand(1,128),'randver2'=>rand(1,256),'randver3'=>rand(1,1024));
+	foreach(array('talent_bonus','talent_skills','talent_tree','ex_lock','dissociation_route','dissociation_deadline') as $key) if(isset($active['clbpara'][$key])) $body['clbpara'][$key]=$active['clbpara'][$key];
 	$body['clbpara']['skill'] = array_keys($active['clbpara']['talent_skills'] ?? array());
 	foreach($club_skillslist[$body['club']] ?? array() as $skill) getclubskill($skill,$body['clbpara']);
 	$insert = player_format_with_db_structure($body);

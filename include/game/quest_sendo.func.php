@@ -170,10 +170,9 @@ function sendo_action(&$data,$act)
 	if(!empty($s['lantern_route']) && empty($s['done']['QD5'])) {
 		if($data['ara']!=='引路灯' || !$data['aras']) $s['lantern_broken']=1;
 		$next=(int)($s['lantern_step'] ?? 0);
-		$repeat_point=$next===0 || ($s['lantern_route'][$next] ?? null)===($s['lantern_route'][$next-1] ?? null);
-		if(($act==='move' || ($act==='search' && $repeat_point)) && isset($s['lantern_route'][$next]) && (int)$data['pls']===(int)$s['lantern_route'][$next]) {
+		if($act==='search' && isset($s['lantern_route'][$next]) && (int)$data['pls']===(int)$s['lantern_route'][$next]) {
 			$s['lantern_step']=$next+1;
-			$log.='你到达了引路灯照亮的检查点。<br>';
+			$log.='你在迷雾中探索并确认了引路灯照亮的检查点。<br>';
 			if($next+1===count($s['lantern_route'])) sendo_complete($data,'QD5',empty($s['lantern_broken']));
 		}
 	}
@@ -234,6 +233,10 @@ function sendo_item(&$data,$itmn)
 		if(!empty($npc['clbpara']['sendo_captured'])) continue;
 		if(($npc['clbpara']['er_sub'] ?? -1)!==$sub) continue;
 		if($item==='捕绳') {
+			if(empty($npc['clbpara']['sendo_subdued']) && $npc['hp']>$npc['mhp']*0.15) {
+				$log.='恶霸仍在狂暴反抗，请先与他交手压制气焰后再用捕绳生擒！<br>';
+				return true;
+			}
 			$npc['hp']=1; $npc['clbpara']['sendo_captured']=1; $npc['pls']=34;
 			player_save($npc); sendo_complete($data,'QD3',true);
 		} else {
@@ -285,7 +288,7 @@ function sendo_command(&$data,$command)
 				$s['lantern_route']=array();
 				for($i=0;$i<3;$i++) $s['lantern_route'][]=$points[$i%count($points)];
 				$s['lantern_route'][]=34; $s['lantern_step']=0; unset($s['lantern_broken']);
-				if(count(array_unique($s['lantern_route']))<4) $log.='安全地点已不多，部分检查点会重复。连续两处是同一地点时，可在原地探索逐一确认；第一处就在脚下时也可探索确认。<br>';
+				$log.='请装备引路灯，按顺序前往各检查点探索确认；连续两处是同一地点时，可在原地继续探索确认。<br>';
 			}
 		} else $log.='这轮送行的工具已经领过。<br>';
 	} elseif($command==='sendo_bait') {
@@ -339,7 +342,7 @@ function sendo_tracking($data)
 		} elseif($qid==='QD4') $progress=!empty($s['bait']) ? '已选择诱饵' : (!empty($s['located']) ? '已定位猎手' : '尚未定位猎手');
 		elseif($qid==='QD5' && !empty($s['lantern_route'])) {
 			$step=(int)($s['lantern_step'] ?? 0); $progress='护送 '.$step.'/'.count($s['lantern_route']);
-			if(isset($s['lantern_route'][$step])) $desc.=' 下一检查点：'.($plsinfo[$s['lantern_route'][$step]] ?? '未知地点').'。';
+			if(isset($s['lantern_route'][$step])) $desc.=' 下一检查点（需探索确认）：'.($plsinfo[$s['lantern_route'][$step]] ?? '未知地点').'。';
 			if(!empty($s['lantern_broken'])) $desc.=' 引路灯已损坏或未装备，温柔送行须重做。';
 		} elseif($qid==='QD6') $progress=!empty($s['batteries']) ? '电池 3/3；'.(!empty($s['gentle'][$qid]) ? '已捐装备' : '尚未捐装备') : '电池 0/3';
 		elseif($qid==='QD7') $desc.=' 告别地点：'.($plsinfo[$w['bye']] ?? '未知地点').'；剩余 '.max(0,$w['bye_end']-$now).' 秒，请前往探索。';

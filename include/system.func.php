@@ -496,7 +496,7 @@ function add_once_area($atime) {
 				//躲避禁区判定
 				//} elseif($sub['type'] != 1 && $sub['type'] != 7 && $sub['type'] != 9 && $sub['type'] != 13 && $sub['type'] != 20 && $sub['type'] != 21 && $sub['type'] != 88 && $sub['type'] != 22 && $sub['type'] != 92) {
 				// Let's try giving NPCs less human rights to migrate the leak problem
-				}elseif(!in_array($sub['type'],$sentinel_typelist) && $gamestate <= 40){
+				}elseif((!in_array($sub['type'],$sentinel_typelist) || ((int)$sub['type'] === 19 && $sub['name'] === '红暮' && (int)$sub['pls'] !== 0 && !$hack)) && $gamestate <= 40){
 					$sis_places = (!empty($gamevars['sunisshining']) && is_array($gamevars['sunisshining'])) ? array_map('intval',array_keys($gamevars['sunisshining'])) : Array();
 					if($npc_away_from_deepzones)
 					{	//开启了NPC不会因躲避禁区移动到危险地图的功能
@@ -513,6 +513,9 @@ function add_once_area($atime) {
 						}while (($pls==34 || in_array((int)$pls,$sis_places,true)) && $guard++ < 50);
 					}
 					$db->query("UPDATE {$tablepre}players SET pls='$pls' WHERE pid=$pid");
+					if((int)$sub['type'] === 19 && $sub['name'] === '红暮') {
+						addnews($atime,'hongmu_retreat',$sub['name'],$pls);
+					}
 				}
 			}
 			$alivenum = race_alive_accounts();

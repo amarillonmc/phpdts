@@ -34,9 +34,10 @@ class TalentRaceResult {
 class TalentRaceArchiveStop extends RuntimeException {}
 class TalentRaceDb {
 	public $players=array(),$users=array(),$affected=0,$lastid=0,$queries=array(),$account_updates=array(),$end_calls=0;
-	public $archive_mode=false,$archives=array(),$achievement_writes=0;
+	public $archive_mode=false,$archives=array(),$achievement_writes=0,$news=array();
 	function query($sql,$type='') {
 		$this->queries[]=$sql; $this->affected=0;
+		if(strpos($sql,'SELECT * FROM')===0 && strpos($sql,'newsinfo')!==false) return new TalentRaceResult($this->news);
 		if(strpos($sql,'SELECT gid FROM')===0) {
 			$this->end_calls++;
 			if($this->archive_mode) return new TalentRaceResult(array());
@@ -87,6 +88,7 @@ class TalentRaceDb {
 			if(preg_match("/name=X'([a-f0-9]*)'/",$sql,$m)) $rows=array_filter($rows,function($row) use($m) { return $row['name']===hex2bin($m[1]); });
 			if(preg_match("/name='([^']*)'/",$sql,$m)) $rows=array_filter($rows,function($row) use($m) { return $row['name']===$m[1]; });
 			if(strpos($sql,'race=5')!==false) $rows=array_filter($rows,function($row) { return $row['race']===5; });
+			if(preg_match('/type=(\d+)/',$sql,$m)) $rows=array_filter($rows,function($row) use($m) { return (int)($row['type'] ?? 0)===(int)$m[1]; });
 			if(strpos($sql,'hp>0')!==false) $rows=array_filter($rows,function($row) { return $row['hp']>0; });
 			if(strpos($sql,'pgroup=3')!==false) $rows=array_filter($rows,function($row) { return $row['pgroup']==3; });
 			if(strpos($sql,'COUNT(*)')!==false) return new TalentRaceResult(array(array(count($rows))));
@@ -148,10 +150,11 @@ talent_test_reject(function() use($reset) { talent_save_action(1,'pw',$reset); }
 $db->players[1]['hp']=0; talent_save_action(1,'pw',$reset);
 talent_test_assert(talent_cost(talent_load($db->users[1]['talentdata']))===0,'死亡后可洗点并保存');
 
-$db->players=array(); $active=array('pid'=>1,'name'=>'tester','type'=>0,'race'=>5,'nick'=>9310,'club'=>1,'hp'=>100,'mhp'=>100,'sp'=>100,'msp'=>100,'att'=>100,'def'=>100,'wp'=>80,'wk'=>1,'wg'=>1,'wc'=>1,'wd'=>1,'wf'=>1,'skillpoint'=>50,'money'=>777,'pls'=>5,'pgroup'=>0,'state'=>0,'bid'=>0,'action'=>'','wep'=>'宝刀','wepk'=>'WK','wepe'=>999,'weps'=>'∞','clbpara'=>array('talent_skills'=>array('npc_honor_fist'=>1),'talent_bonus'=>array('mhp'=>40),'skill'=>array('npc_honor_fist')));
+$db->players=array(); $active=array('pid'=>1,'name'=>'tester','type'=>0,'race'=>5,'nick'=>9310,'club'=>1,'hp'=>100,'mhp'=>100,'sp'=>100,'msp'=>100,'att'=>100,'def'=>100,'wp'=>80,'wk'=>1,'wg'=>1,'wc'=>1,'wd'=>1,'wf'=>1,'skillpoint'=>50,'money'=>777,'pls'=>5,'pgroup'=>0,'state'=>0,'bid'=>0,'action'=>'','wep'=>'宝刀','wepk'=>'WK','wepe'=>999,'weps'=>'∞','clbpara'=>array('talent_skills'=>array('npc_honor_fist'=>1),'talent_bonus'=>array('mhp'=>40),'skill'=>array('npc_honor_fist'),'randver1'=>777,'randver2'=>888,'randver3'=>9999));
 $live_name=&$active['name']; player_save($active); $id=race_ai_create_body($active,true);
 talent_test_assert($id===2 && $active['name']==='tester' && $live_name==='tester','部署机体不会通过 EXTR_REFS 覆盖主机体名字');
 talent_test_assert($db->players[2]['name']==='tester#AI1' && $db->players[2]['money']===0 && $db->players[2]['wep']==='拳头' && $db->players[2]['wp']===80,'分体独立行、不复制金钱物品、不重复发放社团白值');
+talent_test_assert($db->players[2]['clbpara']['randver1']>=1 && $db->players[2]['clbpara']['randver1']<=128 && $db->players[2]['clbpara']['randver2']>=1 && $db->players[2]['clbpara']['randver2']<=256 && $db->players[2]['clbpara']['randver3']>=1 && $db->players[2]['clbpara']['randver3']<=1024,'分体独立随机生成三项梦值，不继承主机体梦值');
 talent_test_assert(race_ai_create_body($active,true)===false && count($db->players)===2,'初始分体只创建一次');
 $active['bid']=90; player_save($active); $active=fetch_playerdata_by_pid(1);
 $paid=race_ai_create_body($active); talent_test_assert($paid===3 && $active['skillpoint']===30,'旧局残留对手编号时仍可花 20 技能点部署分体');
@@ -243,6 +246,25 @@ foreach(array('phantom'=>'【解离凭证·幻境】','true'=>'【解离凭证·
 	talent_test_assert($db->end_calls===$before_ends+1 && $winner==='tester#AI1' && (int)$winmode===7 && $db->players[2]['state']===6 && !$db->players[2]['itms1'] && $saved_talent_gamevars['ending_subroute']==='jieli_'.$route && $db->players[2]['clbpara']['ending_subroute']==='jieli_'.$route,$route.' 凭证先持久化子路线、胜者状态及物品消耗，再调用真实gameover');
 	item_ending(1,$proof); talent_test_assert($db->end_calls===$before_ends+1,$route.' 同一凭证重复使用不再次结算');
 }
+
+$em_proof=$db->players[1]; $em_proof['club']=20; $em_proof['state']=0; $em_proof['pgroup']=3;
+$em_proof['clbpara']['dissociation_route']='phantom'; $em_proof['clbpara']['dissociation_deadline']=$now+4500;
+$em_proof['itm1']='【解离凭证·幻境】'; $em_proof['itmk1']='Y'; $em_proof['itme1']=1; $em_proof['itms1']=1; $em_proof['itmsk1']='v'; $em_proof['itmpara1']='';
+$db->players[91]=array('pid'=>91,'name'=>'动物团成员','type'=>37,'pgroup'=>3,'hp'=>500);
+$db->players[92]=array('pid'=>92,'name'=>'善德','type'=>35,'pgroup'=>3,'hp'=>5000);
+$gamevars=array('dissociation'=>array('phantom'=>array('collapsed'=>0))); $before_ends=$db->end_calls;
+item_ending(1,$em_proof);
+talent_test_assert($em_proof['itms1']===1 && $db->end_calls===$before_ends,'动物团尚未全灭时元素大师也不能提前使用幻境凭证');
+$db->players[91]['hp']=0; $gamestate=40;
+try { item_ending(1,$em_proof); } catch(TalentRaceArchiveStop $e) {}
+talent_test_assert($db->end_calls===$before_ends+1 && !empty($gamevars['dissociation']['phantom']['collapsed']) && $saved_talent_gamevars['ending_subroute']==='jieli_phantom' && !$db->players[1]['itms1'],'动物团全灭后元素大师炼出的幻境凭证可正常达成伪解离结局');
+unset($db->players[91],$db->players[92]);
+
+require_once GAME_ROOT.'./include/news.func.php';
+$week=array('日','一','二','三','四','五','六'); $plsinfo=array(0=>'无月之影',14=>'废校'); $hplsinfo=array(); $newslimit=10;
+$db->news=array(array('nid'=>1,'time'=>$now,'news'=>'hongmu_retreat','a'=>'红暮','b'=>14,'c'=>'','d'=>'','e'=>''));
+$rendered_news=nparse_news(0,1);
+talent_test_assert(strpos($rendered_news,'向【废校】撤离')!==false,'真红暮撤离新闻明确输出撤离目标地点');
 
 // 使用项目的真实模板编译器检查新面板；只写、清理本测试自己的编译文件。
 function language($file,$id,$dir) { return GAME_ROOT.'./gamedata/cache/talent_1.php'; }

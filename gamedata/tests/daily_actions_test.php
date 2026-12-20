@@ -258,4 +258,59 @@ c24_assert(action_done($p)==1 && !severe_curse($p,'darkness'),'除厄御守仅�
 $db->board($p['name'],$cure_board);
 severe_apply($p,'frenzy'); action_item($p,'镇静药剂','Y');
 c24_assert(action_done($p)==1 && !severe_has($p,'frenzy'),'镇静药剂实际解除狂热才计入');
+
+// 梦值歌曲不泄露梦值且随机化；Philosophyz 属性与武装增益具有边际递减与次数上限。
+$singer=c24_player(9); $singer['ss']=$singer['mss']=3000;
+$singer['clbpara']['songbook']=array('大空ドリーマー'=>1,'水手'=>1,'だんご大家族'=>1,'Philosophyz'=>1);
+$singer['clbpara']['randver1']=60; $singer['clbpara']['randver2']=100; $singer['clbpara']['randver3']=200;
+c24_bind($singer);
+$log=''; sing('大空ドリーマー');
+c24_assert(strpos($log,'第一梦值')===false && $singer['clbpara']['randver1']>=1 && $singer['clbpara']['randver1']<=160 && $singer['clbpara']['charge1']===101,'大空ドリーマー不输出梦值且保持梦值范围合法');
+$log=''; sing('水手');
+c24_assert(strpos($log,'第一梦值')===false && $singer['clbpara']['randver1']>=1 && $singer['clbpara']['randver1']<=128 && $singer['clbpara']['randver2']>=1 && $singer['clbpara']['randver2']<=256 && $singer['clbpara']['randver3']>=1 && $singer['clbpara']['randver3']<=1024,'水手随机流转三项梦值且不输出梦值总和');
+$singer['clbpara']['randver1']=80;
+for($i=0;$i<10;$i++) {
+	$singer['itms0']=0; $singer['itm0']='';
+	sing('だんご大家族');
+	if($singer['itm0']==='爱做梦的赏月团子') {
+		c24_assert($singer['itme0']>=10 && $singer['itme0']<=80,'赏月团子效果在10到第一梦值之间随机');
+	}
+}
+$singer['mhp']=10000; $singer['wepe']=2000; $singer['arbe']=2000;
+$gains=array();
+for($cast=1;$cast<=6;$cast++) {
+	$singer['hp']=1; $singer['inf']='pu'; $singer['rp']=100;
+	$before_mhp=$singer['mhp']; $before_wepe=$singer['wepe'];
+	sing('Philosophyz');
+	$gains[$cast]=array('mhp'=>$singer['mhp']-$before_mhp,'wepe'=>$singer['wepe']-$before_wepe);
+	c24_assert($singer['hp']===$singer['mhp'] && $singer['inf']==='' && (int)$singer['rp']===70 && !empty($singer['clbpara']['rewrite_kagari_shield']),'Philosophyz 第'.$cast.'次仍保留全回复、清异常、降正RP与改写护盾');
+}
+c24_assert($gains[1]['mhp']>$gains[2]['mhp'] && $gains[2]['mhp']>$gains[3]['mhp'] && $gains[6]['mhp']===0 && $gains[6]['wepe']===0,'Philosophyz 永久生命上限与武装强化逐次递减并在第6次起归零');
+
+// 换装迷宫（club 98，真实 game.func.php 入口）：避开被抵抗属性，保留候选池与物品参数，并生成换装日志。
+mt_srand(42);
+$swapped_res=false;
+for($try=0;$try<30;$try++) {
+	$npc98=c24_player(10); $npc98['type']=19; $npc98['club']=98; $npc98['wep']='初始重剑'; $npc98['wepk']='WK'; $npc98['wepe']=500; $npc98['weps']=100; $npc98['wepsk']='u';
+	c24_item($npc98,1,'赤炎火铳','WG',600,100,'u');
+	c24_item($npc98,2,'霜寒冰铳','WG',600,100,'i'); $npc98['itmpara2']=array('keep_tag'=>'ice');
+	$foe=c24_player(11); $foe['arb']='防火护甲'; $foe['arbk']='DB'; $foe['arbe']=100; $foe['arbs']=50; $foe['arbsk']='U';
+	npc_changewep_rev($npc98,$foe,1);
+	if($npc98['wep']!=='初始重剑') {
+		$swapped_res=true;
+		c24_assert($npc98['wep']==='霜寒冰铳' && get_itmpara($npc98['weppara'])['keep_tag']==='ice' && !empty($npc98['change_wep_log']),'换装迷宫筛掉被火焰抗性克制的武器并切换到未克制武器且保留para');
+	}
+}
+c24_assert($swapped_res,'换装迷宫在对手有火焰抗性时实际触发换装');
+$swapped_nores=false;
+for($try=0;$try<30;$try++) {
+	$npc98=c24_player(12); $npc98['type']=19; $npc98['club']=98; $npc98['wep']='初始重剑'; $npc98['wepk']='WK'; $npc98['wepe']=500; $npc98['weps']=100; $npc98['wepsk']='u';
+	c24_item($npc98,1,'赤炎火铳','WG',600,100,'u');
+	c24_item($npc98,2,'纯铁重铳','WG',600,100,'');
+	$foe_nores=c24_player(13);
+	npc_changewep_rev($npc98,$foe_nores,1);
+	if($npc98['wep']!=='初始重剑') { $swapped_nores=true; break; }
+}
+c24_assert($swapped_nores && !empty($npc98['change_wep_log']),'对手无属性抗性时混合元素与无属性武器的换装候选池不会被误清空');
+
 echo "All daily action tests passed.\n";

@@ -427,4 +427,24 @@ c24_assert($other['action']==='enemy' && $other['bid']===$blood_id,'同视界的
 $now++; $other['action']=''; $other['bid']=0; $log=''; discover(100,$other);
 c24_assert(!$other['bid'] && strpos($log,'似乎有人隐藏着')!==false,'45秒到期后血翎恢复潜行');
 
+// 破虹：对真红暮单次反伤上限30000（三段）并吐槽撤离；致死时正确击杀攻击者并走完整路线回调。
+include config('resources');
+$ending_routes_v2=1; $club_skills=1; $current_ruleset_config=array();
+c24_assert(in_array(19,$sentinel_typelist,true),'真红蓝（type 19）登记入禁区守卫名单，不因禁区推进离开无月之影');
+$db=new EndingBattleDb(); $gamevars=array(); $weather=0; $test_fixed_damage=1000; $test_dice=1;
+$hongmu=c24_player(420); $hongmu['type']=19; $hongmu['name']='红暮'; $hongmu['hp']=$hongmu['mhp']=99999; $hongmu['pls']=0; $hongmu['wepsk']='H';
+$horou=c24_player(421); $horou['hp']=$horou['mhp']=20000; $horou['clbpara']['skill']=array('npc_overrainbow');
+$log=''; \revcombat\rev_combat_prepare($hongmu,$horou,0,'',0);
+c24_assert((int)$hongmu['hp']>=60000 && (int)$hongmu['hp']<=69999 && $hongmu['pls']!==0 && strpos($log,'朱鹮幻影')!==false && strpos($log,'受到了30000点伤害')!==false,'破虹对真红暮单次反伤上限30000并触发吐槽与存活撤离');
+$hongmu['hp']=25000; $horou['hp']=20000; $horou['pls']=$hongmu['pls'];
+$log=''; \revcombat\rev_combat_prepare($hongmu,$horou,0,'',0);
+c24_assert((int)$hongmu['hp']===0 && (int)$hongmu['state']===50 && $horou['hp']>0 && (int)$horou['state']===0 && $horou['action']==='corpse' && (int)$horou['bid']===420,'破虹反死真红暮时按state 50结算红暮死亡，不误杀防守方玩家');
+
+$db=new EndingBattleDb(); $gamevars=array('jiaotou_challenge'=>1); $test_fixed_damage=1000; $test_dice=1;
+$last_jt=c24_player(430); $last_jt['type']=34; $last_jt['name']='铁城'; $last_jt['hp']=$last_jt['mhp']=5000; $last_jt['pls']=1; $last_jt['wepsk']='H';
+$defender=c24_player(431); $defender['hp']=$defender['mhp']=20000; $defender['pls']=1; $defender['clbpara']['skill']=array('npc_overrainbow');
+\revcombat\rev_combat_prepare($last_jt,$defender,0,'',0);
+$spawned_19=array_filter($db->players,function($row) { return (int)$row['type']===19 && $row['hp']>0; });
+c24_assert($last_jt['hp']===0 && !empty($gamevars['jiaotou_final']) && count($spawned_19)===2,'玩家以破虹反死最后一位八教头时正常触发终局红蓝登场回调');
+
 echo "All ending battle integration tests passed.\n";

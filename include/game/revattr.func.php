@@ -2591,7 +2591,7 @@ namespace revattr
 		if(!empty($pd['clbpara']['skill']) && in_array('npc_overrainbow', $pd['clbpara']['skill']) && $pa['final_damage'] >= 1000)
 		{
 			// 进行d20暗骰
-			include_once GAME_ROOT.'./include/game/dice.func.php';
+			if(!function_exists('diceroll')) include_once GAME_ROOT.'./include/game/dice.func.php';
 			$dice_result = diceroll(20);
 
 			// 大成功（20）：不反弹伤害
@@ -2606,29 +2606,24 @@ namespace revattr
 				$log .= "<span class='minirainbow'>{$pd['nm']}发动了禁咒反「Over The Rainbow」！<br>七色的弹幕扑面而来！</span><br>";
 				$log .= "<span class='minirainbow'>弹幕组成了真正意义上无缝的七色虹彩！</span><br>";
 
-				// 计算新伤害
+				// 计算反弹伤害，统一在当前打击结算后由 revcombat 扣血与走死亡/撤离回调
 				$reflected_damage = round($pa['final_damage'] * 777.77);
 				$reflected_damage = \binglai_absorb($pa,$reflected_damage);
-
-				// 对攻击者造成伤害
-				$pa['hp'] -= $reflected_damage;
-				if($pa['hp'] < 0) $pa['hp'] = 0;
+				if((int)($pa['type'] ?? 0) === 19 && ($pa['name'] ?? '') === '红暮')
+				{
+					if($reflected_damage > 30000)
+					{
+						$reflected_damage = 30000;
+						$log .= "<span class='ltcrimson'>红暮在虹光吞没身形的瞬间强行震碎了大半弹幕：「拿朱鹮幻影的戏法来弹我的招？……啧，算你狠，但想靠这点小聪明一次放倒我可没门！」</span><br>";
+					}
+					else
+					{
+						$log .= "<span class='ltcrimson'>红暮顶着七色虹光冷哼一声：「拿朱鹮幻影的戏法来弹我的招？……还挺会找乐子的嘛！」</span><br>";
+					}
+				}
+				$pa['overrainbow_damage'] = ($pa['overrainbow_damage'] ?? 0) + $reflected_damage;
 
 				$log .= "<span class='minirainbow'>{$pa['nm']}无法躲闪，被弹幕糊了一脸，受到了{$reflected_damage}点伤害！</span><br>";
-
-				// 处理攻击者被弹死
-				if($pa['hp'] <= 0)
-				{
-					include_once GAME_ROOT . './include/state.func.php';
-					death ( 'sdestruct' ); #暂时借用一下我头四物品的死法，反正蛮适合的
-				}
-
-				// 如果攻击者不是玩家，更新数据库
-				if($pa['type'])
-				{
-					$query = "UPDATE {$tablepre}players SET hp='{$pa['hp']}' WHERE pid='{$pa['pid']}'";
-					$db->query($query);
-				}
 			}
 			// 普通结果：反弹伤害
 			else
@@ -2636,30 +2631,23 @@ namespace revattr
 				$log .= "<span class='minirainbow'>{$pd['nm']}发动了禁咒反「Over The Rainbow」！<br>七色的弹幕扑面而来！</span><br>";
 				$log .= "<span class='minirainbow'>{$pa['nm']}被卷入了{$pd['nm']}的弹幕之中！</span><br>";
 
-				// 对攻击者造成伤害
+				// 计算反弹伤害，统一在当前打击结算后由 revcombat 扣血与走死亡/撤离回调
 				$reflected_damage = \binglai_absorb($pa,$pa['final_damage']);
-				$pa['hp'] -= $reflected_damage;
-				if($pa['hp'] < 0) $pa['hp'] = 0;
+				if((int)($pa['type'] ?? 0) === 19 && ($pa['name'] ?? '') === '红暮')
+				{
+					if($reflected_damage > 30000)
+					{
+						$reflected_damage = 30000;
+						$log .= "<span class='ltcrimson'>红暮在虹光炸裂的瞬间强行卸开了大半冲击：「拿朱鹮幻影的戏法来弹我的招？……啧，算你狠，但想靠这点小聪明一次放倒我可没门！」</span><br>";
+					}
+					else
+					{
+						$log .= "<span class='ltcrimson'>红暮随手震散了残余的七色弹幕：「拿朱鹮幻影的戏法来弹我的招？……还挺会找乐子的嘛！」</span><br>";
+					}
+				}
+				$pa['overrainbow_damage'] = ($pa['overrainbow_damage'] ?? 0) + $reflected_damage;
 
 				$log .= "<span class='yellow'>{$pa['nm']}被弹幕击中，受到了{$reflected_damage}点伤害！</span><br>";
-
-				// 处理攻击者被弹死
-				if($pa['hp'] <= 0)
-				{
-					include_once GAME_ROOT . './include/state.func.php';
-					death ( 'sdestruct' ); #暂时借用一下我头四物品的死法，反正蛮适合的
-				}
-
-				// 如果攻击者不是玩家，更新数据库
-				if($pa['type'])
-				{
-					$query = "UPDATE {$tablepre}players SET hp='{$pa['hp']}' WHERE pid='{$pa['pid']}'";
-					$db->query($query);
-				}
-
-				// 防守者不受伤害
-				//$pd['hp'] += $pa['final_damage'];
-				//$pa['final_damage'] = 0;
 			}
 		}
 

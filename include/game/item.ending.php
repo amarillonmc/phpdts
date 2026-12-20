@@ -44,7 +44,15 @@ function item_ending($itmn, &$data) {
         if(!dissociation_active($data) || ($clbpara['dissociation_route'] ?? '')!==$route || dissociation_timeout($data)) {
             $log.='这份凭证尚不能在这里开启出口。<br>'; return;
         }
-        if(empty($gamevars['dissociation'][$route]['collapsed'])) { $log.='最终守望者仍未全部退场，凭证尚未点亮。<br>'; return; }
+        if(empty($gamevars['dissociation'][$route]['collapsed'])) {
+            global $db,$tablepre;
+            if($route==='phantom' && (int)($data['club'] ?? 0)===20 && !empty($gamevars['dissociation']['phantom'])
+                && !$db->result($db->query("SELECT COUNT(*) FROM {$tablepre}players WHERE type=37 AND pgroup=3 AND hp>0"),0)) {
+                $gamevars['dissociation']['phantom']['collapsed']=1;
+            } else {
+                $log.='最终守望者仍未全部退场，凭证尚未点亮。<br>'; return;
+            }
+        }
         $gamevars['ending_subroute']='jieli_'.$route;
         $clbpara['ending_subroute']=$gamevars['ending_subroute'];
         destory_single_item($data,$itmn);

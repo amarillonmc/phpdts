@@ -1,0 +1,32 @@
+结局路线与梦值相关漏洞修复（Ending Route & Dream-Value Oversights）
+
+针对结局攻略暴露的违反基础设计或虚构层的漏洞与现存 BUG 进行修正：
+
+1. 梦值与歌曲：
+   - 《大空ドリーマー》《水手》的梦值变动改为正负双向随机流转，恢复量与护盾值同步随机化，不再在日志中直接或间接泄露梦值（randver1/2/3）。
+   - 《だんご大家族》产出的「爱做梦的赏月团子」效果改为 10 至 max(10, randver1) 之间的随机数。
+   - AI 种族部署分体（race_ai_create_body）不再继承主机体梦值，改为每台机体独立随机生成三项梦值。
+   - 《Philosophyz》新增演唱次数边际递减（clbpara['song_philosophyz']）：每次仍保留生命全回复、清异常、正 RP 削减与改写护盾，但永久生命上限、异常转攻防及武器/身体防具效能与耐久增益随次数递减并设单次上限，第 6 次起永久数值增益归零。
+
+2. 「破虹」（npc_overrainbow）与真红暮：
+   - 破虹反伤不再在 get_hurt_events 内提前扣血、无参调用 death('sdestruct') 误杀当前玩家或直接裸写 NPC 血量，统一移交 revcombat 在打击结算后经 settle_overrainbow_damage 扣血，致死时按 state 50（成为乐子）走完整 rev_combat_result 击杀/复活/结局路线回调。
+   - 真红暮（type 19）承受破虹单次反伤上限设为 30000（三段生命）并追加专属吐槽；若受反伤后仍存活，照常随机撤离至安全地点并广播。
+
+3. 真解禁禁区保护与撤离广播：
+   - 将 type 19 加入公共 resources_1.php 的 $sentinel_typelist，防止真蓝凝与尚未接战的真红暮因禁区推进被移出无月之影；已撤离至普通地点的真红暮在未解除禁区且所在地变为禁区时自动转移至安全地点并广播。
+   - hongmu_retreat 进行状况新闻补齐撤离目标地点名称显示。
+
+4. 换装迷宫（club 98，npc_changewep_rev）：
+   - 修正属性抗性过滤条件写反的问题，将失效的二维数组 array_diff 改为按槽位筛除被对手抗性克制的武器，换装时保留 weppara/itmpara，并在战斗准备与反击阶段输出 change_wep_log。
+
+5. 七日送行与伪解离凭证闭环：
+   - QD3「不杀之武」使用捕绳要求恶霸已进入压制状态（sendo_subdued 或生命不高于 15%），未压制时提示且不消耗捕绳。
+   - QD5「九尾的灯」改为四个检查点均须在装备引路灯状态下执行探索（search）确认，单纯移动不再推进检查点。
+   - 元素大师（club 20）在伪解离路线中将本局 4 名动物团成员（type 37）全部击破后，允许使用通过配方炼制的【解离凭证·幻境】点亮坍缩标记并正常达成伪解离结局。
+
+Summary: Randomized dream-value songs and AI clone dream values without leaking randver1/2/3; added diminishing returns to Philosophyz permanent stat/equip growth; routed Over The Rainbow reflection through revcombat death/ending callbacks with a 30,000-HP cap, quip, and retreat on True Hongmu; protected type 19 at Moonless Shadow from forbidden-zone displacement and printed Hongmu's retreat destination in news; fixed club 98 weapon-swap resistance check and 2D array filtering; required subduing QD3 bully before rope capture and searching at all QD5 lantern checkpoints; allowed Element Master to complete Phantom Dissociation with crafted proof once all type 37 animals are defeated.
+
+验证与限制（Verification & Limitations）：
+- PHP 7.4.33（short_open_tag=1）下全部改动文件通过 php -l 语法检查。
+- 更新并补充 ending_routes_world_test、talent_race_test、ending_battle_test、daily_actions_test 回归用例，连同 ending_combat_test、ending_platform_test、ending_routes_isolation_test、quest_q6_test 全部通过。
+- 本次仅在 CLI 桩数据库下完成脚本验证，未连接真实数据库与浏览器站点联调；元素大师研究模式与扒光交互仍按计划留待后续大版本处理。

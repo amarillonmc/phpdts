@@ -999,12 +999,14 @@ function sing($sn){
 
 		$db->query("INSERT INTO {$tablepre}chat (type,`time`,send,recv,msg) VALUES ('0','$now','$name','$plsinfo','♪この世界の果てで　書き換える物語♪')");
 
+		$philo_cnt = (!empty($clbpara['song_philosophyz']) ? intval($clbpara['song_philosophyz']) : 0) + 1;
+		$clbpara['song_philosophyz'] = $philo_cnt;
 		$inf_cnt = strlen($inf);
 		$lost_hp = max(0, $mhp - $hp);
 		$inf = '';
-		$att_gain = $inf_cnt * 25;
-		$def_gain = $inf_cnt * 25;
-		$mhp_gain = round($lost_hp * 0.2);
+		$att_gain = $philo_cnt <= 5 ? intval(ceil($inf_cnt * 25 / $philo_cnt)) : 0;
+		$def_gain = $philo_cnt <= 5 ? intval(ceil($inf_cnt * 25 / $philo_cnt)) : 0;
+		$mhp_gain = $philo_cnt <= 5 ? min(intval(round(1500 / $philo_cnt)), intval(round($lost_hp * 0.2 / $philo_cnt))) : 0;
 		$att += $att_gain;
 		$def += $def_gain;
 		if (empty($clbpara['kimi_no_hp'])) {
@@ -1012,17 +1014,24 @@ function sing($sn){
 			$hp = $mhp;
 		}
 
-		if ($wepe > 0) $wepe = ceil($wepe * 1.15);
-		if (is_numeric($weps) && $weps > 0 && $weps != $nosta) $weps = ceil($weps * 1.15);
-		if ($arbe > 0) $arbe = ceil($arbe * 1.15);
-		if (is_numeric($arbs) && $arbs > 0 && $arbs != $nosta) $arbs = ceil($arbs * 1.15);
+		if ($philo_cnt <= 5) {
+			$equip_cap = intval(ceil(500 / $philo_cnt));
+			if ($wepe > 0) $wepe += min($equip_cap, intval(ceil($wepe * 0.15 / $philo_cnt)));
+			if (is_numeric($weps) && $weps > 0 && $weps != $nosta) $weps += min($equip_cap, intval(ceil($weps * 0.15 / $philo_cnt)));
+			if ($arbe > 0) $arbe += min($equip_cap, intval(ceil($arbe * 0.15 / $philo_cnt)));
+			if (is_numeric($arbs) && $arbs > 0 && $arbs != $nosta) $arbs += min($equip_cap, intval(ceil($arbs * 0.15 / $philo_cnt)));
+		}
 		$mss = max(0, $mss - 20);
 		if ($ss > $mss) $ss = $mss;
 
 		if ($rp > 0) $rp = floor($rp * 0.7);
 		$clbpara['rewrite_kagari_shield'] = 1;
 
-		$log.="<span class=\"clan\">【Rewrite】你改写了自身的伤痛与武装！生命完全恢复，生命上限+<span class=\"yellow\">{$mhp_gain}</span>，攻防+<span class=\"yellow\">{$att_gain}</span>，武器与身体防具效能提升15%，并获得了抵御一次雏菊/救济抹杀的改写护盾！</span><br>";
+		if ($philo_cnt <= 5) {
+			$log.="<span class=\"clan\">【Rewrite】你改写了自身的伤痛与武装！生命完全恢复，生命上限+<span class=\"yellow\">{$mhp_gain}</span>，攻防+<span class=\"yellow\">{$att_gain}</span>，武器与身体防具获得了改写强化，并获得了抵御一次雏菊/救济抹杀的改写护盾！</span><br>";
+		} else {
+			$log.="<span class=\"clan\">【Rewrite】你再次改写了自身的伤痛（属性与武装的改写已达边际极限）！生命完全恢复，并获得了抵御一次雏菊/救济抹杀的改写护盾！</span><br>";
+		}
 
 		addnoise($sn,'__',$now,$pls,0,0,$sn);
 		addnews($now,'song',$name,$plsinfo[$pls],$song_title,$nick);
@@ -1039,10 +1048,11 @@ function sing($sn){
 
 		$rp -= 50;
 		$rv1 = isset($clbpara['randver1']) ? max(10, intval($clbpara['randver1'])) : 30;
+		$moon_dango_e = rand(10, $rv1);
 		$dangos = array(
 			array('n' => '顽皮的烧团子', 'k' => 'HB', 'e' => 120, 's' => 2, 'sk' => 'u'),
 			array('n' => '温柔的豆沙团子', 'k' => 'HH', 'e' => 250, 's' => 2, 'sk' => 'z'),
-			array('n' => '爱做梦的赏月团子', 'k' => 'HM', 'e' => $rv1, 's' => 1, 'sk' => ''),
+			array('n' => '爱做梦的赏月团子', 'k' => 'HM', 'e' => $moon_dango_e, 's' => 1, 'sk' => ''),
 			array('n' => '矜持的芝麻团子', 'k' => 'MD', 'e' => 15, 's' => 2, 'sk' => ''),
 			array('n' => '四子串团子', 'k' => 'HB', 'e' => 80, 's' => 4, 'sk' => ''),
 		);
@@ -1236,14 +1246,14 @@ function sing($sn){
 			$log.="<span class=\"cyan\">你在风雨与冰雪的逆风中展翅，返还了<span class=\"yellow\">{$ss_refund}</span>点歌魂，全系熟练度+25！</span><br>";
 		}
 		$old_rv1 = isset($clbpara['randver1']) ? intval($clbpara['randver1']) : 64;
-		$clbpara['randver1'] = min(160, $old_rv1 + 32);
+		$clbpara['randver1'] = max(1, min(160, $old_rv1 + rand(-32, 48)));
 		$clbpara['charge1'] = 101;
-		$over_heal = $clbpara['randver1'] * 3;
+		$over_heal = rand(120, max(120, $clbpara['randver1'] * 3));
 		if (empty($clbpara['kimi_no_hp'])) {
 			$hp += $over_heal;
 		}
 		$sp += $over_heal;
-		$log.="<span class=\"clan\">不放弃天空之梦的歌声让你突破了界限！第一梦值提升至<span class=\"yellow\">{$clbpara['randver1']}</span>，生命与体力突破上限恢复了<span class=\"yellow\">{$over_heal}</span>点！</span><br>";
+		$log.="<span class=\"clan\">不放弃天空之梦的歌声让你突破了界限！梦境随之流转，生命与体力突破上限恢复了<span class=\"yellow\">{$over_heal}</span>点！</span><br>";
 
 		addnoise($sn,'__',$now,$pls,0,0,$sn);
 		addnews($now,'song',$name,$plsinfo[$pls],$song_title,$nick);
@@ -1308,17 +1318,16 @@ function sing($sn){
 		$rv1 = isset($clbpara['randver1']) ? intval($clbpara['randver1']) : 64;
 		$rv2 = isset($clbpara['randver2']) ? intval($clbpara['randver2']) : 128;
 		$rv3 = isset($clbpara['randver3']) ? intval($clbpara['randver3']) : 256;
-		if ($rv1 + $rv2 + $rv3 < 400) {
-			$clbpara['randver1'] = max($rv1, rand(64, 128));
-			$clbpara['randver2'] = max($rv2, rand(128, 256));
-			$clbpara['randver3'] = max($rv3, rand(256, 1024));
-		}
+		$clbpara['randver1'] = max(1, min(128, $rv1 + rand(-24, 32)));
+		$clbpara['randver2'] = max(1, min(256, $rv2 + rand(-48, 64)));
+		$clbpara['randver3'] = max(1, min(1024, $rv3 + rand(-160, 200)));
 		$dream_sum = intval($clbpara['randver1']) + intval($clbpara['randver2']) + intval($clbpara['randver3']);
+		$dream_heal = rand(max(1, intval(round($dream_sum * 0.5))), max(1, $dream_sum));
 		if (empty($clbpara['kimi_no_hp'])) {
-			$hp = min($mhp, $hp + $dream_sum);
+			$hp = min($mhp, $hp + $dream_heal);
 		}
-		$sp = min($msp, $sp + $dream_sum);
-		$shield_val = round($dream_sum / 2);
+		$sp = min($msp, $sp + $dream_heal);
+		$shield_val = rand(max(1, intval(round($dream_sum * 0.25))), max(1, intval(round($dream_sum * 0.5))));
 		include_once GAME_ROOT.'./include/game/revclubskills.func.php';
 		getclubskill('buff_shield', $clbpara);
 		if (empty($clbpara['skill']) || !in_array('buff_shield', $clbpara['skill'])) {
@@ -1326,7 +1335,7 @@ function sing($sn){
 		}
 		set_skillpara('buff_shield', 'svar', $shield_val, $clbpara);
 
-		$log.="<span class=\"lime\">「至少我们还有梦！」你擦干眼泪将苦痛化作坚韧，异常状态全清，防御+<span class=\"yellow\">{$def_gain}</span>、生命上限+<span class=\"yellow\">{$mhp_gain}</span>，并依凭心中的梦想恢复了<span class=\"yellow\">{$dream_sum}</span>点生命与体力，获得了<span class=\"yellow\">{$shield_val}</span>点护盾！</span><br>";
+		$log.="<span class=\"lime\">「至少我们还有梦！」你擦干眼泪将苦痛化作坚韧，异常状态全清，防御+<span class=\"yellow\">{$def_gain}</span>、生命上限+<span class=\"yellow\">{$mhp_gain}</span>，并依凭流转的梦想恢复了<span class=\"yellow\">{$dream_heal}</span>点生命与体力，获得了<span class=\"yellow\">{$shield_val}</span>点护盾！</span><br>";
 
 		addnoise($sn,'__',$now,$pls,0,0,$sn);
 		addnews($now,'song',$name,$plsinfo[$pls],$song_title,$nick);

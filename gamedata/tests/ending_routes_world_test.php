@@ -88,7 +88,10 @@ world_assert(!empty($p['clbpara']['sendo']['done']['QD5']) && empty($p['clbpara'
 
 $bully=null; foreach($db->players as $row) if($row['type']===38 && (get_clbpara($row['clbpara'])['sendo_qid'] ?? '')==='QD3') $bully=$row;
 $p['pls']=$bully['pls']; world_give($p,1,'捕绳'); sendo_item($p,1);
-$captured=fetch_playerdata_by_pid($bully['pid']); world_assert($captured['hp']===1 && !empty($captured['clbpara']['sendo_captured']) && !empty($p['clbpara']['sendo']['gentle']['QD3']),'捕绳留一血生擒并记录温柔完成');
+world_assert(empty($p['clbpara']['sendo']['done']['QD3']) && $p['itms1']===1 && empty(fetch_playerdata_by_pid($bully['pid'])['clbpara']['sendo_captured']),'未压制恶霸时捕绳不消耗、不提前生擒');
+$bully_live=fetch_playerdata_by_pid($bully['pid']); $bully_live['clbpara']['sendo_subdued']=1; $bully_live['hp']=1; player_save($bully_live);
+sendo_item($p,1);
+$captured=fetch_playerdata_by_pid($bully['pid']); world_assert($captured['hp']===1 && !empty($captured['clbpara']['sendo_captured']) && !empty($p['clbpara']['sendo']['gentle']['QD3']),'交手压制恶霸后捕绳留一血生擒并记录温柔完成');
 $second['pls']=34; world_give($second,1,'捕绳'); sendo_item($second,1);
 world_assert(empty($second['clbpara']['sendo']['done']['QD3']) && $second['itms1']===1,'其他玩家不能重复生擒已捕获的同一恶霸');
 
@@ -183,7 +186,7 @@ foreach(array(20=>true,40=>false) as $return_after=>$should_complete) {
 	world_assert(!empty($guard['clbpara']['sendo']['gentle']['QD2'])===$should_complete,$should_complete ? '返回后在原周期结束前满150秒可温柔完成' : '迟来的请求不会把周期结束后的时间补算驻守');
 }
 
-// 每次仍发三个安全检查点及终点；地点不足时按原地探索确认重复段。
+// 每次仍发三个安全检查点及终点；每一站均须实际探索确认。
 foreach(array(array(34),array(7,34),array(7,8,34),array(7,8,9,34),array(7,32,33,34)) as $safe) {
 	$db=new WorldDb(); $gamevars=array('sendo_open'=>1); $now=6000; $arealist=array_merge(array(0),$safe); $areanum=0; $areatime=7000;
 	$runner=world_player(22); $runner['clbpara']['sendo']=array('done'=>array(),'gentle'=>array()); player_save($runner);
@@ -191,13 +194,15 @@ foreach(array(array(34),array(7,34),array(7,8,34),array(7,8,9,34),array(7,32,33,
 	world_assert(count($route)===4 && $route[3]===34 && !array_diff($route,$safe),'安全候选 '.count($safe).' 处仍生成三个合法检查点和终点');
 	$runner['ara']='引路灯'; $runner['aras']=3;
 	foreach($route as $step=>$point) {
-		$action=$runner['pls']===$point ? 'search' : 'move'; $runner['pls']=$point; sendo_action($runner,$action);
+		$runner['pls']=$point; sendo_action($runner,'move');
+		world_assert((int)($runner['clbpara']['sendo']['lantern_step'] ?? 0)===$step,'仅移动到检查点不推进引路灯进度');
+		sendo_action($runner,'search');
 		if($step<3) world_assert(empty($runner['clbpara']['sendo']['done']['QD5']),'护送途中不提前完成：候选'.count($safe).'，检查点'.($step+1));
 	}
-	world_assert(!empty($runner['clbpara']['sendo']['gentle']['QD5']),'少量安全点及连续重复检查点均可实际走完护送');
+	world_assert(!empty($runner['clbpara']['sendo']['gentle']['QD5']),'少量安全点及连续重复检查点经逐站探索均可走完护送');
 }
-$runner['clbpara']['sendo']=array('done'=>array(),'gentle'=>array(),'lantern_route'=>array(7,34),'lantern_step'=>0); $runner['pls']=7; sendo_action($runner,'move'); $runner['pls']=34; sendo_action($runner,'move');
-world_assert(!empty($runner['clbpara']['sendo']['gentle']['QD5']),'已保存的旧短路线按其实际终点完成，不永久卡在第四步');
+$runner['clbpara']['sendo']=array('done'=>array(),'gentle'=>array(),'lantern_route'=>array(7,34),'lantern_step'=>0); $runner['pls']=7; sendo_action($runner,'search'); $runner['pls']=34; sendo_action($runner,'search');
+world_assert(!empty($runner['clbpara']['sendo']['gentle']['QD5']),'已保存的旧短路线按其实际终点探索完成，不永久卡在第四步');
 
 // 公共清场换周期后，旧工具仍可作用于新实体；下一轮可领取新灯刷新已封闭路线。
 $db=new WorldDb(); $gamevars=array('sendo_open'=>1); $now=8000; $arealist=range(0,34); $areatime=9000;
@@ -215,6 +220,7 @@ foreach($db->players as $id=>$row) {
 	if($row['type']===38 && ($para['sendo_qid'] ?? '')==='QD3') $new_bully=$id;
 	if($row['type']===38 && ($para['sendo_qid'] ?? '')==='QD4') $new_hunter=$id;
 }
+$bully_next=fetch_playerdata_by_pid($new_bully); $bully_next['clbpara']['sendo_subdued']=1; player_save($bully_next);
 $runner['pls']=$db->players[$new_bully]['pls']; sendo_item($runner,1);
 $runner['pls']=$db->players[$new_hunter]['pls']; sendo_item($runner,2);
 world_assert(!empty($runner['clbpara']['sendo']['gentle']['QD3']) && $runner['clbpara']['sendo']['located']===$new_hunter && $runner['itms2']===2,'上一轮捕绳与眼镜可正常捕获、定位本轮新NPC');

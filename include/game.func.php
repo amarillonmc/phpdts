@@ -585,7 +585,7 @@ function destory_corpse(&$edata)
 function npc_changewep_rev(&$pa,&$pd,$acitve)
 {
 	global $now,$log;
-	global $rangeinfo,$ex_dmg_def;
+	global $rangeinfo,$ex_dmg_def,$def_kind;
 
 	if(!$pa['type'] || $pa['club'] != 98) return;
 	if(function_exists('erc_has') && erc_has($pa,'npc_arsenal')) { erc_arsenal_swap($pa,$pd); return; }
@@ -600,7 +600,7 @@ function npc_changewep_rev(&$pa,&$pd,$acitve)
 		{
 			if(!empty($pa['itms'.$i]) && !empty($pa['itme'.$i]) && strpos($pa['itmk'.$i],'W')===0)
 			{
-				$weplist[] = Array($i,$pa['itm'.$i],$pa['itmk'.$i],$pa['itme'.$i],$pa['itms'.$i],$pa['itmsk'.$i]);
+				$weplist[] = Array($i,$pa['itm'.$i],$pa['itmk'.$i],$pa['itme'.$i],$pa['itms'.$i],$pa['itmsk'.$i],$pa['itmpara'.$i] ?? '');
 				$wepklist[] = $pa['itmk'.$i];
 			}
 		}
@@ -620,10 +620,14 @@ function npc_changewep_rev(&$pa,&$pd,$acitve)
 			}
 			if($wepkAI)
 			{
-				$wepk_temp = $pa['wepk'];
+				$wepk_temp = substr($pa['wepk'],1,1);
+				$cur_range = isset($rangeinfo[$wepk_temp]) ? $rangeinfo[$wepk_temp] : 0;
 				foreach($weplist as $val)
 				{
-					if($rangeinfo[substr($val[2],1,1)] >= $rangeinfo[substr($wepk_temp,1,1)] && !in_array(substr($val[2],1,1),$temp_pd_ex_keys))
+					$cand_kind = substr($val[2],1,1);
+					$cand_def = isset($def_kind[$cand_kind]) ? $def_kind[$cand_kind] : $cand_kind;
+					$cand_range = isset($rangeinfo[$cand_kind]) ? $rangeinfo[$cand_kind] : 0;
+					if($cand_range >= $cur_range && !in_array($cand_def,$temp_pd_ex_keys))
 					{
 						$weplist2[] = $val;
 					}
@@ -635,17 +639,23 @@ function npc_changewep_rev(&$pa,&$pd,$acitve)
 			}
 			if($wepskAI && $weplist)
 			{
-				$minus = array();
+				$minus_slots = array();
 				foreach($weplist as $val)
 				{
 					foreach($ex_dmg_def as $key => $val2){
-						if(strpos($val[5],$key)!==false && !in_array($val2,$temp_pd_ex_keys)){
-							$minus[] = $val;
+						if(strpos($val[5],$key)!==false && in_array($val2,$temp_pd_ex_keys)){
+							$minus_slots[$val[0]] = true;
+							break;
 						}
 					}
 				}
-				if(count($minus) < count($weplist)){
-					$weplist = array_diff($weplist,$minus);
+				if(!empty($minus_slots) && count($minus_slots) < count($weplist)){
+					$filtered_weplist = array();
+					foreach($weplist as $val)
+					{
+						if(empty($minus_slots[$val[0]])) $filtered_weplist[] = $val;
+					}
+					$weplist = $filtered_weplist;
 				}
 			}
 		}
@@ -661,8 +671,8 @@ function npc_changewep_rev(&$pa,&$pd,$acitve)
 			shuffle($weplist);
 			$chosen = $weplist[0];$c = $chosen[0];
 			$pa['itm'.$c] = $pa['wep']; $pa['itmk'.$c] = $pa['wepk']; $pa['itmsk'.$c] = $pa['wepsk'];
-			$pa['itme'.$c] = $pa['wepe']; $pa['itms'.$c] = $pa['weps'];
-			$pa['wep'] = $chosen[1]; $pa['wepk'] = $chosen[2]; $pa['wepe'] = $chosen[3]; $pa['weps'] = $chosen[4]; $pa['wepsk'] = $chosen[5];
+			$pa['itme'.$c] = $pa['wepe']; $pa['itms'.$c] = $pa['weps']; $pa['itmpara'.$c] = $pa['weppara'] ?? '';
+			$pa['wep'] = $chosen[1]; $pa['wepk'] = $chosen[2]; $pa['wepe'] = $chosen[3]; $pa['weps'] = $chosen[4]; $pa['wepsk'] = $chosen[5]; $pa['weppara'] = $chosen[6];
 			process_set_item_effects($pa);
 			# 重载基础攻击信息
 			\revattr\get_wep_kind($pa);
