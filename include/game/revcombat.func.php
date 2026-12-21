@@ -480,6 +480,11 @@ namespace revcombat
 		// 还没完呢只看首击，二度打则允许追加攻击补上第一次命中。
 		$title_base = $pa['tr_base'] ?? 0;
 		if($title_base && \title_reward_has($pa,102)) unset($pa['tr_base']);
+		if(function_exists('erc_is_kiko_boss') && \erc_is_kiko_boss($pd)) {
+			\erc_kiko_evade($pa,$pd);
+			$pa['final_damage']=0;
+			return 0;
+		}
 		if(isset($pa['bskill_c25_net'])) return \club25_net_attack($pa,$pd);
 		if(!\erc_before_attack($pa,$pd)) {
 			$pa['final_damage']=0;

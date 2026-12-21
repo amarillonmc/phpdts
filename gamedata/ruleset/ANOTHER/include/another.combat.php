@@ -303,6 +303,11 @@ function another_combat_rewards(&$killer, &$dead, &$players, &$room, $now, &$mes
         $killer['money'] += $reward[0];
         $rep = another_add_rep($killer,$reward[1]);
         $killer['killnum'] = isset($killer['killnum']) ? $killer['killnum'] + 1 : 1;
+        if ($role === 'elite') {
+            $messages[] = '隔离护卫胸腔里的旧巡逻口令在一阵刺耳断音中戛然而止，沉重的外壳轰然跪倒。';
+        } elseif ($role === 'mirror') {
+            $messages[] = another_talent_name($dead).'的轮廓如失帧投影般寸寸剥落，属于往届优胜记录的残影消散在街风里，只留下配发的制式装备。';
+        }
         $messages[] = another_talent_name($killer).'击败'.another_talent_name($dead).'，获得'.$reward[0].'金钱与'.$rep.' REP。';
         another_gain_exp($killer,isset($cfg['kill_exp']) ? intval($cfg['kill_exp']) : 8,$messages);
     }

@@ -40,8 +40,8 @@ function build_plain_names_pool()
 		'Sabine','Sylvie','Thérèse','Valérie','Yvette','Cœur','Étoile','Neige','Lune','Brise',
 		// 德语系（变音按惯例写作 ae/oe/ue）(36)
 		'Freya','Liesel','Greta','Heidi','Klara','Lotte','Maja','Nadia','elsa','Anja',
-		'Birgit','elsa','Frida','Gisela','Hanna','Ilse','Jutta','Katja','Lena','luise',
-		'Marlene','Petra','Romy','Saskia','Tabea','Ute','Wanda','ikea','astrid','helga',
+		'Birgit','Erika','Frida','Gisela','Hanna','Ilse','Jutta','Katja','Lena','luise',
+		'Marlene','Petra','Romy','Saskia','Tabea','Ute','Wanda','Inga','astrid','helga',
 		'irmgard','karin','lorelei','minna','selma','theresia',
 		// 日语罗马音 (44)
 		'Koharu','Hotaru','Akari','Aoi','Chihiro','Fumiko','Haruka','Hinata','Honoka','Ichika',

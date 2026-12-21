@@ -130,10 +130,10 @@ $raid_mode_config = Array(
 		'normal_treasure_rate' => 72,
 		'ordinary_item_rate' => 20,
 		'tiers' => Array(
-			0 => Array('drop_count_range' => Array(1, 2), 'special_treasure_rate' => 3, 'normal_treasure_rate' => 67, 'ordinary_item_rate' => 30, 'min_rarity' => 1),
-			1 => Array('drop_count_range' => Array(2, 3), 'special_treasure_rate' => 6, 'normal_treasure_rate' => 74, 'ordinary_item_rate' => 20, 'min_rarity' => 1),
-			2 => Array('drop_count_range' => Array(2, 3), 'special_treasure_rate' => 12, 'normal_treasure_rate' => 76, 'ordinary_item_rate' => 12, 'min_rarity' => 2),
-			3 => Array('drop_count_range' => Array(3, 4), 'special_treasure_rate' => 20, 'normal_treasure_rate' => 75, 'ordinary_item_rate' => 5, 'min_rarity' => 3),
+			0 => Array('drop_count_range' => Array(1, 2), 'special_treasure_rate' => 3, 'normal_treasure_rate' => 67, 'ordinary_item_rate' => 30, 'min_rarity' => 1, 'open_desc' => '锈蚀的简易箱扣应声崩断，翻倒的箱盖间滑出了 %d 件遗留物资。'),
+			1 => Array('drop_count_range' => Array(2, 3), 'special_treasure_rate' => 6, 'normal_treasure_rate' => 74, 'ordinary_item_rate' => 20, 'min_rarity' => 1, 'open_desc' => '加固收纳箱的防爆卡榫在重击下弹开，防震内衬里嵌着 %d 件可回收物资。'),
+			2 => Array('drop_count_range' => Array(2, 3), 'special_treasure_rate' => 12, 'normal_treasure_rate' => 76, 'ordinary_item_rate' => 12, 'min_rarity' => 2, 'open_desc' => '加密封存箱的电磁封条迸出火花，残余的低温白雾间露出了 %d 件高价值封存物！'),
+			3 => Array('drop_count_range' => Array(3, 4), 'special_treasure_rate' => 20, 'normal_treasure_rate' => 75, 'ordinary_item_rate' => 5, 'min_rarity' => 3, 'open_desc' => '异常封存舱的多重隔离栓逐一崩解，沉重的泄压声过后，核心舱匣内浮现出 %d 件珍稀回收物！'),
 		),
 	),
 
@@ -155,14 +155,38 @@ $raid_mode_config = Array(
 			),
 		),
 		'special' => Array(
-			Array('name' => '仪水镜·观测残片', 'rarity' => 5, 'value' => 9000),
-			Array('name' => '雪兔【原型机】', 'rarity' => 5, 'value' => 12000),
-			Array('name' => 'Untainted Glory·封存稿', 'rarity' => 6, 'value' => 18000),
-			Array('name' => '武器师安雅的奖赏·真品', 'rarity' => 6, 'value' => 22000),
-			Array('name' => '柏木诗集·未刊终章', 'rarity' => 6, 'value' => 26000),
-			Array('name' => 'FARGO黑箱记录', 'rarity' => 7, 'value' => 32000),
-			Array('name' => '旧世界的VR核心', 'rarity' => 7, 'value' => 40000),
-			Array('name' => '被删去的第六外壳记录', 'rarity' => 7, 'value' => 50000),
+			Array(
+				'name' => '仪水镜·观测残片', 'rarity' => 5, 'value' => 9000,
+				'lore' => '边缘布满裂纹的古旧镜片。即使在没有光源的封存匣里，镜面深处仍映着一片不属于会场的静止水面。',
+			),
+			Array(
+				'name' => '雪兔【原型机】', 'rarity' => 5, 'value' => 12000,
+				'lore' => '耳廓微垂的白兔造型自律机偶，发条早已停摆，底座内侧刻着一行被磨浅的试作编号与冬日红莓印记。',
+			),
+			Array(
+				'name' => 'Untainted Glory·封存稿', 'rarity' => 6, 'value' => 18000,
+				'lore' => '以纯白封蜡锁死的演算手稿，扉页仅留有一句批注：“唯有未染血污、舍尽行囊之人，方配披上这份荣光。”',
+			),
+			Array(
+				'name' => '武器师安雅的奖赏·真品', 'rarity' => 6, 'value' => 22000,
+				'lore' => '沉甸甸的暗金工坊铭牌，背面留有匠人亲手敲出的试刃凹痕，比市面流传的仿制凭证多出一道防伪暗纹。',
+			),
+			Array(
+				'name' => '柏木诗集·未刊终章', 'rarity' => 6, 'value' => 26000,
+				'lore' => '夹在焦黑书壳里的数页手抄诗稿，墨迹在最后一行骤然中断，仿佛执笔者在听见某种旋律的瞬间便放下了笔。',
+			),
+			Array(
+				'name' => 'FARGO黑箱记录', 'rarity' => 7, 'value' => 32000,
+				'lore' => '自废弃前基地深处回收的军规记录匣。外壳印着早已注销的FARGO徽记，磁带里只剩断续的呼吸声与盲区坐标。',
+			),
+			Array(
+				'name' => '旧世界的VR核心', 'rarity' => 7, 'value' => 40000,
+				'lore' => '早已被现行协议淘汰的多棱晶格核心。指尖触及外壳时，仍能感受到旧世代虚拟实境尚未冷却的微弱脉动。',
+			),
+			Array(
+				'name' => '被删去的第六外壳记录', 'rarity' => 7, 'value' => 50000,
+				'lore' => '半页被反复涂抹的独立外壳调试日志，署名与代号均遭人为刮除，页脚仅残留着数百条未清理的编译警告与电掣暗记。',
+			),
 		),
 	),
 

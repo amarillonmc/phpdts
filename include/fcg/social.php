@@ -10,16 +10,33 @@ function fcg_ensure_social_storage()
 	$install=!$db->num_rows($exists);
 	$db->query("CREATE TABLE IF NOT EXISTS {$gtablepre}fcg_mirrors (uid INT UNSIGNED PRIMARY KEY, updated INT NOT NULL, data MEDIUMTEXT NOT NULL) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4");
 	$db->query("CREATE TABLE IF NOT EXISTS {$gtablepre}fcg_matches (id CHAR(24) PRIMARY KEY, roomid INT NOT NULL, roomkey VARCHAR(80) NOT NULL, p0 INT UNSIGNED NOT NULL, p1 INT UNSIGNED NOT NULL, updated INT NOT NULL, data MEDIUMTEXT NOT NULL, KEY p0 (p0), KEY p1 (p1), KEY updated (updated)) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4");
-	if($install) {
-		// Rename only the original seed label; preserve any administrator customization.
-		$db->query("UPDATE {$gtablepre}shop_items SET name=".fcg_sql('阿卡夏的共犯')." WHERE reward_type='title' AND reward_payload=".fcg_sql(fcg_json(array('title'=>9105))).' AND name='.fcg_sql('“共犯”'));
-	}
+	// Rename only original seed labels; preserve any administrator customization.
+	$db->query("UPDATE {$gtablepre}shop_items SET name=".fcg_sql('「共犯」')." WHERE reward_type='title' AND reward_payload=".fcg_sql(fcg_json(array('title'=>9105)))." AND name IN (X'e2809ce585b1e78aafe2809d',X'e998bfe58da1e5a48fe79a84e585b1e78aaf')");
 	// 已安装过多人牌桌的站点也要补入新卷商品，按配置查重并保留后台改价。
 	$seeds=require GAME_ROOT.'./gamedata/fcg_shop.php';
-	foreach($seeds as $row) if(($row[6]['title'] ?? 0)===9301 || in_array($row[6]['series'] ?? '',array('vol3','vol4','vol5'),true) || ($install && ($row[6]['series'] ?? '')==='vol2')) {
+	$legacy_pack_descs=array(
+		40=>'红杀演武：40 张未升级记忆等概率抽取一张。',
+		41=>'红杀演武：40 张已升级记忆等概率抽取一张。',
+		42=>'红杀演武：30 张稀有记忆等概率抽取一张，含传奇帮手。',
+		43=>'常磐万象与电波狂想：40 张未升级记忆等概率抽取一张。',
+		44=>'常磐万象与电波狂想：40 张已升级记忆等概率抽取一张。',
+		45=>'常磐万象与电波狂想：26 张稀有记忆等概率抽取一张。',
+		47=>'兵装百艺：40 张未升级记忆等概率抽取一张。',
+		48=>'兵装百艺：40 张已升级记忆等概率抽取一张。',
+		49=>'兵装百艺：20 张稀有记忆等概率抽取一张。',
+		50=>'异色转接：40 张未升级记忆等概率抽取一张。',
+		51=>'异色转接：40 张已升级记忆等概率抽取一张。',
+		52=>'异色转接：20 张稀有记忆等概率抽取一张，含传奇帮手。',
+	);
+	foreach($seeds as $row) {
 		list($id,$category,$name,$description,$price,$type,$payload,$daily,$total)=$row;
-		$check=$db->query("SELECT item_id FROM {$gtablepre}shop_items WHERE reward_type=".fcg_sql($type)." AND reward_payload=".fcg_sql(fcg_json($payload)).' LIMIT 1');
-		if(!$db->num_rows($check)) $db->query("INSERT INTO {$gtablepre}shop_items (category,name,description,price_credits2,reward_type,reward_payload,daily_limit,total_limit,sort_order) VALUES (".fcg_sql($category).','.fcg_sql($name).','.fcg_sql($description).','.$price.','.fcg_sql($type).','.fcg_sql(fcg_json($payload)).",$daily,$total,$id)");
+		if(isset($legacy_pack_descs[$id])) {
+			$db->query("UPDATE {$gtablepre}shop_items SET description=".fcg_sql($description)." WHERE reward_type='fcg_pack' AND reward_payload=".fcg_sql(fcg_json($payload)).' AND description='.fcg_sql($legacy_pack_descs[$id]));
+		}
+		if(($row[6]['title'] ?? 0)===9301 || in_array($row[6]['series'] ?? '',array('vol3','vol4','vol5'),true) || ($install && ($row[6]['series'] ?? '')==='vol2')) {
+			$check=$db->query("SELECT item_id FROM {$gtablepre}shop_items WHERE reward_type=".fcg_sql($type)." AND reward_payload=".fcg_sql(fcg_json($payload)).' LIMIT 1');
+			if(!$db->num_rows($check)) $db->query("INSERT INTO {$gtablepre}shop_items (category,name,description,price_credits2,reward_type,reward_payload,daily_limit,total_limit,sort_order) VALUES (".fcg_sql($category).','.fcg_sql($name).','.fcg_sql($description).','.$price.','.fcg_sql($type).','.fcg_sql(fcg_json($payload)).",$daily,$total,$id)");
+		}
 	}
 	// 老商店按商品用途补种，不能覆盖已占用的编号或后台改价。
 	$slot_item=false;
@@ -266,7 +283,14 @@ function fcg_duel_action(&$m, $side, $input, $now)
 		else fcg_discard_slot($m,$side,$slot);
 	} elseif($action==='destroy') { $s['monster']=null; fcg_log($m,fcg_side_name($m,$side).'解散了帮手。'); }
 	elseif($action==='end_turn') fcg_end_turn($m,$side,$now);
-	elseif($action==='surrender') { $m['result']=$side===0?'loss':'win'; fcg_log($m,fcg_side_name($m,$side).'认输了。'); }
+	elseif($action==='surrender') {
+		$m['result']=$side===0?'loss':'win';
+		fcg_log($m,fcg_side_name($m,$side).'认输了。');
+		if(empty($m['pvp']) && isset($m['opponent'])) {
+			$opp=fcg_opponents()[$m['opponent']] ?? null;
+			if($opp && !empty($opp['on_player_loss'])) fcg_log($m,$opp['on_player_loss']);
+		}
+	}
 	elseif($action==='sticker') {
 		$id=$input['sticker'] ?? null;
 		if(!is_int($id) || !isset(fcg_stickers()[$id])) throw new InvalidArgumentException('请选择已有表情。');

@@ -136,7 +136,7 @@ function wheelchair_handle_item(&$data)
 	if(($prepare || wheelchair_material($data,$item)) && wheelchair_free_slot($data)) {
 		itemget($data);
 		if(!empty($data['itms0'])) itemadd($data);
-		if(empty($data['itms0'])) { $cmd=''; $mode='command'; wheelchair_log('收拾','将 '.$item['itm'].' 放入背包，保留补给、特殊物品及目标素材。'); return true; }
+		if(empty($data['itms0'])) { $cmd=''; $mode='command'; wheelchair_log('整备','将 '.$item['itm'].' 放入背包，保留补给、特殊物品及目标素材。'); return true; }
 	}
 	return false;
 }
@@ -321,7 +321,7 @@ function wheelchair_search(&$data)
 			if($corpse['money']>0) {
 				getcorpse('money',$data);
 				check_add_searchmemory($corpse['pid'],'corpse',$corpse['name'],$data);
-				wheelchair_log('收拾','领取当前尸体上的金钱，并保留尸体视野。'); return true;
+				wheelchair_log('整备','领取当前尸体上的金钱，并保留尸体视野。'); return true;
 			}
 			if($route) foreach(array('wep','wep2','arb','arh','ara','arf','art','itm1','itm2','itm3','itm4','itm5','itm6') as $slot) {
 				$item=wheelchair_item($corpse,$slot);

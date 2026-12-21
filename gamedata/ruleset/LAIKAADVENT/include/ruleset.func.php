@@ -301,6 +301,9 @@ function laika_generate_blessing_offers($randomize = true, $exclude_ids = Array(
                 $offer['debuff_id'] = $picked_did;
                 $offer['debuff_name'] = $debuff_pool[$picked_did]['name'];
                 $offer['debuff_desc'] = $debuff_pool[$picked_did]['desc'];
+                if (!empty($debuff_pool[$picked_did]['comment'])) {
+                    $offer['debuff_comment'] = $debuff_pool[$picked_did]['comment'];
+                }
             } else {
                 $offer['debuff_id'] = '';
                 $offer['debuff_name'] = '未知反面';
@@ -384,6 +387,9 @@ function laika_restore_pending_blessing(&$data, &$changed = NULL)
                 $pending['offers'][$idx]['debuff_id'] = $did;
                 $pending['offers'][$idx]['debuff_name'] = $debuff_pool[$did]['name'];
                 $pending['offers'][$idx]['debuff_desc'] = $debuff_pool[$did]['desc'];
+                if (!empty($debuff_pool[$did]['comment'])) {
+                    $pending['offers'][$idx]['debuff_comment'] = $debuff_pool[$did]['comment'];
+                }
                 $changed = true;
             }
         }
@@ -446,12 +452,17 @@ function laika_install_dynamic_dialogue(&$data)
 
     if (!empty($state['cog']['active'])) {
         $cog = $state['cog'];
+        $cog_cfg = laika_get_config('cog');
+        $route_key = isset($cog['route']) ? (string)$cog['route'] : '';
+        $verdict = !empty($cog_cfg['route_verdicts'][$route_key])
+            ? '<br><br><span class="clan">'.laika_html($cog_cfg['route_verdicts'][$route_key]).'</span>'
+            : '';
         $team_text = !empty($cog['member_pids']) && count($cog['member_pids']) > 1
             ? '齿轮同时嵌入了当时的整支队伍（共享预算已随队伍扩容）。'
             : '齿轮已经嵌入你的个人规则。';
         $cog_pages = Array(
             '<span class="red b">【宇宙公理之齿轮（Cog of Cosmic Axiom）】</span><br><br>你使用剧情物品的瞬间，一枚看不见的齿轮咬进了世界的底层。',
-            '“体系已经解析。为了让这段前进成立，我会把牺牲写入它的核心。”',
+            '“体系已经解析。为了让这段前进成立，我会把牺牲写入它的核心。”'.$verdict,
             '<span class="yellow">路线：'.laika_html($cog['route_name']).'</span><br><span class="yellow">行动预算：'.intval($cog['budget']).'</span><br><br>'.$team_text.'<br>达成路线关键节点可令齿轮短暂退火回拨，但齿轮不会因换路或退队而归零。',
         );
         $dialogues['laika_cog_start'] = $cog_pages;
@@ -624,9 +635,16 @@ function ruleset_attack_damage_hook(&$pa, &$pd, $active, $damage)
             $damage = intval(round($damage * 1.75));
         } elseif ($bid === 'gravity_assist' && intval(isset($pd['mhp']) ? $pd['mhp'] : 0) > intval(isset($pa['mhp']) ? $pa['mhp'] : 0)) {
             $damage = intval(round($damage * 1.90));
+            if ($damage > 0) {
+                $log .= '<span class="lime">引力弹弓借强敌质量加速，最终伤害跃升至 190%！</span><br>';
+            }
         } elseif ($bid === 'quantum_superposition') {
-            $q = rand(50, 260) / 100;
-            $damage = intval(round($damage * $q));
+            $q_pct = rand(50, 260);
+            $damage = intval(round($damage * ($q_pct / 100)));
+            if ($damage > 0) {
+                $q_cls = $q_pct >= 100 ? 'lime' : 'yellow';
+                $log .= '<span class="'.$q_cls.'">量子叠加坍缩：本次攻击伤害锁定为 '.$q_pct.'%！</span><br>';
+            }
         }
         if ($bid === 'pulsar') {
             $best_sk = laika_get_best_mastery($pa);
@@ -664,8 +682,12 @@ function ruleset_attack_damage_hook(&$pa, &$pd, $active, $damage)
         if ($did === 'no_escape') {
             $damage = intval(round($damage * 1.20));
         } elseif ($did === 'quantum_fragile') {
-            $q = rand(70, 190) / 100;
-            $damage = intval(round($damage * $q));
+            $q_pct = rand(70, 190);
+            $damage = intval(round($damage * ($q_pct / 100)));
+            if ($damage > 0) {
+                $q_cls = $q_pct <= 100 ? 'clan' : 'red';
+                $log .= '<span class="'.$q_cls.'">相位不稳坍缩：本次承受伤害偏转为 '.$q_pct.'%！</span><br>';
+            }
         }
     }
 
@@ -766,6 +788,7 @@ function ruleset_battle_finish_hook(&$pa, &$pd)
         }
         if (laika_has_active_debuff($side, 'wealth_reclaim')) {
             $side['rp'] = intval(isset($side['rp']) ? $side['rp'] : 0) + 35;
+            $log .= '<span class="red">余烬回收在战火中记下一笔因果，你的报应增加了 35 点。</span><br>';
         }
         if ($idx === 0 && laika_has_active_debuff($side, 'peace_pact')
             && !empty($side['clbpara']['laika']['_initiated_attack'])) {
@@ -1157,11 +1180,13 @@ function laika_apply_post_action_blessing_effects(&$data, $pre)
 
     // 零点能：还原穿戴装备有限耐久与电子设备电量
     if (laika_has_active_blessing($data, 'zero_point')) {
+        $restored_names = Array();
         foreach ($pre['equip_dur'] as $eq => $info) {
             if (!empty($data[$eq]) && $data[$eq] === $info['name']
                 && isset($data[$eq.'s']) && $data[$eq.'s'] !== $nosta && is_numeric($data[$eq.'s'])
                 && intval($data[$eq.'s']) < intval($info['s'])) {
                 $data[$eq.'s'] = intval($info['s']);
+                $restored_names[] = laika_html($info['name']);
             }
         }
         foreach ($pre['elec_dur'] as $sl => $info) {
@@ -1169,22 +1194,36 @@ function laika_apply_post_action_blessing_effects(&$data, $pre)
                 && isset($data['itms'.$sl]) && is_numeric($data['itms'.$sl])
                 && intval($data['itms'.$sl]) < intval($info['s'])) {
                 $data['itms'.$sl] = intval($info['s']);
+                $restored_names[] = laika_html($info['name']);
             }
+        }
+        if (!empty($restored_names)) {
+            $log .= '<span class="lime">零点能抹去了器物损耗（'.implode('、', array_unique($restored_names)).'耐久已还原）。</span><br>';
         }
     }
 
     // 熵增补给：补给品恢复量减半
     if (laika_has_active_debuff($data, 'half_supply')
         && $pre['used_itmk'] !== '' && strpos($pre['used_itmk'], 'H') === 0) {
+        $cut_parts = Array();
         if (intval($data['hp']) > intval($pre['hp'])) {
             $gain = intval($data['hp']) - intval($pre['hp']);
             $cut = intval(floor($gain * 0.5));
-            if ($cut > 0) $data['hp'] -= $cut;
+            if ($cut > 0) {
+                $data['hp'] -= $cut;
+                $cut_parts[] = $cut.' 点生命';
+            }
         }
         if (intval($data['sp']) > intval($pre['sp'])) {
             $gain = intval($data['sp']) - intval($pre['sp']);
             $cut = intval(floor($gain * 0.5));
-            if ($cut > 0) $data['sp'] -= $cut;
+            if ($cut > 0) {
+                $data['sp'] -= $cut;
+                $cut_parts[] = $cut.' 点体力';
+            }
+        }
+        if (!empty($cut_parts)) {
+            $log .= '<span class="red">熵增补给耗散了半数药效（少恢复了 '.implode('、', $cut_parts).'）。</span><br>';
         }
     }
 
@@ -1224,13 +1263,24 @@ function laika_apply_post_action_blessing_effects(&$data, $pre)
     // 引力弹弓：交战经验与熟练增量翻倍
     if (laika_has_active_blessing($data, 'gravity_assist')
         && (in_array($pre['mode'], Array('combat', 'revcombat'), true) || intval($data['exp']) > intval($pre['exp']))) {
+        $exp_bonus = 0;
+        $sk_bonus = 0;
         if (intval($data['exp']) > intval($pre['exp'])) {
-            $data['exp'] = intval($data['exp']) + (intval($data['exp']) - intval($pre['exp']));
+            $exp_bonus = intval($data['exp']) - intval($pre['exp']);
+            $data['exp'] = intval($data['exp']) + $exp_bonus;
         }
         foreach (Array('wp', 'wk', 'wg', 'wc', 'wd', 'wf') as $mf) {
             if (isset($data[$mf], $pre['mastery'][$mf]) && intval($data[$mf]) > intval($pre['mastery'][$mf])) {
-                $data[$mf] = intval($data[$mf]) + (intval($data[$mf]) - intval($pre['mastery'][$mf]));
+                $delta_m = intval($data[$mf]) - intval($pre['mastery'][$mf]);
+                $data[$mf] = intval($data[$mf]) + $delta_m;
+                $sk_bonus += $delta_m;
             }
+        }
+        if ($exp_bonus > 0 || $sk_bonus > 0) {
+            $ga_parts = Array();
+            if ($exp_bonus > 0) $ga_parts[] = '经验 +'.$exp_bonus;
+            if ($sk_bonus > 0) $ga_parts[] = '熟练度 +'.$sk_bonus;
+            $log .= '<span class="lime">引力弹弓牵引余势，额外获得了 '.implode('、', $ga_parts).'！</span><br>';
         }
     }
 
@@ -1424,6 +1474,9 @@ function laika_activate_cog(&$data, $item_name)
 
     laika_set_dialogue($data, 'laika_cog_start', true);
     $log .= '<span class="red b">你听见了并不存在于空气中的齿轮声（路线：'.laika_html($trigger['name']).'，行动预算：'.$state['cog']['budget'].'）。</span><br>';
+    if (!empty($cfg['route_verdicts'][$trigger['route']])) {
+        $log .= '<span class="clan">莱卡：'.laika_html($cfg['route_verdicts'][$trigger['route']]).'</span><br>';
+    }
     laika_install_dynamic_dialogue($data);
     return true;
 }
@@ -1580,10 +1633,19 @@ function laika_rebate_cog_progress(&$data, $rebate, $reason_text = '', $checkpoi
 
 function laika_try_cog_checkpoint(&$data, $expected_route, $checkpoint_key, $rebate, $label)
 {
+    global $log;
+
     if (empty($data['clbpara']['laika']['cog']['active'])) return false;
     $route = isset($data['clbpara']['laika']['cog']['route']) ? $data['clbpara']['laika']['cog']['route'] : '';
     if ($route !== $expected_route) return false;
-    return laika_rebate_cog_progress($data, $rebate, $label.'（退火 -'.intval($rebate).'）', $checkpoint_key);
+    $ok = laika_rebate_cog_progress($data, $rebate, $label.'（退火 -'.intval($rebate).'）', $checkpoint_key);
+    if ($ok) {
+        $cog_cfg = laika_get_config('cog');
+        if (!empty($cog_cfg['anneal_verdicts'][$expected_route])) {
+            $log .= '<span class="clan">莱卡：'.laika_html($cog_cfg['anneal_verdicts'][$expected_route]).'</span><br>';
+        }
+    }
+    return $ok;
 }
 
 function laika_is_same_cog($left, $right)
@@ -1618,8 +1680,9 @@ function laika_apply_cog_single_step(&$data, $step)
     $step = max(1, intval($step));
     $stage = laika_get_cog_stage($step, $budget);
 
+    $eroded = Array();
     if ($stage > 0 && !empty($cfg['effects'][$stage])) {
-        laika_apply_cog_effect($data, $cfg['effects'][$stage]);
+        laika_apply_cog_effect($data, $cfg['effects'][$stage], $eroded);
     }
     if (intval($data['hp']) > 0) {
         $cog['stage'] = $stage;
@@ -1627,6 +1690,9 @@ function laika_apply_cog_single_step(&$data, $step)
             $log .= '<span class="red">'.laika_html($cfg['stage_text'][$stage]).'</span><br>';
         } elseif ($step % 10 == 0) {
             $log .= '<span class="grey">齿轮刻度：'.$step.' / '.$budget.'。</span><br>';
+        }
+        if ($stage >= 2 && !empty($eroded)) {
+            $log .= '<span class="red">【齿轮侵蚀·阶段 '.$stage.'】公理磨损了你的存在（'.implode('、', $eroded).'）。</span><br>';
         }
     }
     return $step;
@@ -1663,10 +1729,11 @@ function laika_apply_cog_range(&$data, $from, $to)
     return $last_step;
 }
 
-function laika_apply_cog_effect(&$data, $effect)
+function laika_apply_cog_effect(&$data, $effect, &$eroded = null)
 {
     $mhp = max(1, intval($data['mhp']));
     $msp = max(1, intval($data['msp']));
+    $eroded = Array();
 
     if (!empty($effect['hp_loss_percent'])) {
         $data['hp'] -= max(1, intval(ceil($mhp * $effect['hp_loss_percent'] / 100)));
@@ -1675,14 +1742,22 @@ function laika_apply_cog_effect(&$data, $effect)
         $data['sp'] = max(0, intval($data['sp']) - max(1, intval(ceil($msp * $effect['sp_loss_percent'] / 100))));
     }
     if (!empty($effect['att_decay_percent'])) {
-        $data['att'] = max(1, intval($data['att']) - max(1, intval(ceil(max(1, $data['att']) * $effect['att_decay_percent'] / 100))));
+        $old_att = intval($data['att']);
+        $data['att'] = max(1, $old_att - max(1, intval(ceil(max(1, $old_att) * $effect['att_decay_percent'] / 100))));
+        if ($old_att > $data['att']) $eroded[] = '基础攻击 -'.($old_att - $data['att']);
     }
     if (!empty($effect['def_decay_percent'])) {
-        $data['def'] = max(1, intval($data['def']) - max(1, intval(ceil(max(1, $data['def']) * $effect['def_decay_percent'] / 100))));
+        $old_def = intval($data['def']);
+        $data['def'] = max(1, $old_def - max(1, intval(ceil(max(1, $old_def) * $effect['def_decay_percent'] / 100))));
+        if ($old_def > $data['def']) $eroded[] = '基础防御 -'.($old_def - $data['def']);
     }
     if (!empty($effect['max_decay_percent'])) {
-        $data['mhp'] = max(1, intval($data['mhp']) - max(1, intval(ceil(max(1, $data['mhp']) * $effect['max_decay_percent'] / 100))));
-        $data['msp'] = max(1, intval($data['msp']) - max(1, intval(ceil(max(1, $data['msp']) * $effect['max_decay_percent'] / 100))));
+        $old_mhp = intval($data['mhp']);
+        $old_msp = intval($data['msp']);
+        $data['mhp'] = max(1, $old_mhp - max(1, intval(ceil(max(1, $old_mhp) * $effect['max_decay_percent'] / 100))));
+        $data['msp'] = max(1, $old_msp - max(1, intval(ceil(max(1, $old_msp) * $effect['max_decay_percent'] / 100))));
+        if ($old_mhp > $data['mhp']) $eroded[] = '生命上限 -'.($old_mhp - $data['mhp']);
+        if ($old_msp > $data['msp']) $eroded[] = '体力上限 -'.($old_msp - $data['msp']);
         $data['hp'] = min(intval($data['hp']), intval($data['mhp']));
         $data['sp'] = min(intval($data['sp']), intval($data['msp']));
     }
@@ -1931,7 +2006,22 @@ function laika_resolve_tax(&$data, $choice)
                 }
             }
             $data['clbpara']['laika']['stats']['tax_paid'] = intval($data['clbpara']['laika']['stats']['tax_paid']) + 1;
-            $log .= '<span class="lime">你交付了代价。莱卡承认这次前进已经成立。</span><br>';
+            $chosen_demand = $demands[$choice];
+            if ($chosen_demand['type'] === 'stat') {
+                if (in_array($chosen_demand['field'], Array('mhp', 'msp'), true)) {
+                    $log .= '<span class="lime">你献祭了 '.intval($chosen_demand['amount']).' 点'.laika_html($chosen_demand['name']).'。天平沉下，莱卡平静地记录道：“生命与体魄的刻度已经折抵，本次前进成立。”</span><br>';
+                } else {
+                    $log .= '<span class="lime">你永久交出了 '.intval($chosen_demand['amount']).' 点'.laika_html($chosen_demand['name']).'。星光收拢，莱卡合上账页：“等价的削减已经核收，本次前进成立。”</span><br>';
+                }
+            } elseif ($chosen_demand['type'] === 'item') {
+                $log .= '<span class="lime">你交出了「'.laika_html($chosen_demand['name']).'」，器物在无温的星光中化作尘埃。莱卡微微颔首：“哇呼～武装与器物的重量，足以抵消这一步。”</span><br>';
+            } elseif ($chosen_demand['type'] === 'condition') {
+                $cname = isset($chosen_demand['condition']['name']) ? $chosen_demand['condition']['name'] : '星辰契约';
+                $cacts = isset($chosen_demand['condition']['actions']) ? intval($chosen_demand['condition']['actions']) : 0;
+                $log .= '<span class="lime">你立下了契约【'.laika_html($cname).'】（持续 '.$cacts.' 次行动）。莱卡指尖的星轨缠上你的脉搏：“分期偿付的代价同样有效，请按约走完这段轨道。”</span><br>';
+            } else {
+                $log .= '<span class="lime">你交付了代价。莱卡承认这次前进已经成立。</span><br>';
+            }
         } else {
             $log .= '<span class="red">所选代价已无法交付；归零结算自动生效。</span><br>';
         }
@@ -2063,6 +2153,7 @@ function laika_tick_tax_conditions(&$data)
 
     if (empty($data['clbpara']['laika']['tax_conditions'])) return;
     $remaining_conditions = Array();
+    $expired_names = Array();
     $total_hp_loss = 0;
     $total_sp_loss = 0;
     foreach ($data['clbpara']['laika']['tax_conditions'] as $condition) {
@@ -2078,7 +2169,11 @@ function laika_tick_tax_conditions(&$data)
             $total_sp_loss += ($before_sp - intval($data['sp']));
         }
         $condition['actions'] = intval($condition['actions']) - 1;
-        if ($condition['actions'] > 0) $remaining_conditions[] = $condition;
+        if ($condition['actions'] > 0) {
+            $remaining_conditions[] = $condition;
+        } elseif (!empty($condition['name'])) {
+            $expired_names[] = $condition['name'];
+        }
     }
     $data['clbpara']['laika']['tax_conditions'] = $remaining_conditions;
     if ($total_hp_loss > 0 || $total_sp_loss > 0) {
@@ -2086,6 +2181,9 @@ function laika_tick_tax_conditions(&$data)
         if ($total_hp_loss > 0) $parts[] = $total_hp_loss.' 点生命';
         if ($total_sp_loss > 0) $parts[] = $total_sp_loss.' 点体力';
         $log .= '<span class="grey">星辰契约运转，抽走了你 '.implode('、', $parts).'。</span><br>';
+    }
+    if (!empty($expired_names) && intval($data['hp']) > 0) {
+        $log .= '<span class="lime">星辰契约【'.laika_html(implode('】、【', array_unique($expired_names))).'】已期满解除，缠绕脉搏的星轨随之消散。</span><br>';
     }
     if (intval($data['hp']) <= 0) $data['clbpara']['laika']['tax_condition_death'] = 1;
 }
@@ -2202,6 +2300,11 @@ function laika_resolve_blessing(&$data, $choice)
     laika_clear_dialogue($data);
     $log .= '<span class="lime">【'.laika_html($blessing_entry['name']).'】'.laika_html($blessing_entry['buff_desc']).'（持续 '.$blessing_entry['remaining'].' 次行动）。</span><br>';
     $log .= '<span class="red">悖论反面显现【'.laika_html($blessing_entry['debuff_name']).'】：'.laika_html($blessing_entry['debuff_desc']).'。</span><br>';
+    $debuff_comment = !empty($offer['debuff_comment']) ? (string)$offer['debuff_comment']
+        : (!empty($cfg['debuff_pool'][$blessing_entry['debuff_id']]['comment']) ? (string)$cfg['debuff_pool'][$blessing_entry['debuff_id']]['comment'] : '');
+    if ($debuff_comment !== '') {
+        $log .= '<span class="clan">莱卡：'.laika_html($debuff_comment).'</span><br>';
+    }
     return true;
 }
 

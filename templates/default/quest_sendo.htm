@@ -1,6 +1,13 @@
 <input type="hidden" id="mode" name="mode" value="command">
 <input type="hidden" id="command" name="command" value="menu">
 <div class="yellow b">动物大排档 · 七日送行</div>
+<!--{eval $sendo_flavour_idx = isset($sendo_world['cycle']) ? ((int)$sendo_world['cycle'] % 4) : 0;}-->
+<p class="grey" style="margin:4px 0 6px;">
+<!--{if $sendo_flavour_idx===0}-->铁板上的猛火蹿起半尺高，Blasty 抡着锅铲把宵夜炒得香气四溢；Dante 守在布帘边擦拭烧蓝厨刀，善德将刚温好的热汤推到吧台前：「外头风急，先暖暖身子再看委托吧。」
+<!--{elseif $sendo_flavour_idx===1}-->Akane 正低头利落地替炖鱼挑净细刺，Sandy 摇着九尾折扇招呼过往熟客；后厨角落里恶德啪地合上记账本：「看清楚门道再接活，别把排档的招牌一块儿砸了。」
+<!--{elseif $sendo_flavour_idx===2}-->Albert 蹲在吧台底下叮叮当当调试老旧短波电台，Holly 竖着雪白长耳留神着洪流外的风声，Kiko 捧着刚摘的火种花在桌边团团转，差点撞翻调味罐。
+<!--{else}-->奔流的代码光带映着大排档暖黄的串灯，折叠桌旁热气腾腾。善德与恶德坐镇后厨，七名动物少年少女各司其职，在风暴降临前守着这一方烟火人间。<!--{/if}-->
+</p>
 <p>七项送行同时进行，不占普通任务名额。温柔送行四至六项可往幻境湾城，七项全达成可挑战真实湾城；请先完成全部七项。</p>
 <!--{loop $sendo_view $qid $task}-->
 <p><span class="yellow">{$task['title']}</span>：{$task['desc']}<br>

@@ -333,8 +333,10 @@ function  nparse_news($start = 0, $range = 0  ){//$type = '') {
 			$newsinfo .= "<li>{$hour}时{$min}分{$sec}秒，{$a}使<span class=\"yellow\">{$b}</span>的位置移动了！<br>\n";
 		}elseif($news == 'song') {
 			$newsinfo .= "<li>{$hour}时{$min}分{$sec}秒，<span class=\"yellow\">{$a}</span>在<span class=\"yellow\">{$b}</span>歌唱了<span class=\"red\">{$c}</span>。<br>\n";
-		}elseif($news == 'songshot') {
+		} elseif($news == 'songshot') {
 			$newsinfo .= "<li>{$hour}时{$min}分{$sec}秒，{$a}的《Moonlight Shadow》向远方送出枪声，{$b}受到{$c}点伤害，{$d}。<br>\n";
+		} elseif($news == 'sunisshining') {
+			$newsinfo .= "<li>{$hour}时{$min}分{$sec}秒，<span class=\"gold\">{$a}在【{$b}】唱响完整的《Sun Is Shining》，温暖的阳光化作永久的「阳光圣域」笼罩了整片区域！</span><br>\n";
 		}  elseif($news == 'itembuy') {
 			//$newsinfo .= "<li>{$hour}时{$min}分{$sec}秒，<span class=\"lime\">{$a}购买了{$b}</span><br>\n";
 			$newsinfo .= '';
@@ -359,15 +361,38 @@ function  nparse_news($start = 0, $range = 0  ){//$type = '') {
 		} elseif($news == 'addnpcs') {
 			$newsinfo .= "<li>{$hour}时{$min}分{$sec}秒，<span class=\"yellow\">{$b}名{$a}乱入战场！</span><br>\n";
 		} elseif($news == 'yinchui_bomb') {
-			$newsinfo.="<li>{$hour}时{$min}分{$sec}秒，<span class=\"yellow\">银锤引爆了战场上的埋雷，冲击波席卷了周围！</span><br>\n";
+			if($a === '烬锤') {
+				$bomb_pls = (isset($b) && $b !== '' && (isset($hplsinfo[3][(int)$b]) || isset($plsinfo[(int)$b]))) ? ('【'.($hplsinfo[3][(int)$b] ?? $plsinfo[(int)$b]).'】') : '湾城街区';
+				$newsinfo.="<li>{$hour}时{$min}分{$sec}秒，<span class=\"red\">烬锤在{$bomb_pls}布下了致命的白磷高热雷，灼人的火线封锁了街道！</span><br>\n";
+			} else {
+				$bomb_actor = !empty($a) ? $a : '银锤';
+				$newsinfo.="<li>{$hour}时{$min}分{$sec}秒，<span class=\"yellow\">{$bomb_actor}在战场上布下了压轴烟花埋雷，危险的火花正在暗处引燃！</span><br>\n";
+			}
 		} elseif($news == 'hongmu_retreat') {
 			$retreat_pls = (isset($b) && $b !== '' && isset($plsinfo[(int)$b])) ? "【{$plsinfo[(int)$b]}】" : '战场他处';
 			$newsinfo.="<li>{$hour}时{$min}分{$sec}秒，<span class=\"yellow\">红暮在受创后向{$retreat_pls}撤离，追逐战仍在继续。</span><br>\n";
-		} elseif(in_array($news,array('jiaotou_challenge','jiaotou_final','dissociation_enter','retro_jiaotou','dissociation_final'),true)) {
-			$ending_news=array('jiaotou_challenge'=>'八位红杀教头已接受挑战，散布在战场各处。','jiaotou_final'=>'八位教头全部败退。无月之影响起冰与炎的共鸣，红暮与蓝凝已到场。','dissociation_enter'=>'一位挑战者走进了湾城投影。七十五分钟的时空锚定已经启动。','retro_jiaotou'=>'历史残响已消退。旧红杀八位教头同时现身湾城。','dissociation_final'=>'旧红杀教头全部退场。寂山书院与东洲岛亮起了最后两道光。');
+		} elseif($news == 'dissociation_enter') {
+			$enter_who = !empty($a) ? $a : '一位挑战者';
+			$enter_mode = ($b === 'true') ? '<span class="red">真实湾城（模式ＥＸ）</span>' : '幻境湾城沙盘';
+			$newsinfo.="<li>{$hour}时{$min}分{$sec}秒，<span class=\"yellow\">{$enter_who}放下了外部武装，踏入{$enter_mode}！七十五分钟的时空锚定已经启动。</span><br>\n";
+		} elseif($news == 'animal_strip') {
+			$newsinfo.="<li>{$hour}时{$min}分{$sec}秒，<span class=\"lime\">{$a}在湾城投影中击败了{$b}！坐镇寂山书院的善德与恶德失去了【{$c}】的策应！</span><br>\n";
+		} elseif($news == 'kiko_wander_off') {
+			$newsinfo.="<li>{$hour}时{$min}分{$sec}秒，<span class=\"lime\">面对一再收手退让的{$a}，迷糊的{$b}高高兴兴地收工走出了湾城投影！善德与恶德失去了【天运】的庇佑！</span><br>\n";
+		} elseif($news == 'erc_luck_revive') {
+			$newsinfo.="<li>{$hour}时{$min}分{$sec}秒，<span class=\"yellow\">积蓄的【天运】在千钧一发之际偏转了死劫——{$a}毫发无损地重新站了起来！</span><br>\n";
+		} elseif($news == 'dissociation_p1') {
+			$extra_txt = !empty($d) ? ((int)$d > 0 ? "（时空锚定延长 {$d} 秒！）" : "（时空锚定缩短 ".abs((int)$d)." 秒！）") : '';
+			$newsinfo.="<li>{$hour}时{$min}分{$sec}秒，<span class=\"yellow\">{$a}击破了历史残响【{$b}】{$extra_txt}——下一道残响已在【{$c}】显现！</span><br>\n";
+		} elseif(in_array($news,array('jiaotou_challenge','jiaotou_final','retro_jiaotou','dissociation_final'),true)) {
+			$ending_news=array('jiaotou_challenge'=>(!empty($a)?$a.'递出了战书——':'').'八位红杀教头已接受挑战，散布在战场各处。','jiaotou_final'=>'八位教头全部败退。无月之影响起冰与炎的共鸣，红暮与蓝凝已身披决战外甲到场！','retro_jiaotou'=>'历史残响已尽数消退，速杀红利结算完毕！旧红杀八位教头同时现身湾城十区！','dissociation_final'=>'旧红杀教头全部退场。寂山书院与东洲岛同时亮起了最后两道跨维干涉的强光！');
 			$newsinfo.="<li>{$hour}时{$min}分{$sec}秒，<span class=\"yellow\">".$ending_news[$news]."</span><br>\n";
 		} elseif($news == 'secphase') {
-			$newsinfo .= "<li>{$hour}时{$min}分{$sec}秒，<span class=\"lime\">{$a}使用了挑战者之证，让3名幻影执行官加入了战场！打倒他们去获得ID卡来解除游戏吧！</span><br>\n";
+			if(function_exists('ending_routes_enabled') && ending_routes_enabled()) {
+				$newsinfo .= "<li>{$hour}时{$min}分{$sec}秒，<span class=\"lime\">{$a}使用了挑战者之印，朱鹮序列执行官「HOROU」「ORIHIME」「SAYA」已加入战场！击败她们夺取社员ID卡吧！</span><br>\n";
+			} else {
+				$newsinfo .= "<li>{$hour}时{$min}分{$sec}秒，<span class=\"lime\">{$a}使用了挑战者之印，让3名幻影执行官加入了战场！打倒他们去获得ID卡来解除游戏吧！</span><br>\n";
+			}
 		} elseif($news == 'thiphase') {
 			$newsinfo .= "<li>{$hour}时{$min}分{$sec}秒，<span class=\"lime\">{$a}触发了对虚拟现实的救济！虚拟意识已经在■■■■活性化！</span><br>\n";
 		} elseif($news == 'dfphase') {

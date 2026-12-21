@@ -207,7 +207,7 @@ function elevator_recipe_panel($p,$e) {
 function elevator_cabin_panel($p,$e,$at,$players) {
     $merchant=elevator_merchant($e,$at); $html='';
     if ($merchant && $merchant['hp']>0 && empty($merchant['clbpara']['hostile'])) {
-        $html.='<details id="el-shop"><summary>'.elevator_html($merchant['name']).' · 商品与情报</summary><p>每180秒换货。库存还会保留 '.max(0,$merchant['clbpara']['stock_until']-$at).' 秒。</p><div class="el-goods">';
+        $html.='<details id="el-shop"><summary>'.elevator_html($merchant['name']).' · 商品与情报</summary><p>'.elevator_html(elevator_merchant_voice($merchant['name'],'greet')).'</p><p class="el-muted">每180秒换货。库存还会保留 '.max(0,$merchant['clbpara']['stock_until']-$at).' 秒。</p><div class="el-goods">';
         foreach ($merchant['clbpara']['stock'] as $i=>$row) if ($row['count']>0) {
             $price=(int)ceil($row['price']*(!empty($p['clbpara']['elevator']['discount'])?.8:1));
             $html.='<div>'.elevator_item_label($row['item']).'<p>剩余 '.$row['count'].' · '.$price.'现金</p>'.elevator_button('购买','elevator_buy',array('value'=>$i,'stock'=>$merchant['clbpara']['stock_id'])).'</div>';
@@ -272,7 +272,16 @@ function elevator_ending_page() {
     $q=$db->query('SELECT * FROM '.$gtablepre.'elevator_results WHERE username='.elevator_sql($user['username']).' ORDER BY finished_at DESC LIMIT 1'); $result=$db->fetch_array($q);
     if ($result) {
         $d=elevator_decode($result['details']);
-        echo '<section class="el-card"><h2>'.array('escape'=>'你走出了那扇门','dead'=>'灯光仍为下一位亮着','quit'=>'这段行程暂且到这里')[$result['result']].'</h2><p>最深到达 '.(int)$result['depth'].' 层 · '.($result['phase']==='endless'?'无尽行程':'有限行程').' · 基础奖励 '.(int)$result['reward'].' 切糕'.($result['paid']?'（已入账）':'（等待结算）').'</p><p>新达成的成就奖励另计入账户。'.elevator_html(date('Y-m-d H:i:s',$result['finished_at'])).'</p></section>';
+        if ($result['result']==='escape') {
+            $ecopy=elevator_escape_copy((int)($d['floor']??0),!empty($d['perfect']));
+            $heading=$ecopy['title']; $afterglow='<p>'.elevator_html($ecopy['afterglow']).'</p>';
+        } else {
+            $heading=array('dead'=>'灯光仍为下一位亮着','quit'=>'这段行程暂且到这里')[$result['result']];
+            $afterglow=$result['phase']==='endless'
+                ? '<p>'.elevator_html((int)$result['direction']>0?'阁楼之上的舞台仍在没有观众的高处亮着灯，记下了你最后抵达的台词。':'钻探深处的银白微光安静合拢，替你保住了最终沉降的刻度。').'</p>'
+                : '';
+        }
+        echo '<section class="el-card"><h2>'.elevator_html($heading).'</h2>'.$afterglow.'<p>最深到达 '.(int)$result['depth'].' 层 · '.($result['phase']==='endless'?'无尽行程':'有限行程').' · 基础奖励 '.(int)$result['reward'].' 切糕'.($result['paid']?'（已入账）':'（等待结算）').'</p><p>新达成的成就奖励另计入账户。'.elevator_html(date('Y-m-d H:i:s',$result['finished_at'])).'</p></section>';
     } else echo '<p>这里还没有你的离场记录。<a href="game.php">返回当前行程</a></p>';
     echo elevator_honor_wall();
     echo '<section class="el-card"><h2>留在行程里的名字</h2><p>电梯常客 · 帧间行者 · 温柔的见证者 · 深渊来客 · 阁楼居民</p><p>荣誉称号会在符合条件的行程结算后加入账户，可从个人设置中选用。</p></section></main></body></html>';

@@ -4353,7 +4353,7 @@ return json_decode(<<<'FCG_CARDS'
     "def": 0,
     "hp": 0,
     "ops": "trap_set(on_enemy_big_card, emp_trap_5_3_6)",
-    "flavor": "对手憋了半天终于掏出高费大招，却被一发早就埋好的电磁脉冲当场瘫痪了全身义体与能量池！",
+    "flavor": "幽蓝电弧贴着潮湿的地砖无声炸开，蓄势已久的精密义体与重型武装在嗡鸣声中一齐熄火。",
     "unlimited": false,
     "art": "img/fcg/cards/241.png",
     "series": "vol3"
@@ -4389,7 +4389,7 @@ return json_decode(<<<'FCG_CARDS'
     "def": 0,
     "hp": 0,
     "ops": "field_domain(peep_room_2)",
-    "flavor": "搬个小马扎缩在监控大屏后面一边吃瓜一边偷师，对面每忙活一步，你手里的杀招就跟着便宜一分！",
+    "flavor": "监控墙后的折叠椅早已坐得发亮，屏幕那头的一举一动，都在漫长得近乎凝固的时钟滴答声里被摸得一清二楚。",
     "unlimited": false,
     "art": "img/fcg/cards/243.png",
     "series": "vol3"
@@ -4569,7 +4569,7 @@ return json_decode(<<<'FCG_CARDS'
     "def": 0,
     "hp": 0,
     "ops": "pierce_enemy(9); draw(1); clear_enemy_field(6, 9)",
-    "flavor": "管你盖的是阔剑地雷、毒秋刀鱼还是八禁死局，一发清场旋风卷过去全部拆成免费零件！",
+    "flavor": "剪断引线、卸下雷管、顺手把零件揣进工具袋——在真正的老手眼里，满地杀机不过是还没分类的备件箱。",
     "unlimited": false,
     "art": "img/fcg/cards/253.png",
     "series": "vol3"
@@ -4605,7 +4605,7 @@ return json_decode(<<<'FCG_CARDS'
     "def": 9,
     "hp": 12,
     "ops": "surge_match; lure; pierce(6); on_summon_dmg_enemy(8)",
-    "flavor": "“聚集的祈愿化作新生的闪耀之星！你此前倾泻出的每一张卡片、舍弃的每一枚零件，都已化作他零费降临的轰鸣引擎！”",
+    "flavor": "“聚集的祈愿化作新生的闪耀之星！沿途散落的每一枚废铁与残片，都在轰鸣的引擎声中重铸为破晓的锋芒！”",
     "unlimited": false,
     "art": "img/fcg/cards/255.png",
     "series": "vol3"
@@ -4677,7 +4677,7 @@ return json_decode(<<<'FCG_CARDS'
     "def": 0,
     "hp": 0,
     "ops": "gamble(pierce_enemy(19)); refactor(pierce_enemy(12))",
-    "flavor": "既然手里的牌卡着出不去，不如直接抓起它的脚踝当成重剑朝对面脸上狠狠抡过去！",
+    "flavor": "兵刃卷口了又怎样？荒野恶战从不讲究体面，脚边一切沉甸甸的残骸都能抡出开山裂石的风声。",
     "unlimited": false,
     "art": "img/fcg/cards/259.png",
     "series": "vol3"
@@ -4713,7 +4713,7 @@ return json_decode(<<<'FCG_CARDS'
     "def": 5,
     "hp": 10,
     "ops": "surge_hand; kill_monsters; pierce(5); on_summon_dmg_enemy(10)",
-    "flavor": "“当你在手牌里随着节拍连续甩出唱、跳、Rap 的连段后，这记憋了整整两年半的零费铁山靠，将连人带框一并撞碎！”",
+    "flavor": "“聚光灯下的鼓点一拍快过一拍，待最后一记重音落定，苦练两年半的肩背寸劲便伴随着破风声轰然撞出！”",
     "unlimited": false,
     "art": "img/fcg/cards/261.png",
     "series": "vol3"
@@ -4749,7 +4749,7 @@ return json_decode(<<<'FCG_CARDS'
     "def": 0,
     "hp": 0,
     "ops": "draw(2); refactor(add_energy(Y, 4); draw(1))",
-    "flavor": "与其花费用去读懂前任留下的天书，不如直接点下那个「弃牌」按钮——轰！全套能量与新牌瞬间到账！",
+    "flavor": "盯着满屏无人敢动的祖传乱码叹了口气，干脆拔掉旧盘推倒重来——机房警报响起前，新的架构早已轻装跑通。",
     "unlimited": false,
     "art": "img/fcg/cards/263.png",
     "series": "vol3"
@@ -4785,7 +4785,7 @@ return json_decode(<<<'FCG_CARDS'
     "def": 5,
     "hp": 8,
     "ops": "lure; rebirth_once; refactor(summon_self_or_heal(14))",
-    "flavor": "把它从手牌里扔进垃圾桶的那一秒，墓地里突然伸出一只绿光闪闪的机械手，直接零费诈尸跳上了牌桌！",
+    "flavor": "废铁堆深处忽然亮起两道刺眼的翠绿监视器微光——早该报废的残破机体撑起液压关节，在金属嘶鸣声中重新站了起来。",
     "unlimited": false,
     "art": "img/fcg/cards/265.png",
     "series": "vol3"
@@ -4821,7 +4821,7 @@ return json_decode(<<<'FCG_CARDS'
     "def": 0,
     "hp": 0,
     "ops": "surge_hand; gain_hp(self, 18); add_energy(ALL, 2); mirror_last_spell",
-    "flavor": "“在 233 服 5821 局里整整唱响了两万六千次歌声——你前面吟唱的每一道法术，都是在为这场零费终曲积蓄共鸣！”",
+    "flavor": "“在 233 服 5821 局里整整唱响了两万六千次歌声——风穿过开满雏菊的山坡，把方才消散的余音再一次温柔地唱遍全场。”",
     "unlimited": false,
     "art": "img/fcg/cards/267.png",
     "series": "vol3"
@@ -4857,7 +4857,7 @@ return json_decode(<<<'FCG_CARDS'
     "def": 6,
     "hp": 9,
     "ops": "upload_on_death(2); refactor(field_domain(digital_life_2))",
-    "flavor": "“肉体被击碎或是从手牌被舍弃，都不过是脱去了笨重的躯壳。当意识上传至场地区的那一刻，她将在数字宇宙中永生！”",
+    "flavor": "“躯壳的损毁不过是一次寻常的断电。当最后一道心电波形汇入幽蓝光纤，她便在永不落幕的数据星海中睁开了双眼。”",
     "unlimited": false,
     "art": "img/fcg/cards/269.png",
     "series": "vol3"
@@ -4893,7 +4893,7 @@ return json_decode(<<<'FCG_CARDS'
     "def": 0,
     "hp": 0,
     "ops": "surge_boost_hand(2); gain_atk_def(self, 4, 4); draw(1)",
-    "flavor": "一键下单流水线极速装配，让你手里捏着的所有重型大招瞬间提前出膛！",
+    "flavor": "深水货舱的液压门徐徐滑开，成排制式导弹与特供重械早已卸去保险，只等一声令下便倾泻出膛。",
     "unlimited": false,
     "art": "img/fcg/cards/271.png",
     "series": "vol3"
@@ -4929,7 +4929,7 @@ return json_decode(<<<'FCG_CARDS'
     "def": 0,
     "hp": 0,
     "ops": "gamble(add_energy(G, 4); add_energy(B, 3); gain_hp(self, 6))",
-    "flavor": "献祭掉手里多余的一张旧卡，直接从幻境底层root权限里榨出满溢的双色能量！",
+    "flavor": "幽绿的终端光标吞没了最后一行旧指令，古老的宣战贺词闪过屏幕，整座基地的备用反应堆随之轰然轰鸣。",
     "unlimited": false,
     "art": "img/fcg/cards/273.png",
     "series": "vol3"
@@ -5073,7 +5073,7 @@ return json_decode(<<<'FCG_CARDS'
     "def": 0,
     "hp": 0,
     "ops": "steal_stat(atk, 4); steal_stat(def, 4); mastery(Y, 4, steal_valkyrie_soul(2))",
-    "flavor": "“趁着漫天弹幕掩护，那位名叫『计划通行』的传奇大盗微微一笑，直接从高高在上的武神怀里把最核心的灵魂词条顺进了自己兜里！”",
+    "flavor": "“漫天喧嚣的弹幕遮住了神明的视线，等到尘埃落定，原本盘旋于武神枪尖的金芒早已在某人促狭的轻笑声中易主。”",
     "unlimited": false,
     "art": "img/fcg/cards/281.png",
     "series": "vol3"
@@ -5181,7 +5181,7 @@ return json_decode(<<<'FCG_CARDS'
     "def": 6,
     "hp": 10,
     "ops": "on_summon_dmg_enemy(9); mastery_deathnote(4, 20)",
-    "flavor": "“平时因为天然呆经常写错字，顶多只能拿书脊砸人；可一旦蓝色的算力达到极意，哪怕敌方帮手藏在潜伏暗影里也会被一行代码当场抹杀！”",
+    "flavor": "“平日总因拼错名字只能拿硬壳书脊敲人脑门；可当笔尖真正蘸满深蓝灵子、一字不差地落下真名时，再幽深的藏身暗影也护不住猎物的性命。”",
     "unlimited": false,
     "art": "img/fcg/cards/287.png",
     "series": "vol3"
@@ -5289,7 +5289,7 @@ return json_decode(<<<'FCG_CARDS'
     "def": 3,
     "hp": 7,
     "ops": "aura_cheat_miracle(2); on_summon_draw(2)",
-    "flavor": "「去他的看脸！」只要这位叛军首领坐在牌桌旁，你打出的所有奇迹与赌局将100%锁死最高档大成功！",
+    "flavor": "「去他的看天吃饭！」掀翻轮盘的赌徒将灌铅骰子重重拍在桌上——从这一刻起，所谓的奇迹不再仰仗运气，只听从她的指尖。",
     "unlimited": false,
     "art": "img/fcg/cards/293.png",
     "series": "vol3"
@@ -5325,7 +5325,7 @@ return json_decode(<<<'FCG_CARDS'
     "def": 0,
     "hp": 0,
     "ops": "miracle_gem(4, 8)",
-    "flavor": "再敲最后一锤！要是成了，咱们的攻防面板与驻场帮手当场飞升神装！",
+    "flavor": "炉火映红了铁匠布满血丝的双眼——再落最后一锤，要么化作满地碎晶，要么锻出震烁全场的绝世流光！",
     "unlimited": false,
     "art": "img/fcg/cards/295.png",
     "series": "vol3"
@@ -5361,7 +5361,7 @@ return json_decode(<<<'FCG_CARDS'
     "def": 6,
     "hp": 10,
     "ops": "lure; on_summon_jinx(3, 25, 5)",
-    "flavor": "“先送给对手一点甜头让他膨胀，只需等待短短一回合——那口跨越因果的绝命毒奶就会让他的攻势连同血条一起当场暴毙！”",
+    "flavor": "“嘴角微扬地送上一句『这局稳了』，被赞誉者尚在志得意满地扬刀疾进，脚下的气运却已在下一拍轰然塌陷。”",
     "unlimited": false,
     "art": "img/fcg/cards/297.png",
     "series": "vol3"
@@ -5397,7 +5397,7 @@ return json_decode(<<<'FCG_CARDS'
     "def": 0,
     "hp": 0,
     "ops": "sql_inject; draw(2); add_energy(ALL, 1); add_energy(Y, 2)",
-    "flavor": "“连击不够？余韵不对？极意没满？囤积缺牌？在这串神圣的注入语句面前，所有条件判断统统恒等于 TRUE！”",
+    "flavor": "“层层叠叠的门禁与严苛校验，在那串古老而荒谬的永真式面前形同虚设——随着回车落下，整座系统的绿灯在同一秒全部亮起。”",
     "unlimited": false,
     "art": "img/fcg/cards/299.png",
     "series": "vol3"
@@ -5433,7 +5433,7 @@ return json_decode(<<<'FCG_CARDS'
     "def": 7,
     "hp": 9,
     "ops": "lure; hoard_slides(3, 4)",
-    "flavor": "你手里捏着没打出去的牌越多，他的汇报材料就越厚实——用密不透风的公文黑话筑起叹息之墙！",
+    "flavor": "压在案头悬而未决的卷宗堆得越高，汇报时的护身套话就砌得越厚——密不透风的公文黑话足以挡下一切诘问。",
     "unlimited": false,
     "art": "img/fcg/cards/301.png",
     "series": "vol3"
@@ -5469,7 +5469,7 @@ return json_decode(<<<'FCG_CARDS'
     "def": 0,
     "hp": 0,
     "ops": "draw_safe(2); hoard_feast(4, 2)",
-    "flavor": "谁说满手牌抽卡会扣血？在囤积狂魔的粮仓里，手牌越满，恢复的生命与涌动的绿火就越澎湃！",
+    "flavor": "树洞深处整整齐齐码满了松果、肉干与草药罐，外头风雪再急，窝在粮堆里的家伙只管安心养精蓄锐。",
     "unlimited": false,
     "art": "img/fcg/cards/303.png",
     "series": "vol3"
@@ -5505,7 +5505,7 @@ return json_decode(<<<'FCG_CARDS'
     "def": 0,
     "hp": 0,
     "ops": "programmer_husband(2); draw(1)",
-    "flavor": "用最无懈可击的程序员布尔逻辑，当场把对面辛辛苦苦叠起来的最高属性与大怪攻击力强行改写成 1！",
+    "flavor": "字面意思严丝合缝、执行结果却令人血压飙升的死板逻辑——千钧重势撞上这句较真的条件判断，转眼就只剩下一颗孤零零的苹果。",
     "unlimited": false,
     "art": "img/fcg/cards/305.png",
     "series": "vol3"
@@ -5541,7 +5541,7 @@ return json_decode(<<<'FCG_CARDS'
     "def": 0,
     "hp": 0,
     "ops": "freeze_enemy_monster(4); weaken_enemy(5, 3); copy_enemy_last_card(2)",
-    "flavor": "面对一段毫无感情的八股文解析，对手的帮手当场尴尬得原地冻结，连刚才使出的招式都被你原样复刻并减费顺走了！",
+    "flavor": "字正腔圆的机械女声一板一眼地拆解着冷笑话，空气瞬间尴尬得结出冰碴，连方才惊艳的绝招也在复读声里变得索然无味。",
     "unlimited": false,
     "art": "img/fcg/cards/307.png",
     "series": "vol3"
@@ -5577,7 +5577,7 @@ return json_decode(<<<'FCG_CARDS'
     "def": 0,
     "hp": 0,
     "ops": "pierce_enemy(11); gain_hp(self, 12); rewind_last_played(2)",
-    "flavor": "把刚刚打出去的王牌连同流失的生命一起倒放回手里，顺便减费再糊对面一脸！",
+    "flavor": "磁带吱呀倒卷，飞溅的火花与流失的气力顺着失真的怪诞唱腔一帧帧退回原位，蓄满余势的下一击已在掌心重聚。",
     "unlimited": false,
     "art": "img/fcg/cards/309.png",
     "series": "vol3"
@@ -5901,7 +5901,7 @@ return json_decode(<<<'FCG_CARDS'
     "def": 2,
     "hp": 5,
     "ops": "pierce(2); on_summon_gain_atk(3)",
-    "flavor": "「对幻境使用受王拳吧！」不管对手端着什么神兵利器，先用最纯粹的肉体铁拳把整个牌桌的攻击基数硬生生砸高一截！",
+    "flavor": "「对幻境使用受王拳吧！」哪怕对手端着削铁如泥的神兵，这记毫无花巧的血肉重拳也照样能迎着锋芒砸出震耳欲聋的气爆。",
     "unlimited": false,
     "art": "img/fcg/cards/327.png",
     "series": "vol4"
@@ -6693,7 +6693,7 @@ return json_decode(<<<'FCG_CARDS'
     "def": 0,
     "hp": 0,
     "ops": "surge_boost_hand(1); add_energy(B, 4); gain_hp(self, 1); relay(B, 2, gain_hp(self, 7); clean_self_poison)",
-    "flavor": "催动灵武最怕体力见底与高伤反噬——仰头灌下一整罐苦药回满蓝条，手里的全套符卡又能一口气接着甩！",
+    "flavor": "催动高阶灵武最忌气血亏空——仰头灌下一整罐浓苦药汤压住反噬的眩晕，指间黯淡的符纸便再度亮起幽蓝锋芒。",
     "unlimited": false,
     "art": "img/fcg/cards/371.png",
     "series": "vol4"
@@ -7017,7 +7017,7 @@ return json_decode(<<<'FCG_CARDS'
     "def": 0,
     "hp": 0,
     "ops": "wish_summon; relay(Y, 2, gain_barrier(self, 8); add_energy(B, 2)); refactor(draw(1); add_energy(B, 1))",
-    "flavor": "喂它几枚闲置的衍生物筹码，捧着大碗猛炫的蓝鲸少女就会为你吐出一个惊天动地的奇迹帮手——保质期一回合，梦醒就散！",
+    "flavor": "把零散的发光筹码推进碗边，捧碗大嚼的深海少女便满足地吐出一圈湛蓝泡泡，泡沫中浮现的伟岸虚影足以替你挡下一场惊涛骇浪。",
     "unlimited": false,
     "art": "img/fcg/cards/389.png",
     "series": "vol4"
@@ -7053,7 +7053,7 @@ return json_decode(<<<'FCG_CARDS'
     "def": 2,
     "hp": 5,
     "ops": "lure; escort; on_summon_gain_def(1); refactor(add_energy(Y, 3); gain_def(self, 2))",
-    "flavor": "既能并入前排充当密不透风的贴身肉盾，也能随时按理财条款折现成沉甸甸的金色周转资金！",
+    "flavor": "墨镜与防弹西装背后是明码标价的职业操守——进可贴身挡下致命冷枪，退可按违约条款立结一笔丰厚的周转金。",
     "unlimited": false,
     "art": "img/fcg/cards/391.png",
     "series": "vol5"
@@ -7125,7 +7125,7 @@ return json_decode(<<<'FCG_CARDS'
     "def": 0,
     "hp": 0,
     "ops": "gain_def(self, 3); shield_slam(9); relay(G, 2, gain_hp(self, 5); bonus_amp(6)); refactor(add_energy(G, 2); add_energy(W, 2))",
-    "flavor": "吃饱喝足的守卫连举盾撞人都带着双倍底气；就算来不及开饭，整箱战备粮草也能随时拆成白绿双色后勤补给！",
+    "flavor": "吃饱喝足的守夜班组连举盾迎敌都带着十足底气；就算战况紧急顾不上开饭，成箱封存的军粮也是最可靠的后勤支柱。",
     "unlimited": false,
     "art": "img/fcg/cards/395.png",
     "series": "vol5"
@@ -7161,7 +7161,7 @@ return json_decode(<<<'FCG_CARDS'
     "def": 0,
     "hp": 0,
     "ops": "mirror_last_spell; relay(G, 2, gain_barrier(self, 7); clean_self_poison)",
-    "flavor": "异界来客不仅能将你刚使出的招式原样奉还——只要他手里攥着对路的异色能源，甚至能把你没来得及接通的隐藏后招一并满配打穿！",
+    "flavor": "雾气对岸的身影踩着与你分毫不差的步点抬手——更可怕的是，你招式里那截未曾走完的后手变招，也在那面水镜中悄然补全。",
     "unlimited": false,
     "art": "img/fcg/cards/397.png",
     "series": "vol5"
@@ -7197,7 +7197,7 @@ return json_decode(<<<'FCG_CARDS'
     "def": 0,
     "hp": 0,
     "ops": "gain_def(self, 2); gain_barrier(self, 2); resonance(B, draw(1)); relay(B, 2, gain_barrier(self, 4); freeze_enemy_monster(2))",
-    "flavor": "上一拍还是专注灵术的控场法师，下一秒便借着晶璧余韵无缝「转业」成冰封敌阵的重装铁壁！",
+    "flavor": "指尖尚未散去的湛蓝灵光顺着六棱晶面瞬间凝实，方才还在远距离咏唱的术士，转眼已披上霜甲稳稳屹立于阵线最前方。",
     "unlimited": false,
     "art": "img/fcg/cards/399.png",
     "series": "vol5"
@@ -7233,7 +7233,7 @@ return json_decode(<<<'FCG_CARDS'
     "def": 0,
     "hp": 0,
     "ops": "endure_lethal; gain_atk(self, 2); mastery(W, 4, add_energy(B, 4); gain_def(self, 1)); relay(B, 2, strike_artillery(12))",
-    "flavor": "「过去的寻星者，今日的领航星。」当纯白心之力攀至极意灌满湛蓝星轨，纵使身陷绝境也能锁住最后一滴血，双手抡起星月钥刃越过前排重盾轰出领航一斩！",
+    "flavor": "「过去的寻星者，今日的领航星。」纵使身处至暗绝境，只要柄尾的星坠仍在微光中轻响，双手高举的钥刃便能划破重重铁幕，劈开通往黎明的航迹。",
     "unlimited": false,
     "art": "img/fcg/cards/401.png",
     "series": "vol5"
@@ -7305,7 +7305,7 @@ return json_decode(<<<'FCG_CARDS'
     "def": 0,
     "hp": 0,
     "ops": "gain_def(self, 6); draw(1); relay(ALL, 7, countdown(2, lose_hp(enemy, 99)))",
-    "flavor": "唯有倾注五色齐聚的浩瀚秘能，那扇横卧于走廊尽头的巨门才会缓缓立起——待下一回合机括彻底咬合，门后洞开的虚无将直接抹去对手九十九点生命！",
+    "flavor": "唯有五色流光在锁孔中尽数归位，横卧于长廊尽头的沉重巨门才会徐徐立起——待最后一环机括轰然咬合，门扉后洞开的纯白终局将吞没世间一切虚妄。",
     "unlimited": false,
     "art": "img/fcg/cards/405.png",
     "series": "vol5"
@@ -7377,7 +7377,7 @@ return json_decode(<<<'FCG_CARDS'
     "def": 2,
     "hp": 6,
     "ops": "on_summon_disarm(5); sunder(1); refactor(add_energy(W, 3); gain_atk(self, 2))",
-    "flavor": "进场一记闷棍直接把对手攒了一整套的临时爆发清零；要是不急着叫人站场，随手拎起棍子热个身也能白涨两点实打实的拳劲！",
+    "flavor": "巷战从不给对手摆架势蓄力的工夫——迎面一记裹着红布的闷棍敲麻手腕，再把拆下来的配重铁芯攥进掌心，出拳便又沉了三分。",
     "unlimited": false,
     "art": "img/fcg/cards/409.png",
     "series": "vol5"
@@ -7413,7 +7413,7 @@ return json_decode(<<<'FCG_CARDS'
     "def": 0,
     "hp": 0,
     "ops": "strike(6); strike(6); resonance(Y, strike_boost(3)); relay(Y, 2, strike(7); combo(2, draw(1)))",
-    "flavor": "黄咔起拍、红咚重落！只要踩准上一张黄牌的余韵鼓点再接通金黄转接，三连重槌敲完还能顺势摸起下一段乐谱！",
+    "flavor": "黄咔清脆起拍，红咚如雷重落！双槌在鼓面上敲出密不透风的疾风连段，金红交织的残影中早已翻开了下一章激昂曲谱。",
     "unlimited": false,
     "art": "img/fcg/cards/411.png",
     "series": "vol5"
@@ -7449,7 +7449,7 @@ return json_decode(<<<'FCG_CARDS'
     "def": 0,
     "hp": 0,
     "ops": "surge_hand; strike_artillery(8); pierce_enemy(3); relay(Y, 2, strike_boost(1); tick_countdown(2))",
-    "flavor": "「别等过场动画了，直接下一层！」随着金色电弧强行合拢电梯门，连场地区慢吞吞的倒数引信都被硬生生快进了一整回合！",
+    "flavor": "「别磨蹭了，直接下一层！」指尖连叩磨亮的关门键，铁艺轿厢伴随着刺目的金色电弧轰然下坠，连井道外悬停的秒针都被甩出了残影。",
     "unlimited": false,
     "art": "img/fcg/cards/413.png",
     "series": "vol5"
@@ -7485,7 +7485,7 @@ return json_decode(<<<'FCG_CARDS'
     "def": 0,
     "hp": 0,
     "ops": "sunder_enemy(3); strike(10); resonance(B, gain_atk(self, 2)); relay(B, 2, pierce_enemy(6); gain_barrier(self, 4))",
-    "flavor": "谁说只能二选一？左手承接湛蓝余韵淬炼锋芒，右手拧动赤红剑钥正面破甲，两把钥匙一并插进锁孔才是真结局路线！",
+    "flavor": "谁说分岔口只能二选一？左手握紧刺骨的苍蓝霜匙，右手拧动滚烫的赤红火钥——双锁齐开之处，通往深渊的暗门豁然洞开。",
     "unlimited": false,
     "art": "img/fcg/cards/415.png",
     "series": "vol5"
@@ -7521,7 +7521,7 @@ return json_decode(<<<'FCG_CARDS'
     "def": 0,
     "hp": 0,
     "ops": "lose_hp(self, 5); strike(17); mastery(R, 4, add_energy(G, 4); gain_atk(self, 2)); relay(G, 2, endure_lethal; gain_hp(self, 8))",
-    "flavor": "先拿滚烫心血换一记一百七十倍率的搏命重轰，再用赤红极意泵出的翠绿生机当场触发根性锁血、把掉的血一口气全奶回来！",
+    "flavor": "臂上的赤红码纹灼得血肉嗤嗤作响——以骨血为薪轰出搏命一击的刹那，绝境中奔涌回流的翠绿生机又将濒临溃散的躯体硬生生拽回人间。",
     "unlimited": false,
     "art": "img/fcg/cards/417.png",
     "series": "vol5"
@@ -7557,7 +7557,7 @@ return json_decode(<<<'FCG_CARDS'
     "def": 0,
     "hp": 0,
     "ops": "clear_enemy_field(2, 2); sunder_enemy(2); gamble(pierce_enemy(9); add_energy(B, 2)); resonance(B, strike_artillery(8)); relay(B, 2, gain_atk(self, 2); draw(1))",
-    "flavor": "「斯诺刚塞给你的废卡还攥在手里占格子？统统按清仓价折算成火力轰出去——顺便把对面那栋没办施工证的违章场地也给我拆了！」",
+    "flavor": "「斯诺塞给你的破烂还攥在手里占地方？统统按清仓价折成火力轰出去——顺便把对面那栋没办施工证的违章建筑也给我拆了！」",
     "unlimited": false,
     "art": "img/fcg/cards/419.png",
     "series": "vol5"
@@ -7593,7 +7593,7 @@ return json_decode(<<<'FCG_CARDS'
     "def": 0,
     "hp": 0,
     "ops": "miracle_ga01(2); strike(8); relay(W, 2, lock_miracle; strike_boost(2); followup(10))",
-    "flavor": "她自己大概是被鞋带绊了一跤才按下的起爆键，可在二十五点破表直觉与纯白调度加持下，这记荒唐指令偏偏连人带帮手一锅端得严丝合缝！",
+    "flavor": "她多半只是被松开的鞋带绊了一跤才按下了起爆钮——谁知那道看似荒谬绝伦的坐标，偏偏分毫不差地落在了敌阵最致命的死穴上。",
     "unlimited": false,
     "art": "img/fcg/cards/421.png",
     "series": "vol5"
@@ -7629,7 +7629,7 @@ return json_decode(<<<'FCG_CARDS'
     "def": 1,
     "hp": 3,
     "ops": "stealth; on_summon_search(strike, 1); aura_jojo_grow(2)",
-    "flavor": "「你退后，这里交给大人们了的说！」藏在暗影里的猫耳向导耳朵一抖，你每打出一串连招或异色配合，她蓄势待发的爆裂利爪就更疼一分！",
+    "flavor": "「你退后，这里交给大人们了的说！」伏在街角阴影里的毛绒耳朵轻轻一抖，顺着同伴交错亮起的信号微光，悄悄磨亮了袖中的利爪。",
     "unlimited": false,
     "art": "img/fcg/cards/423.png",
     "series": "vol5"
@@ -7665,7 +7665,7 @@ return json_decode(<<<'FCG_CARDS'
     "def": 0,
     "hp": 2,
     "ops": "ephemeral; on_summon_evade(1); death_booby_trap(2); refactor(add_energy(B, 3); vuln_enemy(4))",
-    "flavor": "露面先晃一记残影替你挡刀，一擦着皮毛立刻「吓我一跳释放跑路」，临走还不忘在原地留下一颗高能诡雷！",
+    "flavor": "披风一掀晃出半道虚影替同伴偏开刀锋，刚擦着一点火星便怪叫着翻窗溜之大吉，只留下一窝滴答作响的弹簧礼盒。",
     "unlimited": false,
     "art": "img/fcg/cards/425.png",
     "series": "vol5"
@@ -7701,7 +7701,7 @@ return json_decode(<<<'FCG_CARDS'
     "def": 0,
     "hp": 0,
     "ops": "lose_hp(self, 3); gamble(pierce_enemy(12); vuln_enemy(5)); relay(R, 2, set_wotosi_trap_if_empty(2); pierce_enemy(3))",
-    "flavor": "孤注一掷凑齐四猛男合体磁场威压，正面震出对手一身破绽还不算完——红能一接，当场把这尊一击必杀级的彩虹大陷阱埋进暗处，谁敢拍大牌就等着被四张硬汉大脸迎面创飞！",
+    "flavor": "四件画风突变的自恋凶器在虹光中强行合体，不仅正面震得人心神失守，转身还往拐角埋下了一座随时会弹脸的精神重雷。",
     "unlimited": false,
     "art": "img/fcg/cards/427.png",
     "series": "vol5"
@@ -7737,7 +7737,7 @@ return json_decode(<<<'FCG_CARDS'
     "def": 0,
     "hp": 0,
     "ops": "gain_atk(self, 1); vuln_enemy(5); resonance(G, gain_atk(self, 1)); relay(G, 2, gain_monster_stats(2, 1, 2); followup(8)); refactor(gain_atk(self, 2))",
-    "flavor": "「收到请回复！」一声清脆提示音不仅敲出对手一身破绽，更把蹲在场上的帮手吓得浑身一激灵，当场加班追上去猛揍一轮！",
+    "flavor": "「收到请立刻回复！」刺耳的深夜提示音毫无征兆地炸响，不仅震得对面手脚发慌，连原本准备歇口气的搭档都条件反射地跳起来加了一轮急班。",
     "unlimited": false,
     "art": "img/fcg/cards/429.png",
     "series": "vol5"
@@ -7773,7 +7773,7 @@ return json_decode(<<<'FCG_CARDS'
     "def": 0,
     "hp": 0,
     "ops": "steal_energy(4); draw(1); mastery(Y, 4, add_energy(G, 4); steal_energy(2)); relay(G, 2, gain_hp(self, 8); clean_self_poison)",
-    "flavor": "既然对面攒着一肚子最大池能量迟迟不肯决出胜负，那不如按幻境老规矩——连盘带糕一口气全替他笑纳进肚，顺便补满元气！",
+    "flavor": "既然奖池边上的看客迟迟不肯落子分出胜负，那不如照着老规矩——端起金盘连蜜糖带坚果一口气笑纳进肚，只留下一声满足的饱嗝。",
     "unlimited": false,
     "art": "img/fcg/cards/431.png",
     "series": "vol5"
@@ -7809,7 +7809,7 @@ return json_decode(<<<'FCG_CARDS'
     "def": 0,
     "hp": 0,
     "ops": "draw(1); add_energy(Y, 2); gain_def(self, 1); relay(B, 2, field_domain(baycity_park_2)); refactor(add_energy(W, 3); add_energy(B, 1))",
-    "flavor": "湛蓝规划网格一经接通，杂乱街景瞬间拔地化作水清树茂的数据公园，每回合末自动为你补齐最紧缺的那一门能量！",
+    "flavor": "湛蓝的规划网格掠过杂乱堆叠的街角，锈铁与瓦砾如退潮般隐去，澄澈的湖水与整齐的树影在万家灯火间次第点亮。",
     "unlimited": false,
     "art": "img/fcg/cards/433.png",
     "series": "vol5"
@@ -7917,7 +7917,7 @@ return json_decode(<<<'FCG_CARDS'
     "def": 1,
     "hp": 3,
     "ops": "stealth; rebirth_once; aura_nine_lives(2)",
-    "flavor": "肩头趴着灰布小耗子的粉白灵猫俏皮地晃了晃尾巴——无论是她自己浴火重生，还是瞬身同伴功成身退，都会化作充盈牌桌的白绿生机！",
+    "flavor": "肩头趴着灰布小耗子的粉白灵猫俏皮地晃了晃尾巴——每一次铃音在硝烟中重新摇响，散落的微光都会化作抚平伤痛的温润生机。",
     "unlimited": false,
     "art": "img/fcg/cards/439.png",
     "series": "vol5"
@@ -7953,7 +7953,7 @@ return json_decode(<<<'FCG_CARDS'
     "def": 2,
     "hp": 4,
     "ops": "escort; growth(1, 1, 1); on_summon_gain_hp(3); refactor(add_energy(W, 2); add_energy(R, 2))",
-    "flavor": "留在场上能融入主战帮手节节生长，留在手里又能随手拆解回炉，化作精纯的白银与赤火双色元素结晶！",
+    "flavor": "温润的沃土既能覆上同伴肩头化作节节攀升的藤甲，也能在掌心一握间重新散作金铁与赤火的本源碎晶。",
     "unlimited": false,
     "art": "img/fcg/cards/441.png",
     "series": "vol5"
@@ -7989,7 +7989,7 @@ return json_decode(<<<'FCG_CARDS'
     "def": 0,
     "hp": 0,
     "ops": "disarm_enemy(4); gain_hp(self, 7); relay(W, 2, gain_barrier(self, 6); gain_def(self, 1))",
-    "flavor": "「请务必握满三秒钟！」满溢的治愈应援力一旦接通纯白圣辉，溢出的生机当场凝成一层刀枪不入的超量护盾！",
+    "flavor": "「请务必握满三秒钟！」台下挥舞的翠绿与纯白光海汇成一片耀眼屏障，连扑面而来的硝烟都被这份过分炽热的应援挡在了圈外。",
     "unlimited": false,
     "art": "img/fcg/cards/443.png",
     "series": "vol5"
@@ -8025,7 +8025,7 @@ return json_decode(<<<'FCG_CARDS'
     "def": 0,
     "hp": 0,
     "ops": "hoard_extract(1, 3); relay(W, 2, draw_safe(1); set_evade(self, 1))",
-    "flavor": "手里囤的宝贝越多，撤离时的护体底气就越足——白烟信号弹一拉，既能稳稳多捞一件物资不爆牌，还能擦着追兵刀尖潇洒脱出！",
+    "flavor": "怀里的安全箱塞得越沉，迈向撤离点的脚步就越稳——纯白烟幕弹在脚边嘶嘶拉响，赶在追兵刀锋落下前顺手还捞走了最后一件战利品。",
     "unlimited": false,
     "art": "img/fcg/cards/445.png",
     "series": "vol5"
@@ -8097,7 +8097,7 @@ return json_decode(<<<'FCG_CARDS'
     "def": 0,
     "hp": 0,
     "ops": "clean_self_poison; gain_hp(self, 7); add_energy(ALL, 1); relay(ALL, 1, add_energy(ALL, 1); draw(1); surge_boost_hand(1))",
-    "flavor": "只要五色底料齐全再使劲摇匀一轮，一口闷下不仅百毒尽消，连满手大招的启动费用都跟着顺畅了一整拍！",
+    "flavor": "五种截然不同的基底在冰块撞击声中摇成璀璨虹彩，仰头一饮而尽，淤积的沉疴与滞涩的气息都在清冽的气泡声里一扫而空。",
     "unlimited": false,
     "art": "img/fcg/cards/449.png",
     "series": "vol5"
@@ -8169,7 +8169,7 @@ return json_decode(<<<'FCG_CARDS'
     "def": 0,
     "hp": 0,
     "ops": "surge_hand; strike_artillery(12); gain_hp(self, 5); mastery(G, 4, gain_atk_def(self, 2, 2)); relay(R, 4, gain_atk(self, 2); followup(10); strike_artillery(12))",
-    "flavor": "当翠绿极意与四点赤红怒火双锁齐开，幕后的少女终于松开束缚——挣碎枷锁的暴走羽翼将携驻场同伴掀起毁天灭地的三段越线狂袭！",
+    "flavor": "生机与怒火冲断了最后一根锈蚀的铁栏，沉重的脚镣应声崩裂——染血的羽翼掠过天际，带着积郁已久的风暴直扑敌阵深处。",
     "unlimited": false,
     "art": "img/fcg/cards/453.png",
     "series": "vol5"
@@ -8205,7 +8205,7 @@ return json_decode(<<<'FCG_CARDS'
     "def": 2,
     "hp": 4,
     "ops": "lure; on_summon_barrier(4); freeze_on_summon(1); aura_barrier_battery(2)",
-    "flavor": "平日里戴着耳机摆大拇指的散漫主播，真到了守护幻境底线的关头，身前那道生生不息的心墙符盾能把整支快攻大军冻在门外！",
+    "flavor": "平日里戴着耳机比大拇指的散漫身影，真到了退无可退的底线关头，身前层层亮起的六边形湛蓝心墙便绝不会放过半步僭越。",
     "unlimited": false,
     "art": "img/fcg/cards/455.png",
     "series": "vol5"
@@ -8241,7 +8241,7 @@ return json_decode(<<<'FCG_CARDS'
     "def": 1,
     "hp": 4,
     "ops": "stealth; on_summon_vuln(5); refactor(add_energy(G, 3); draw(1))",
-    "flavor": "潜伏暗处一照便揭出五点致命破绽；若战局需要转线，随手将探测仪解构拆解，当场就能换回满格翠绿能源与新战术手牌！",
+    "flavor": "幽蓝镜片在暗影中轻轻一闪，再严密的甲胄也藏不住结构深处的裂隙；哪怕将整枚镜组随手拆散，精密的元件也足以改拼成下一套应急方案。",
     "unlimited": false,
     "art": "img/fcg/cards/457.png",
     "series": "vol5"
@@ -8277,7 +8277,7 @@ return json_decode(<<<'FCG_CARDS'
     "def": 0,
     "hp": 0,
     "ops": "draw(1); add_energy(B, 2); mastery(B, 4, add_energy(G, 4); add_energy(R, 3)); relay(G, 2, clean_self_poison; gain_hp(self, 4); surge_boost_hand(1))",
-    "flavor": "纯蓝魔力一旦修至极意四阶，单核牌组也能凭空涌出澎湃的翠绿与赤红法力——接通生机回路后更是全手减费、万法归宗！",
+    "flavor": "深澈如海的苍蓝灵子在书页间流转相生，悄然催发出草木的苍翠与炉火的赤红——五行首尾相衔的刹那，晦涩的万千术式皆如呼吸般水到渠成。",
     "unlimited": false,
     "art": "img/fcg/cards/459.png",
     "series": "vol5"
@@ -8313,7 +8313,7 @@ return json_decode(<<<'FCG_CARDS'
     "def": 0,
     "hp": 0,
     "ops": "gamble(miracle_elevator(2)); relay(G, 2, lock_miracle; gain_hp(self, 7))",
-    "flavor": "交出手头最不起眼的一张旧牌当作车票吧；倘若以翠绿生机应答那道温柔的旧梦谜语，电梯门开时必定为你奉上最圆满的奇迹馈赠。",
+    "flavor": "把用旧的零碎信物轻轻放进托盘当作车票吧；循着那段温柔的口哨声应和一缕新绿，锈迹斑斑的铁艺门扉滑开时，自会映出意料之外的微光。",
     "unlimited": false,
     "art": "img/fcg/cards/461.png",
     "series": "vol5"
@@ -8349,7 +8349,7 @@ return json_decode(<<<'FCG_CARDS'
     "def": 0,
     "hp": 0,
     "ops": "pierce_enemy(8); resonance(Y, pierce_enemy(4)); relay(Y, 2, gain_barrier(self, 6); followup(9)); refactor(add_energy(Y, 2); add_energy(B, 2))",
-    "flavor": "电反的仿生机械羊展开金黄电磁中继，白凰扬起灵杖撑开隔子炮架符盾——双教头联手校准之下，驻场帮手也将化作越过重盾的直击重炮！",
+    "flavor": "机械绵羊在街角展开金黄色的电磁中继网，摇铃声中升起的灵符化作澄澈透镜——双轨交汇之处，雷霆一击已越过重重掩体直指本阵。",
     "unlimited": false,
     "art": "img/fcg/cards/463.png",
     "series": "vol5"
@@ -8385,7 +8385,7 @@ return json_decode(<<<'FCG_CARDS'
     "def": 0,
     "hp": 0,
     "ops": "surge_hand; pierce_enemy(9); combo(3, freeze_enemy_monster(2)); relay(W, 2, pierce_enemy(7); set_evade(self, 1))",
-    "flavor": "连拍三卡凑齐三段禁忌参数当场冻住全场——再接通两格纯白登出权限，炸完一记贯穿重击便化作白光残影潇洒跑路！",
+    "flavor": "三段禁忌指令在清脆的回车声中严丝合缝地拼齐，四周的时间仿佛随寒流一并凝固——待纯白登出光柱轰然落下，原地早已只剩一缕潇洒的残影。",
     "unlimited": false,
     "art": "img/fcg/cards/465.png",
     "series": "vol5"
@@ -8421,7 +8421,7 @@ return json_decode(<<<'FCG_CARDS'
     "def": 0,
     "hp": 0,
     "ops": "gain_barrier(self, 4); mystery_upgraded_zero_cost; resonance(R, draw(1)); relay(R, 2, surge_boost_hand(1); pierce_enemy(4))",
-    "flavor": "「哎呀，给小家伙的试手包里怎么不小心塞进一张零费满级闪卡呢～趁露比还没查完账，快连着红蓝折扣一起拍出去玩吧！」",
+    "flavor": "「哎呀，给小家伙准备的试手包里，怎么不小心混进了一张亮晶晶的珍藏涂鸦呢～嘘，趁露比还没核对完账本，快揣进袖子里拿去玩吧！」",
     "unlimited": false,
     "art": "img/fcg/cards/467.png",
     "series": "vol5"
@@ -8457,7 +8457,7 @@ return json_decode(<<<'FCG_CARDS'
     "def": 0,
     "hp": 0,
     "ops": "draw(1); weaken_enemy(1, 1); relay(Y, 2, sql_inject; add_energy(Y, 3)); refactor(add_energy(Y, 3); add_energy(B, 1))",
-    "flavor": "这位身形娇小的道士拉高红围巾、指尖轻弹符纸——只要金黄电弧一接通，本回合无论是连击、余韵、极意、奇迹还是囤积，所有苛刻门槛统统当场视作圆满达成！",
+    "flavor": "娇小的电子道士拉高红围巾、指尖轻弹符纸——金黄电弧顺着朱砂回路一闪而过，一切繁琐严苛的仪轨门禁便在一瞬之间尽数视作礼成。",
     "unlimited": false,
     "art": "img/fcg/cards/469.png",
     "series": "vol5"

@@ -2677,6 +2677,22 @@ $cskills = Array
 
 require config('club23skills',1);
 require config('club24skills',1);
+foreach(Array(
+	'c24_verdict' => '「是乘胜追击还是当场吃瘪，全看这颗六面骰落地的脾气。」',
+	'c24_roulette' => '「转轮咔哒一响，枪口前面和后面总得倒下一个。」',
+	'c24_gamble' => '「护甲再厚也挡不住天意——前提是天意今天站在你这边。」',
+	'c24_reforge' => '「在叛军的铁砧上，神兵与废铁之间只隔着一次投掷。」',
+	'c24_allin' => '「把成长的筹码全部推上赌桌，赢了翻倍，输了倒贴！」',
+) as $c24_fid => $c24_fline) {
+	if(isset($cskills[$c24_fid]['desc'])) {
+		$cskills[$c24_fid]['desc'] = '<span class="grey">'.$c24_fline.'</span><br>'.$cskills[$c24_fid]['desc'];
+	}
+}
+if(isset($cskills['c24_allin'])) {
+	$cskills['c24_allin']['desc'] = str_replace('当前开关：[^skillpara|c24_allin-active^]（0关闭、1开启）。', '[^skill-active^]', $cskills['c24_allin']['desc']);
+	$cskills['c24_allin']['pvars'] = Array('skill-active');
+}
+unset($c24_fid, $c24_fline);
 require config('club25skills',1);
 require config('fcgskills',1);
 require config('ending_skills',1);

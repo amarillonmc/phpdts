@@ -14,7 +14,7 @@ $ruleset_stories['RAIDCAGEDBIRD'] = Array(
 			<div class="story-content">
 				<h3>这次不是通常的大逃杀</h3>
 				<p>开场广播被一阵刺耳的数据噪声切断。屏幕重新亮起时，出现在上面的不是执行官，而是芙蓉。</p>
-				<p>“听好。笼中鸟已经脱离韩如雪的控制——她进来的时候，执行官就被抹掉了。生存、解禁、解离，那些旧路线全都不要再想。”</p>
+				<p>“听好。笼中鸟已经脱离电掣的某个天才黑客的控制——她进来的时候，执行官就被抹掉了。生存、解禁、解离，那些旧路线全都不要再想。”</p>
 				<p><span class="yellow">搜打撤：</span>打破地图上的容器，收纳宝藏并在仍有命的时候撤离。</p>
 				<p><span class="yellow">平息笼中鸟：</span>找到我指定的材料，在隐藏地点【代码源流】转化为封印数据，再部署传送进来的三件装置部件。</p>
 				<p class="story-note">“她会追逐报应点数高的人。看见她停下来充能，就立刻离开那张地图。”</p>
@@ -54,20 +54,23 @@ $ruleset_story_pages['RAIDCAGEDBIRD'] = Array(
 		'连斗结束后，会场中已经找不到任何活着、也尚未撤离的玩家。<br><br>封印流程无人完成，笼中鸟继续在空荡的地图间回收最后一点报应。',
 		'<span class="red b">■ NO SURVIVORS ■</span><br><br><span class="grey">芙蓉切断了通信。无人幸存。</span>',
 	),
+	'extract' => Array(
+		'折跃光束收拢，你的信号已安全脱离失控会场。<br><br>遥测终端切回场外频道，你带出的回收账本已被后勤封存登记。',
+		'<span class="evergreen b">■ EXTRACTION COMPLETE：安全撤离 ■</span><br><br><span class="grey">芙蓉的通讯仍在继续引导场内幸存者，而你已经带着战利品全身而退。</span>',
+	),
 	'end8_winner' => Array(
 		'第三件装置部件在指定地点展开。遍布地图的封印坐标同时响应，白色数据链从【代码源流】贯穿会场，把仍在暴走的外壳重新锁回笼中。',
 		'笼中鸟最后一次抬起头。席卷地图的报应洪流没有落下；外壳在交错的封印线里缩成一个暗点，随后彻底沉寂。<br><br><span class="evergreen b">■ RAID COMPLETE：平息笼中鸟 ■</span>',
-		'“成功了。”芙蓉的声音终于松弛下来，“当前仍在场的你们完成了封印。奖励和本轮积分会按记录结算。”',
+		'“成功了……辛苦你们撑到最后。”芙蓉紧绷的声音终于松了一口气，“留在场内完成封印的各位，回收成果与平息报酬都会按记录结算。”',
 	),
 	'end8_other' => Array(
-		'最后一件封印部件已经部署。你从场外记录中看见，数据链合拢成新的牢笼，将那具失控外壳重新封入黑暗。',
-		'<span class="evergreen b">■ RAID COMPLETE：平息笼中鸟 ■</span><br><br>胜利属于完成部署时仍在场、仍然活着的执行者与其合资格队友；这次异常终于没有继续扩散。',
+		'最后一件封印部件在会场深处展开。你从场外遥测画面中看见，白色数据链合拢成新的牢笼，将那具失控外壳重新封入沉寂。',
+		'<span class="evergreen b">■ RAID COMPLETE：平息笼中鸟 ■</span><br><br>芙蓉合上了实时追踪信道。坚守在场内的执行小队完成了最后的封印，这场失控异常终于没有继续蔓延。',
 	),
-	// 当前通用剧情路由不会为winmode 8区分winner/other，提供完整的中性封印页。
-	// The generic story router does not split winner/other for winmode 8, so expose a complete neutral ending.
+	// 兼容未区分胜者状态时的中性封印结局页 / Neutral sealing ending fallback when winner state is unspecified.
 	'end8' => Array(
 		'第三件装置部件展开，遍布地图的封印坐标同时响应。白色数据链从【代码源流】贯穿会场，把仍在暴走的外壳重新锁回笼中。',
-		'<span class="evergreen b">■ RAID COMPLETE：平息笼中鸟 ■</span><br><br>胜者名单以最后部署瞬间仍存活、尚未撤离且通过同IP去重的队伍快照为准。',
+		'<span class="evergreen b">■ RAID COMPLETE：平息笼中鸟 ■</span><br><br>席卷会场的报应余波渐渐平息。芙蓉将最终完成封印的在场执行者与所有回收记录一并封存入档。',
 	),
 );
 

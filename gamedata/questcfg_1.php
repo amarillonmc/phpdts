@@ -3,8 +3,7 @@ if (!defined('IN_GAME')) {
     exit('Access Denied');
 }
 
-// QUEST系统配置 / QUEST system config
-// 注意：此处名称为占位符，可在不改逻辑的情况下替换 / Placeholder names, safe to rename later
+// QUEST系统配置（电掣野生测试委托） / QUEST system config
 
 $questcfg_global = array(
     // 同时进行任务数上限 / Max active quests
@@ -67,7 +66,7 @@ $questcfg = array(
         ),
     ),
     'Q3' => array(
-        'title' => '橙色任务：数值考验',
+        'title' => '橙色任务：峰值负载打表',
         'tier' => 'orange',
         'repeatable' => 1,
         'assign' => array(
@@ -84,7 +83,7 @@ $questcfg = array(
             'min_att' => 300,
         ),
         'steps' => array(
-            1 => array('desc' => '使用道具检查数值'),
+            1 => array('desc' => '使用采样器完成攻击峰值打表'),
         ),
     ),
 

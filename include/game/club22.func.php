@@ -823,7 +823,15 @@ function club22_ember_skill(&$data, $slot, $act = '', $seed_key = '') {
             'type' => $seed_key,
             'rem' => (int)$seed_cfg['levels'],
         );
-        $log .= "<span class=\"lime\">消耗了{$cost}点技能点，你在记事本第{$slot}页播下了「{$seed_cfg['name']}」的火种（再升{$seed_cfg['levels']}级后凝结）。</span><br>";
+        $ember_glows = array(
+            'refrain' => '纸页间浮起一缕银白如歌的记忆微光，',
+            'love' => '纸页间漾开一抹绯红温热的记忆微光，',
+            'compassion' => '纸页间亮起一点琥珀柔和的记忆微光，',
+            'obsession' => '纸页间凝出一道靛蓝凛冽的记忆微光，',
+            'hope' => '纸页间跃动着翠绿澄澈的记忆微光，',
+        );
+        $glow = isset($ember_glows[$seed_key]) ? $ember_glows[$seed_key] : '';
+        $log .= "<span class=\"lime\">消耗了{$cost}点技能点，{$glow}你在记事本第{$slot}页播下了「{$seed_cfg['name']}」的火种（再升{$seed_cfg['levels']}级后凝结）。</span><br>";
         return 1;
     }
 
@@ -905,8 +913,16 @@ function club22_ember_skill(&$data, $slot, $act = '', $seed_key = '') {
 
     unset($data['clbpara']['skillpara']['c22_ember']['slots'][$slot]);
 
+    $harvest_glows = array(
+        'refrain' => '银白余音在指尖轻颤——',
+        'love' => '绯红暖意顺着掌心流淌——',
+        'compassion' => '琥珀微光温柔地拢过掌纹——',
+        'obsession' => '靛蓝锋芒在眸底一闪而逝——',
+        'hope' => '翠绿晨风自书页间拂面而来——',
+    );
+    $hglow = isset($harvest_glows[$cur_type]) ? $harvest_glows[$cur_type] : '';
     $gain_str = !empty($gain_logs) ? implode('，', $gain_logs).'，并' : '';
-    $log .= "<span class=\"lime\">你采撷了记事本第{$slot}页凝结的「{$seed_cfg['name']}」：{$gain_str}将<span class=\"yellow\">{$item['itm']}</span>收入了背包！</span><br>";
+    $log .= "<span class=\"lime\">{$hglow}你采撷了记事本第{$slot}页凝结的「{$seed_cfg['name']}」：{$gain_str}将<span class=\"yellow\">{$item['itm']}</span>收入了背包！</span><br>";
     return 1;
 }
 

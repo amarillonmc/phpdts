@@ -33,12 +33,13 @@
 		const x=items[id], seed=x.seed;
 		const next=!seed && x.steps[x.tier];
 		const stats=seed ? escape(x.detail) : `${x.aid?'成就达成':'携带留名'} <b>${x.count}</b> 次　${next?'再有 '+(next-x.count)+' 次升级外观':'外观已满级'}`;
+		const plaque=x.lore ? `<div class="sc-history" style="padding-bottom:2px">${escape(x.lore)}${!seed&&x.tier>=3&&x.max_lore?'<div style="margin-top:4px;font-size:12px"><b>◆◆◆</b>　'+escape(x.max_lore)+'</div>':''}</div>` : '';
 		const dialog=modal('sc-detail',`
 			<div class="sc-kicker">展品检视　${marks(x)}</div><h2 id="sc-detail-title">${title(id)}</h2>
 			<p>${escape(x.source)}</p>
 			<div class="sc-stage"><img alt="${title(id)}" src="${escape(seed?x.image:thumb(id))}">
 				${seed?'':'<canvas hidden width="768" height="768" aria-label="拖动旋转模型"></canvas>'}</div>
-			<p class="sc-hint">${seed?'':'正在载入模型…'}</p>
+			<p class="sc-hint">${seed?'':'正在载入模型…'}</p>${plaque}
 			<div class="sc-history">${x.history?'<div>首次留名　'+escape(x.history)+'</div>':''}${stats}</div>
 			<div class="sc-tools" hidden><button data-play>自动旋转</button><button data-reset>回到正面</button><button data-still>静态图</button></div>`);
 		if (seed) {

@@ -1,16 +1,16 @@
 <!--{if !empty($clbpara['laika']) && $hp > 0}-->
-<!--{eval $lk = $clbpara['laika']; $lk_pts = (int)($lk['npc_tax_points'] ?? 0); $lk_bl = $lk['blessing'] ?? null; $lk_conds = $lk['tax_conditions'] ?? array(); $lk_cog = (!empty($lk['cog']['active'])) ? $lk['cog'] : null;}-->
+<!--{eval $lk = $clbpara['laika']; $lk_pts = (int)($lk['npc_tax_points'] ?? 0); $lk_bl = $lk['blessing'] ?? null; $lk_conds = $lk['tax_conditions'] ?? array(); $lk_cog = (!empty($lk['cog']['active'])) ? $lk['cog'] : null; $lk_cog_stg = is_array($lk_cog) ? (int)($lk_cog['stage'] ?? 0) : 0; $lk_cog_map = array(0 => '待咬合', 1 => '每动-3%体', 2 => '每动-5%体·永久防-1%', 3 => '每动-3%命-8%体·永久攻防-1%', 4 => '每动-10%命-100%体·永久攻防-3%上限-2%'); $lk_cog_hint = $lk_cog_map[$lk_cog_stg] ?? '';}-->
 <div class="clan" style="padding:5px 8px;margin-bottom:4px;border:1px solid #3c526b;background:rgba(14,22,36,0.75);font-size:12px;line-height:1.5" role="status">
 	<strong class="yellow">【群星账簿】</strong>
-	<span>击杀计价：{$lk_pts}/15</span>
+	<span title="累计满15分触发一次普通星辰之代价计价">击杀计价：{$lk_pts}/15</span>
 	<!--{if is_array($lk_bl)}-->
-	<span> ｜ <span class="lime">{$lk_bl['name']}</span>（{$lk_bl['buff_desc']} / <span class="red">{$lk_bl['debuff_name']}</span>，余 {$lk_bl['remaining']} 动）</span>
+	<span> ｜ <span class="lime">{$lk_bl['name']}</span>（{$lk_bl['buff_desc']}；<span class="red">反面【{$lk_bl['debuff_name']}】<!--{if !empty($lk_bl['debuff_desc'])}-->：{$lk_bl['debuff_desc']}<!--{/if}--></span>｜余 {$lk_bl['remaining']} 动）</span>
 	<!--{/if}-->
 	<!--{if !empty($lk_conds)}-->
-	<span> ｜ 契约：<!--{loop $lk_conds $lk_ci $lk_cv}--><!--{if $lk_ci > 0}-->、<!--{/if}--><span class="red">{$lk_cv['name']}({$lk_cv['actions']})</span><!--{/loop}--></span>
+	<span> ｜ 契约：<!--{loop $lk_conds $lk_ci $lk_cv}--><!--{if $lk_ci > 0}-->、<!--{/if}--><span class="red" title="每次有效行动流失命体，剩余 {$lk_cv['actions']} 次行动后解除">{$lk_cv['name']}(余{$lk_cv['actions']}动)</span><!--{/loop}--></span>
 	<!--{/if}-->
 	<!--{if is_array($lk_cog)}-->
-	<span> ｜ <span class="ltcrimson b">公理齿轮·{$lk_cog['route_name']}</span>：阶段 {$lk_cog['stage']} [{$lk_cog['progress']}/{$lk_cog['budget']}]</span>
+	<span title="阶段阈值：1%(Ⅰ) / 40%(Ⅱ) / 70%(Ⅲ) / 100%(Ⅳ)；达成路线关键节点可退火回拨刻度"> ｜ <span class="ltcrimson b">公理齿轮·{$lk_cog['route_name']}</span>：阶段 {$lk_cog_stg}<!--{if $lk_cog_hint !== ''}-->（{$lk_cog_hint}）<!--{/if}--> [{$lk_cog['progress']}/{$lk_cog['budget']}]</span>
 	<!--{/if}-->
 </div>
 <!--{/if}-->

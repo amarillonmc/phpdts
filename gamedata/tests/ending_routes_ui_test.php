@@ -46,8 +46,12 @@ try {
 	$now=1000; $pgroup=3; $horizon=2; $clbpara=array('dissociation_deadline'=>5500,'ex_lock'=>1,'curses'=>array('darkness'=>1)); $pdata['clbpara']=$clbpara;
 	$status=ui_render('ending_routes_status',compact('now','pgroup','horizon','clbpara','pdata'));
 	ui_check(strpos($status,'data-remaining="4500"')!==false && strpos($status,'视界已锁定')!==false,'湾城倒计时和 EX 锁定显示');
-	$stories=''; foreach(array('jiejin_Zv'=>5,'jieli_phantom'=>5,'jieli_true'=>6) as $route=>$last) {
-		$story=ui_render('ending_routes_story',array('gamevars'=>array('ending_subroute'=>$route),'state'=>6));
+	$stories='';
+	$jiejin_v_story=ui_render('ending_routes_story',array('gamevars'=>array('ending_subroute'=>'jiejin_v','ending_wheelchair'=>1),'state'=>6,'sNo'=>1,'winner'=>'测试者'));
+	ui_check(strpos($jiejin_v_story,'class="shootings">5</div>')!==false && strpos($jiejin_v_story,'中枢协议警报')!==false,'jiejin_v 页码与轮椅降级提示');
+	$stories.='<h2>jiejin_v</h2>'.$jiejin_v_story;
+	foreach(array('jiejin_Zv'=>5,'jieli_phantom'=>5,'jieli_true'=>7) as $route=>$last) {
+		$story=ui_render('ending_routes_story',array('gamevars'=>array('ending_subroute'=>$route),'state'=>6,'sNo'=>1,'winner'=>'测试者'));
 		ui_check(strpos($story,'class="shootings">'.$last.'</div>')!==false && substr_count($story,'alt="结局插画"')===2,$route.' 页码与两幅 CG');
 		$stories.='<h2>'.$route.'</h2>'.$story;
 	}

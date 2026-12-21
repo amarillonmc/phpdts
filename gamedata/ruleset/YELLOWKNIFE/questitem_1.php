@@ -53,7 +53,7 @@ $questiteminfo = array(
 
     // Q3
     'q3_check' => array(
-        'itm' => '数值检验器',
+        'itm' => 'Crismere牌峰值测力计',
         'itmk' => 'YQ',
         'itme' => 1,
         'itms' => 1,

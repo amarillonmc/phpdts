@@ -11,6 +11,8 @@ function config($file,$id) { return GAME_ROOT.'gamedata/cache/'.$file.'_1.php'; 
 function diceroll($max) { return min($max,$GLOBALS['roll']); }
 function get_safe_plslist() { return array(1,2,3,4,5); }
 function addnews() {}
+function save_gameinfo() {}
+function ending_routes_check_kill_achievement($pa,$pd) { $GLOBALS['kiko_ach_awarded']=($pd['name'] ?? ''); }
 function weapon_loss(&$data,$n,$force=0) { $data['weps']=max(0,$data['weps']-$n); }
 function armor_hurt(&$data,$slot,$n) { $data[$slot.'s']=max(0,$data[$slot.'s']-$n); }
 function player_save($data) { $GLOBALS['saved'][$data['pid']]=$data; }
@@ -72,9 +74,14 @@ $a['race']=4; expect_ending(!severe_apply($a,'lower') && !severe_apply($a,'upper
 $a['race']=0; expect_ending(severe_apply($a,'head') && $a['gg_flag']===61 && $a['mhp']===1000,'破头只登记专属死法而不清上限');
 severe_revival($a); expect_ending(!isset($a['gg_flag']) && !isset($a['clbpara']['severe_head']),'复活清头破标记');
 
-$a=combat_person(); severe_apply($a,'bleeding');
+$log=''; $a=combat_person(); severe_apply($a,'bleeding');
+expect_ending($log==='','非黑衣组织触发内出血不输出提示');
 for($i=0;$i<100;$i++) severe_action($a,true);
-expect_ending($a['hp']>=1 && $a['mhp']>=500,'内出血保留一命且上限最多削半');
+expect_ending($log==='' && $a['hp']>=1 && $a['mhp']>=500,'内出血保留一命、上限最多削半且普通社团无行动提示');
+$a_black=combat_person(); $a_black['club']=8; severe_apply($a_black,'bleeding');
+expect_ending(strpos($log,'内出血')!==false,'黑衣组织触发内出血可见提示');
+$log=''; severe_action($a_black,true);
+expect_ending(strpos($log,'内出血')!==false,'黑衣组织行动扣上限可见内出血反馈');
 severe_cure($a,array('bleeding'));
 expect_ending($a['mhp']===1000 && !severe_has($a,'bleeding'),'清内出血恢复丢失上限');
 severe_apply($a,'upper'); expect_ending(severe_can_use_item($a,'DB') && !severe_can_use_item($a,'HB'),'上肢损伤允许换装但禁药');
@@ -96,12 +103,32 @@ $b=combat_person(38); $b['clbpara']['sendo_qid']='QD3';
 expect_ending(erc_damage($a,$b,950)===999 && !empty($b['clbpara']['sendo_subdued']),'恶霸首次降入15%时寸止留一血');
 $b['hp']=1; expect_ending(erc_damage($a,$b,10)===10,'寸止后仍允许暴力击杀');
 
-$a=combat_person(37,array('npc_luck_charge')); $a['hp']=0; $a['clbpara']['luck_charge']=80; $roll=0;
-expect_ending(erc_revive($a) && $a['clbpara']['luck_charge']===20 && $a['hp']>0,'天运复活消耗充能');
+$a=combat_person(35,array('npc_luck_charge')); $a['name']='善德'; $a['hp']=0; $a['clbpara']['luck_charge']=80; $roll=0;
+expect_ending(erc_revive($a) && $a['clbpara']['luck_charge']===20 && $a['hp']>0,'善恶德天运复活消耗充能');
 $a['hp']=0; $roll=99; expect_ending(!erc_revive($a),'天运不可永久免死');
+$kiko_dead=combat_person(37,array('npc_luck_charge')); $kiko_dead['name']='Kiko'; $kiko_dead['clbpara']['er_sub']=6; $kiko_dead['hp']=0; $kiko_dead['clbpara']['luck_charge']=80; $roll=0;
+expect_ending(!erc_revive($kiko_dead),'Kiko本体不走天运复活');
 $a=combat_person(0,array('npc_lifecat')); $a['hp']=0;
 expect_ending(erc_revive($a),'百命猫玩家第一次致死获救'); $a['hp']=0;
 expect_ending(!erc_revive($a),'百命猫每局只救一次');
+
+// Kiko 伪·解离新机制：攻击/反击落空且计数器+1，主动逃离每次-1，降至0后再逃离算击破并剥夺善恶德天运
+$p_kiko=combat_person(); $p_kiko['pid']=301; $p_kiko['name']='挑战者';
+$kiko=combat_person(37,array()); $kiko['pid']=302; $kiko['name']='Kiko'; $kiko['clbpara']=array('er_sub'=>6,'er_role'=>'boss','kiko_count'=>3);
+$shande=combat_person(35,erc_animal_skills()); $shande['pid']=303; $shande['name']='善德';
+$ede=combat_person(35,erc_animal_skills()); $ede['pid']=304; $ede['name']='恶德';
+$saved=array(302=>$kiko,303=>$shande,304=>$ede);
+$log=''; erc_prepare_one($p_kiko,$kiko); erc_prepare_one($kiko,$p_kiko);
+expect_ending(!erc_before_attack($p_kiko,$kiko) && erc_damage($p_kiko,$kiko,9999)===0 && $kiko['clbpara']['kiko_count']===4 && strpos($log,'Kiko')!==false,'攻击或反击Kiko必定落空且单回合计数器+1');
+erc_finish($p_kiko,$kiko); erc_finish($kiko,$p_kiko);
+for($step=4;$step>0;$step--) {
+	erc_escape($p_kiko,$kiko);
+	expect_ending($kiko['hp']>0 && $kiko['clbpara']['kiko_count']===$step-1,'遇到Kiko主动逃离使计数器递减至'.($step-1));
+}
+$kiko_ach_awarded=''; $log='';
+erc_escape($p_kiko,$kiko);
+expect_ending($kiko['hp']===0 && $kiko_ach_awarded==='Kiko' && strpos($log,'退出了湾城投影')!==false,'Kiko计数器为0时再次主动逃离即算击破');
+expect_ending(!in_array('npc_luck_charge',$saved[303]['clbpara']['skill'],true) && !in_array('npc_luck_charge',$saved[304]['clbpara']['skill'],true),'Kiko退场后剥夺善德与恶德的天运战技');
 
 $a=combat_person(); $a['pid']=10; $a['arb']='盔甲'; $a['arbk']='DB'; $a['arbe']=300; $a['arbs']=100; $a['arbpara']=array('custom'=>'keep');
 $b=combat_person(41,array('npc_dimension_theft')); $b['pid']=50;
@@ -164,5 +191,6 @@ foreach(array(34=>9,35=>2,36=>7,37=>7,39=>8,40=>3,41=>2,42=>2) as $type=>$count)
 }
 expect_ending($anpcinfo[34]['sub'][0]['wepk']==='WP','铁城必须拳系');
 expect_ending($anpcinfo[36]['pose']===7 && $anpcinfo[36]['pgroup']===0 && $anpcinfo[37]['pgroup']===3,'动物团hub与boss为独立实体');
+expect_ending(($anpcinfo[37]['sub'][6]['clbpara']['kiko_count'] ?? 0)===3 && empty($anpcinfo[37]['sub'][6]['clubskill']) && in_array('npc_luck_charge',$anpcinfo[35]['clubskill'],true),'Kiko初始计数器为3且仅善恶德持有天运复活');
 restore_error_handler();
 echo 'ending_combat: '.$checks." checks passed\n";

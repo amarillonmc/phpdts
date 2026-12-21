@@ -87,6 +87,18 @@ function fcg_draft_energy($picks)
 	return $base;
 }
 
+function fcg_draft_layer_lore($layer)
+{
+	$lore=array(
+		1=>'浅滩篝火摇曳着最初的五色微光，小家伙们正围着空牌桌等你入座。',
+		2=>'通道里的火苗比方才活泼了不少，空气中飘来熟悉的口哨节拍。',
+		3=>'走廊向深处延伸，未曾谋面的新火影映出了外界街巷的轮廓。',
+		4=>'四周的贴图泛起微凉涟漪，盘踞于此的种火已显出凌厉锋芒。',
+		5=>'五色火光在夹层尽头交汇轰鸣，最滚烫的一场终局对决就在眼前。',
+	);
+	return $lore[(int)$layer] ?? '';
+}
+
 function fcg_draft_prepare_battle(&$run)
 {
 	$layer=$run['layer'];
@@ -187,7 +199,8 @@ function fcg_draft_action(&$data, &$user, $input, $now, $in_room)
 		$m['sides'][0]['hp']=$r['hp']; $m['sides'][0]['mhp']=$r['mhp'];
 		$m['sides'][1]['hp']+=5*($r['layer']-1);
 		$m['draft']=true; $m['run_id']=$r['id']; $m['run_layer']=$r['layer'];
-		fcg_log($m,'种火远征第 '.$r['layer'].' 层。你带着 '.$r['hp'].' 点生命继续前行。');
+		$layer_lore=fcg_draft_layer_lore($r['layer']);
+		fcg_log($m,'种火远征第 '.$r['layer'].' 层（剩余 '.$r['hp'].' 点生命）——'.$layer_lore);
 		$data['match']=$m; $data['live_match']=null; $r['opponents'][]=$r['opponent'];
 	} elseif($action==='draft_abandon') {
 		if($r['stage']==='over') throw new InvalidArgumentException('远征已结束，请领取奖励。');

@@ -149,12 +149,16 @@ function race_ai_true_death(&$victim)
 	if(!empty($victim['clbpara']['ai_master'])) {
 		foreach($family as $master) if($master['name']===$owner && $master['hp']>0 && (int)($master['clbpara']['ai_active_pid'] ?? 0)===(int)$victim['pid']) {
 			$master['clbpara']['ai_active_pid']=(int)$master['pid']; $master['clbpara']['ai_active']=1; player_save($master);
+			$GLOBALS['log'].='<span class="clan">【ＡＩ集群警报】分体节点信号中断，主控意识已紧急切回主机体！</span><br>';
+			if(function_exists('logsave')) logsave($master['pid'],$now,'<span class="clan">【ＡＩ集群警报】分体 '.$victim['name'].' 损毁断联，意识连接已自动切回主机体！</span><br>','s');
 		}
 	} else {
+		$shut_cnt=0;
 		foreach($family as $body) if($body['pid']!=$victim['pid'] && $body['hp']>0) {
 			$body['hp']=0; $body['state']=$victim['state']; $body['deathtime']=$now; $body['endtime']=$now; $body['bid']=0; $body['action']=''; $body['clbpara']['ai_active']=0;
-			player_save($body);
+			player_save($body); $shut_cnt++;
 		}
+		if($shut_cnt>0) $GLOBALS['log'].='<span class="red">【ＡＩ集群停摆】主机体核心损毁，'.$shut_cnt.' 具在场分体失去主控同步停机！</span><br>';
 		$victim['clbpara']['ai_active_pid']=(int)$victim['pid'];
 	}
 	$victim['clbpara']['ai_active']=0;

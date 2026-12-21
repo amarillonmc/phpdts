@@ -36,7 +36,7 @@ function elevator_cipher($text) {
 function elevator_questions() {
     return array(
         array('Where did these children come from?', array('Creatures born in this dream.','Words left behind, lamps lit with care.','Relics of an old laboratory.','Discarded pieces of data.'), 1,
-            'Every child was once a sentence. Someone left it here, and it learned to shine.'),
+            'Every child was once a sentence. Someone left it here, and it learned to shine. Though not every drifting shadow shaped like a flame is truly a fire — some are wandering guests who came with shells of their own.'),
         array('What kind of person left the children here?', array('Someone afraid of the dark.','Someone who wanted to open the box.','A stranger who passed by.','A dream dreamed by the box.'), 1,
             'He never finished saying everything. But he wrote down the words that mattered.'),
         array('What was the silver box to that person?', array('A prison.','A box that gives back what you put inside.','A bottomless well.','A mirror with no reflection.'), 1,

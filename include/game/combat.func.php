@@ -1026,9 +1026,8 @@ function defend($w_wep_kind = 'N', $active = 0) {
 				$w_itmsk5 = $wepsk;
 			}
 		}elseif($dice>=1024){ // 1/1024 几率直接抢夺玩家全部背包
-			$log .= "<span class=\"yellow\">哎呀，骰子检定结果是大·失·败！</span><br>";
-			$log .= "<span class=\"yellow\">“米娜将你的全身扫描了个遍！”</span><br>
-			<span class=\"neonblue\">“我判定你身上的东西放到我身上可能更好一点~”<br>
+			$log .= "<span class=\"red\">致命的过载蓝光骤然吞没了你的整个行囊——米娜将你从头到脚彻底劫掠了一遍！</span><br>
+			<span class=\"neonblue\">“经过评估，你身上的物资交由我来接管会更有效率~”<br>
 			“我会妥善保管的~”</span><br>";
 			$w_itm1 = $itm1;
 			$w_itmk1 = $itmk1;
@@ -1080,25 +1079,19 @@ function defend($w_wep_kind = 'N', $active = 0) {
 	if (($w_type==89)&&($w_name=='笼中鸟')){ // 笼中鸟
 		global $rp;
 		global $w_mhp, $w_msp;
-		//70%几率吸收玩家HP值成为自己的HP和SP值，SP值上升到一定程度时变身，变身后各种数值直接膨胀。三段变身。
-		$log .= "<span class=\"yellow\">“笼中鸟含情脉脉地看着你！”</span><br>";
+		$log .= "<span class=\"yellow\">笼中鸟静静抬起眼眸，隔着无形的樊笼凝视着你。</span><br>";
 		$dice=rand(1,20);
-		//$log .= "<span class=\"yellow\">【DEBUG】骰子检定结果：<span class=\"red\">$dice</span>。</span><br>";
 		if($dice>=14){
-			$log .= "<span class=\"yellow\">“你感觉你的生命被她汲取，但同时更有一种奇怪的暖洋洋的舒畅感。”</span><br>";
-			//继续投d20，1~10吸收30%，11~19吸收65%，大失败直接吸到1。
+			$log .= "<span class=\"yellow\">一股奇异而温暖的倦意顺着视线漫开，你的生机正在被她悄然汲取……</span><br>";
 			$dice2=rand(1,20);
-			//$log .= "<span class=\"yellow\">【DEBUG】骰子2检定结果：<span class=\"red\">$dice2</span>。</span><br>";
 			if($dice2<=10){
-				$log .= "<span class=\"yellow\">“你稍微稳了稳身形，似乎问题不是很严重。”</span><br>";
+				$log .= "<span class=\"yellow\">你咬牙稳住脚步，及时挣开了那股牵引。</span><br>";
 				$gain = $hp * 0.3;
 			}elseif($dice2<=19){
-				$log .= "<span class=\"yellow\">“你觉得头晕目眩。”</span><br>";
+				$log .= "<span class=\"yellow\">视线一阵天旋地转，大半体力与气血已顺着共鸣流失！</span><br>";
 				$gain = $hp * 0.65;
 			}elseif($dice2>=20){
-				$log .= "<span class=\"yellow\">哎呀，骰子检定结果是大·失·败！</span><br>";
-				//哎哟喂啊，真是倒霉，但这就是人生啊。
-				$log .= "<span class=\"yellow\">“你整个人都倒了下去，不过想到你的生命力将要打开她的镣铐，这让你充满了决心。”</span><br>";
+				$log .= "<span class=\"red\">共鸣彻底失控！你的双膝一软几乎瘫倒在地，全身气血如决堤般涌向那道樊笼，只剩最后一丝残息仍在支撑！</span><br>";
 				$gain = $hp - 1;
 				$def = $def + ($gain * 0.25);
 			}
@@ -1454,7 +1447,7 @@ function get_original_dmg($w1, $w2, $att, $def, $ws, $wp_kind) {
 	$att_pow *= $attfac;
 	$def_pow *= $deffac;
 	if($def_pow <= 0){$def_pow = 0.01;}
-	echo "【DEBUG】原始伤害计算阶段：PA的基础攻击为{$att_pow}，PD的基础防御为{$def_pow}，";
+	//echo "【DEBUG】原始伤害计算阶段：PA的基础攻击为{$att_pow}，PD的基础防御为{$def_pow}，";
 	$damage = ($att_pow / $def_pow) * $ws * $skill_dmg [$wp_kind];
 	
 	$dfluc = $dmg_fluc [$wp_kind];
@@ -1463,7 +1456,7 @@ function get_original_dmg($w1, $w2, $att, $def, $ws, $wp_kind) {
 	$dmg_factor = (100 + rand ( - $dfluc, $dfluc )) / 100;
 	
 	$damage = round ( $damage * $dmg_factor * rand ( 4, 10 ) / 10 );
-	echo "【DEBUG】伤害浮动为{$dmg_factor}，原始伤害为{$damage}<br>";
+	//echo "【DEBUG】伤害浮动为{$dmg_factor}，原始伤害为{$damage}<br>";
 	return $damage;
 }
 

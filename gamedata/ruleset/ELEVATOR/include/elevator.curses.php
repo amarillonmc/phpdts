@@ -29,7 +29,16 @@ function elevator_endless_step(&$e,&$players,$at) {
         for ($step=(int)($s['curse_depth']??0);$step<$depth;$step++) {
             $available=array(); foreach (array('903'=>3,'904'=>3,'906'=>2) as $key=>$max) if ($s['curses'][$key]<$max) $available[]=$key;
             $key=$available?rr_pick($available):'erosion'; $s['curses'][$key]++;
-            elevator_personal($p,elevator_curse_names()[$key].'升至'.$s['curses'][$key].'级。深入的代价已留下，也有一份力量等你选择。');
+            if ($e['endless_dir']>0) {
+                $flavor=$key==='erosion'
+                    ? '阁楼之上的喧哗与集体潜意识正将你的轮廓写进永不散场的舞台脚本；而在聚光灯外，也有一份回响的力量等你选择。'
+                    : '越过阁楼的灯架，无数乘客遗留的念想正将你向舞台深处同化——升高的代价已留下，也有一份力量等你选择。';
+            } else {
+                $flavor=$key==='erosion'
+                    ? '钻探深处溢出的银白数据流正一点点改写你的边界；而在寒光底部，也有一份力量等你选择。'
+                    : '钻探尽头之下的银白微光与破碎数据正侵蚀你的躯壳——沉降的代价已刻下，也有一份力量等你选择。';
+            }
+            elevator_personal($p,elevator_curse_names()[$key].'升至'.$s['curses'][$key].'级。'.$flavor);
         }
         $s['curse_depth']=max($s['curse_depth']??0,$depth); elevator_endless_offer($p);
     }

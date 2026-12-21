@@ -31,7 +31,18 @@ function another_search(&$actor,&$room,&$players,$now,&$messages) {
         if(another_item_find($actor,'binoculars')!==false) $base*=1.1;
         if(mt_rand(1,10000)<=another_discovery_chance($actor,$base,$kind,$target)*100) {
             another_discover_player($actor,$target,$now);
-            $messages[]='发现了'.another_name($target).($target['hp']<=0?'的遗留装备。':'。');
+            if ($target['hp'] <= 0) {
+                $messages[]='发现了'.another_name($target).'的遗留装备。';
+            } else {
+                $trole = !empty($target['type']) ? ($target['clbpara']['another']['npc_role'] ?? '') : '';
+                if ($trole === 'elite') {
+                    $messages[]='发现了'.another_name($target).'——胸前的旧扬声器卡在断续的杂音里：「隔离……口令核验……未授权人员不得——」枪口已随机械关节转向你。';
+                } elseif ($trole === 'mirror') {
+                    $messages[]='发现了'.another_name($target).'——错位的空气中凝出一段往届优胜者的残影，它沉默地握紧制式兵刃，复现着曾在这座复制湾城活到最后的战术姿态。';
+                } else {
+                    $messages[]='发现了'.another_name($target).'。';
+                }
+            }
             another_gain_exp($actor,1,$messages);
             return;
         }
@@ -90,8 +101,15 @@ function another_action(&$room,&$players,$pid,$action,$args,$now,&$messages,$now
     } elseif($action==='hack') {
         if(!another_talent($actor,'LU') || !empty($an['hack_used']) || another_item_find($actor,'satellite')===false) { $messages[]='需要木之多彩、卫星电话，以及本角色尚未使用的机会。'; return false; }
         $an['hack_used']=true; $success=true;
-        if(mt_rand(1,100)<=another_talent_value($actor,'LU')) { $room['result']=array('kind'=>'escape','winners'=>another_team_members($players,$actor),'time'=>$now); $messages[]='黑入成功，队伍已找到异常出口。'; }
-        else $messages[]='黑入失败。本角色的这次机会已用尽。';
+        $place = isset($config['maps'][$actor['pls']]['name']) ? $config['maps'][$actor['pls']]['name'] : '湾城街区';
+        if(mt_rand(1,100)<=another_talent_value($actor,'LU')) {
+            $room['result']=array('kind'=>'escape','winners'=>another_team_members($players,$actor),'time'=>$now);
+            $messages[]='木之多彩 · 黑入成功！卫星电话听筒里炸开刺耳的高频啸叫，按键背光骤然跳成失控的翠色——你在无署名的底层载波间硬生生撞开了一道不属于预定赛程的回执！错位拼贴的湾城天际线在四周猛地凝滞、龟裂，紧急撤离通道已锁定全队坐标！';
+            another_notice($room,'异常信号破壁：'.$place.'上空的重复天际线骤然闪烁撕裂——有人借卫星电话刺穿了封锁载波，强行开启了异常终止出口！',$now);
+        } else {
+            $messages[]='木之多彩 · 黑入失败！卫星电话屏幕在剧烈的雪花噪点中猛地黑屏，滚烫的电流灼痛指尖——那道近在咫尺的外部载波在接通前一瞬被乱流彻底掐断，只剩忙音在听筒里发烫。这具身体整局唯一的破壁豪赌已燃尽，电话仅余常规呼叫功能。';
+            another_notice($room,'异常信号波动：'.$place.'方向掠过一阵刺耳的卫星载波啸叫，天际线的倒影剧烈抖动了一瞬，随即重归死寂——某次强行破壁尝试已被乱流掐断。',$now);
+        }
     } elseif($action==='loot') {
         if($target['hp']>0) { $messages[]='只能拾取已被淘汰角色的遗留物。'; return false; }
         $slot=$args['slot']??'';

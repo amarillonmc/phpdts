@@ -274,7 +274,7 @@
       const t=tiers[wins], guaranteed=[t.rare?t.rare+' 张稀有':'',t.upgraded?t.upgraded+' 张升级':''].filter(Boolean).join('、');
       return wins+' 胜 '+(t.deck+t.upgraded+t.rare)+' 张'+(guaranteed?'（含 '+guaranteed+' 保底）':'');
     }).join('；');
-    return '<section class="fcg-expedition-entry"><div><p class="fcg-eyebrow">DRAFT ROGUELITE · 单人</p><h2>🔥 种火远征</h2><p>和四位虚拟牌手轮抽 24 张记忆，带上 8 张能量基底，直接挑战五层种火。每胜生命上限 +5（最高 100），并恢复全部生命；胜利奖励三选一：移除两张牌、强化一张牌，或从对手牌组选择一张牌。</p><p class="fcg-muted">过程中的卡片都是幻影。结束后永久入册：'+rewards+'。每胜 1 枚印花，零胜 0 张卡、保底 '+tiers[0].embers+' 枚印花。稀有与升级保底优先从最终卡组抽取，缺少时从全池非能量卡中补足。</p></div><div>'+(r?'<button data-action="draft-resume">'+(r.stage==='over'?'领取远征奖励':'继续远征')+'</button>':'<button data-action="draft-enter" '+(disabled?'disabled':'')+'>🔥 种火远征（轮抽）· '+entry+' 切糕</button><small>'+(state.credits<entry?'切糕不足':!state.in_room?'请先加入 FCG 房间':state.match&&!state.match.result?'请先完成当前牌局':'点击支付入场费，开始轮抽')+'</small>')+'</div></section>';
+    return '<section class="fcg-expedition-entry"><div><p class="fcg-eyebrow">DRAFT ROGUELITE · 单人</p><h2>🔥 种火远征</h2><p>露比：「不准自带私房卡组！跟四个小豆丁传包轮抽 24 张幻影卡、配 8 张能量底牌，一口气闯五层——打完按胜场把真卡结给你！」</p><p>每胜生命上限 +5（最高 100），并恢复全部生命；胜利奖励三选一：移除两张牌、强化一张牌，或从对手牌组选择一张牌。</p><p class="fcg-muted">过程中的卡片都是幻影。结束后永久入册：'+rewards+'。每胜 1 枚印花，零胜 0 张卡、保底 '+tiers[0].embers+' 枚印花。稀有与升级保底优先从最终卡组抽取，缺少时从全池非能量卡中补足。</p></div><div>'+(r?'<button data-action="draft-resume">'+(r.stage==='over'?'领取远征奖励':'继续远征')+'</button>':'<button data-action="draft-enter" '+(disabled?'disabled':'')+'>🔥 种火远征（轮抽）· '+entry+' 切糕</button><small>'+(state.credits<entry?'切糕不足':!state.in_room?'请先加入 FCG 房间':state.match&&!state.match.result?'请先完成当前牌局':'点击支付入场费，开始轮抽')+'</small>')+'</div></section>';
   }
   function renderRun() {
     const r=state.run;
@@ -309,20 +309,23 @@
     modal('<h2>升级预览：'+esc(c.name)+'</h2><p>确认后完成本次胜利奖励；返回选卡不会改变卡组。</p><div class="fcg-upgrade-preview"><div><h3>当前记忆</h3>'+card(id,'preview')+'</div><span class="fcg-upgrade-arrow" aria-hidden="true">→</span><div><h3>升级之后</h3>'+card(id+1,'preview')+'</div></div><div class="fcg-upgrade-diff">'+diff('费用','cost')+(c.type==='monster'?diff('攻击','atk')+diff('防御','def')+diff('生命','hp'):'')+'</div><div class="fcg-dialog-actions"><button data-action="draft-upgrade" data-card="'+id+'" data-slot="'+slot+'" data-run="'+esc(r.id)+'" data-layer="'+r.layer+'" '+(!state.in_room?'disabled':'')+'>确认升级</button><button data-action="draft-upgrade-back">返回选卡</button></div>');
     dialogContent.querySelectorAll('[data-action="detail"]').forEach(el=>{el.dataset.back='draft-upgrade-back';});
   }
+  const draftLayerLore={1:'第一层 · 浅滩篝火：牌室边缘摇曳着最初的五色微光，小家伙们正围着空牌桌等你入座。',2:'第二层 · 熟客重逢：通道里的火苗活泼了不少，空气中飘来熟悉的口哨节拍。',3:'第三层 · 外界回声：走廊向深处延伸，未曾谋面的新火影映出了外界街巷的轮廓。',4:'第四层 · 深层残响：四周的贴图泛起微凉涟漪，盘踞于此的种火已显出凌厉锋芒。',5:'第五层 · 核心合流：五色火光在夹层尽头交汇轰鸣，最滚烫的一场终局对决就在眼前。'};
   function expedition() {
     const r=state.run;
-    if(!r) return draftEntrance()+(state.last_reward&&state.last_reward.draft?'<div class="fcg-note">上次远征：'+state.last_reward.wins+' 胜，奖励已领取。<button data-action="draft-last-reward">查看收获</button></div>':'');
+    const guide=hosts('远征不准自带外面的私房卡组！坐下来跟四个小豆丁传包轮抽 24 张幻影卡，我们再按颜色替你配 8 张发电底牌——五层打完按胜场结算真卡，半路翻车可别哭鼻子。','每往下一层，遇到的火苗就会更精神一点哦！不过每赢一局不仅能回满体力、涨一点上限，对面的小家伙还会让你挑一样战利品补强卡组呢！');
+    if(!r) return guide+draftEntrance()+(state.last_reward&&state.last_reward.draft?'<div class="fcg-note">上次远征：'+state.last_reward.wins+' 胜，奖励已领取。<button data-action="draft-last-reward">查看收获</button></div>':'');
     let html=!state.in_room?'<div class="fcg-note">已离开 FCG 房间。行程已保存，回到 FCG 房间后可继续；也可以主动放弃并结算。</div>':'';
+    if(r.stage==='draft') html+=guide;
     const disabled=!state.in_room?'disabled':'', list=r.stage==='draft'?r.picks:r.deck;
     html+='<div class="fcg-expedition-layout"><div>';
     if(r.stage==='draft') {
       html+='<div class="fcg-section-head"><h2>第 '+(r.circle+1)+' 圈 · 第 '+(r.pick+1)+' / 8 包</h2><span>已选 '+r.picks.length+' / 24 张</span></div><progress class="fcg-draft-progress" max="24" value="'+r.picks.length+'">'+r.picks.length+' / 24</progress><p>本圈'+(r.circle%2?'逆向':'顺向')+'传牌 · 四位虚拟牌手已取走 '+(5-r.pack.length)+' 张，本包剩余 '+r.pack.length+' 张，选 1 张。</p><div class="fcg-draft-pack">'+r.pack.map((id,slot)=>card(id,'draft-pick',slot)).join('')+'</div><p class="fcg-muted">选满 24 张后，按选牌颜色配发 8 张能量基底。选牌会自动保存。</p>';
     } else if(r.stage==='node'&&r.node.type==='victory') {
       const removed=r.node.removed, removable=r.deck.filter(id=>!boot.cards[id].unlimited).length;
-      html+='<h2>第 '+r.layer+' 层通过 · 胜利奖励三选一</h2><p>生命已完全恢复。'+(r.wins===5?'这是最后一次胜利奖励，完成后结算远征。':'选择一项奖励后进入下一层。')+'只影响远征幻影卡组。</p><div class="fcg-draft-nodes"><button data-action="draft-choose-remove" '+(disabled||removable<2-removed?'disabled':'')+'><strong>移除两张牌</strong><span>'+(removed?'已移除 '+removed+'/2 · 请继续选择':'选择两张非能量卡移除')+'</span></button><button data-action="draft-choose-upgrade" '+(disabled||removed>0||!r.deck.some(canDraftUpgrade)?'disabled':'')+'><strong>强化一张牌</strong><span>查看升级前后的变化，再确认强化</span></button>'+(r.node.opts.length?'<button data-action="draft-choose-pick" '+(disabled||removed>0?'disabled':'')+'><strong>选择对手 1 张牌</strong><span>从三张候选记忆中选择一张补强</span></button>':'')+'</div>';
+      html+='<h2>第 '+r.layer+' 层通过 · 胜利奖励三选一</h2><p>生命已完全恢复。'+(r.wins===5?'五层试炼已尽数跨过，挑完最后一份收获即可结算远征。':'整顿行装，下一层的火光已在前方摇曳。')+'只影响远征幻影卡组。</p><div class="fcg-draft-nodes"><button data-action="draft-choose-remove" '+(disabled||removable<2-removed?'disabled':'')+'><strong>移除两张牌</strong><span>'+(removed?'已移除 '+removed+'/2 · 请继续选择':'选择两张非能量卡移除')+'</span></button><button data-action="draft-choose-upgrade" '+(disabled||removed>0||!r.deck.some(canDraftUpgrade)?'disabled':'')+'><strong>强化一张牌</strong><span>查看升级前后的变化，再确认强化</span></button>'+(r.node.opts.length?'<button data-action="draft-choose-pick" '+(disabled||removed>0?'disabled':'')+'><strong>选择对手 1 张牌</strong><span>从三张候选记忆中选择一张补强</span></button>':'')+'</div>';
     } else if(r.stage==='battle') {
       const o=boot.opponents[r.opponent], active=state.match&&state.match.draft&&!state.match.result;
-      html+='<h2>第 '+r.layer+' 层 · 火光的另一端</h2><article class="fcg-opponent fcg-draft-foe"><img src="'+esc(o.portrait)+'" alt="'+esc(o.name)+'"><div><h3>'+esc(o.name)+'</h3><p>♥ '+(o.hp+5*(r.layer-1))+' · 你的生命 '+r.hp+' / '+r.mhp+'</p></div>'+(active?'<button data-tab="battle">回到远征牌桌</button>':'<button data-action="draft-battle" data-layer="'+r.layer+'" '+disabled+'>进入第 '+r.layer+' 层战斗</button>')+'</article><p class="fcg-muted">胜利后生命回满，并三选一领取奖励；失败或认输会结束本次远征。</p>';
+      html+='<h2>第 '+r.layer+' 层 · 火光的另一端</h2><p class="fcg-muted">'+esc(draftLayerLore[r.layer]||'')+'</p><article class="fcg-opponent fcg-draft-foe"><img src="'+esc(o.portrait)+'" alt="'+esc(o.name)+'"><div><h3>'+esc(o.name)+'</h3><p>♥ '+(o.hp+5*(r.layer-1))+' · 你的生命 '+r.hp+' / '+r.mhp+'</p></div>'+(o.intro?'<p class="fcg-opponent-note">'+esc(o.intro)+'</p>':'')+(active?'<button data-tab="battle">回到远征牌桌</button>':'<button data-action="draft-battle" data-layer="'+r.layer+'" '+disabled+'>进入第 '+r.layer+' 层战斗</button>')+'</article><p class="fcg-muted">胜利后生命回满，并三选一领取奖励；失败或认输会结束本次远征。</p>';
     } else html+='<h2>远征结束 · '+r.wins+' 胜</h2><p>行程已保存，领取奖励后可以开始新的远征。</p><button data-action="draft-reward" data-run="'+esc(r.id)+'">领取远征奖励</button>';
     const byColor=Object.fromEntries(Object.keys(colors).map(c=>[c,list.filter(id=>boot.cards[id].color===c).length]));
     html+='</div><aside class="fcg-draft-list"><h3>'+(r.stage==='draft'?'已选记忆':'远征卡组')+' · '+list.length+' 张</h3><p>'+Object.keys(colors).filter(c=>byColor[c]).map(c=>'<span style="color:'+colors[c][1]+'">'+colors[c][0]+' '+byColor[c]+'</span>').join(' · ')+'</p><p class="fcg-muted">幻影卡片，结算前不计入永久卡册</p>'+Object.entries(counts(list)).map(([id,n])=>'<button data-action="detail" data-inspect="'+id+'" data-card="'+id+'"><span style="color:'+colors[boot.cards[id].color][1]+'">'+esc(boot.cards[id].name)+'</span><b>×'+n+'</b></button>').join('')+'</aside></div>';
@@ -340,7 +343,8 @@
       for(const o of boot.opponents.slice(lo,hi)) {
         const disabled=!state.in_room||playing?'disabled':'', hardWins=(state.hard_wins||{})[o.id]||0;
         html+='<article class="fcg-opponent'+(o.adaptive?' fcg-adaptive':'')+'">'+(state.wins[o.id]?'<span class="fcg-won">已胜 '+state.wins[o.id]+' 次</span>':'')+'<img src="'+esc(o.portrait)+'" alt="'+esc(o.name)+'"><div><h3>'+esc(o.name)+'</h3><span class="fcg-muted">Lv.'+o.level+' · '+o.hp+' 生命</span></div>';
-        if(o.adaptive) html+='<p class="fcg-opponent-note">从五套单色构筑中随机选用一套。每色打满 12 局有效对局后，学习双方的用牌表现、调整构筑。开局可查看颜色、世代和上轮换牌。</p>';
+        if(o.adaptive) html+='<p class="fcg-opponent-note">'+esc(o.intro||'')+' 每色打满 12 局有效对局后学习双方用牌表现、演化世代；开局可查看颜色、世代与上轮换牌。</p>';
+        else if(o.intro) html+='<p class="fcg-opponent-note">'+esc(o.intro)+'</p>';
         html+='<button data-action="start" data-opponent="'+o.id+'" '+disabled+'>'+(o.adaptive?'与炉火一同推演':'坐下来打一局')+'</button>';
         if(o.has_hard) html+='<button class="fcg-hard" data-action="start" data-hard="1" data-opponent="'+o.id+'" '+disabled+'>🔥 认真模式 (HARD)<small>Lv.'+o.hard_level+' · '+o.hard_hp+' 生命 · 已胜 '+hardWins+' 次</small></button>';
         html+='</article>';
@@ -620,7 +624,9 @@
       '<div class="fcg-tbl-hand" aria-label="你的手牌">'+(self.hand.length?self.hand.map((id,i)=>cardTblHand(id,i)).join(''):'<p class="fcg-tbl-empty-hand">等待下一张记忆</p>')+'</div>'+tableCount(self.deck_count,0)+'</div></div>'+inspector;
   }
   function battleResult(m) {
-    let html='<div class="fcg-result"><h2>'+({win:m.draft?'本层通过，生命已完全恢复。':m.pvp?'切磋获胜。':'小种火把一张记忆交给了你。',loss:'这次，是对手赢了。',draw:'两团火苗，同时熄灭。'}[m.result])+'</h2>';
+    const opp=!m.pvp&&boot.opponents[m.opponent]?boot.opponents[m.opponent]:null;
+    const heading=m.result==='win'?(m.draft?'本层通过，生命已完全恢复。':m.pvp?'切磋获胜。':(opp?.on_player_win||'小种火把一张记忆交给了你。')):m.result==='loss'?(m.pvp?'切磋落幕，这次是对手略胜一筹。':(opp?.on_player_loss||'这次，是对手赢了。')):'两团火苗，同时熄灭。';
+    let html='<div class="fcg-result"><h2>'+esc(heading)+'</h2>'+(m.draft&&m.result==='win'&&opp?.on_player_win?'<p class="fcg-muted">'+esc(opp.on_player_win)+'</p>':'');
     if(m.reward&&m.reward.pvp) html+='<p>余烬印花 +'+m.reward.embers+(m.reward.embers===0?'（今日奖励次数已用完，或已赢过这位对手）':'')+'</p>'+(m.reward.temp_card!==null?'<p>✨本房间幻影记忆「'+esc(boot.cards[m.reward.temp_card].name)+'」</p><button data-action="detail" data-card="'+m.reward.temp_card+'">查看借牌</button>':'');
     else if(m.reward) html+='<p>获得「'+esc(boot.cards[m.reward.card].name)+'」'+(m.reward.overflow?'，转为余烬印花 ×1':'')+'</p><button data-action="detail" data-card="'+m.reward.card+'">查看战利品</button> ';
     return html+(m.draft?'<button data-action="draft-resume">'+(state.run&&state.run.stage==='over'?'远征结算':'继续远征，查看胜利奖励')+'</button>':'<button data-tab="lobby">再找一位牌手</button>')+'</div>';
@@ -751,7 +757,7 @@
     if(bar) bar.style.width=(state.match.result?0:Math.min(100,remain/(state.match.turn_seconds||5)*100))+'%';
   }
   const lessons=[
-    ['为什么打牌','欢迎来到梦境与代码的夹缝——好啦其实也没那么玄乎！如你所见，下面那群不会好好说话的小家伙（小种火），最近迷上了把在幻境里见到的东西压成扁扁的卡片。','准确来说，那群小豆丁只是顺着本能在收集外面的情报而已。但光攒着数据没法消化，所以它们就照着《记忆之链》那种老掉牙的套路，把记忆碎片做成了能互相对撞的牌局——顺便还塞了你一副最基础的陪练卡组。'],
+    ['为什么打牌','欢迎来到梦境与代码的夹缝——好啦其实也没那么玄乎！如你所见，下面那群不会好好说话的小家伙（小种火），最近迷上了把在幻境里见到的东西压成扁扁的卡片。','准确来说，那群小豆丁只是顺着本能在收集外面的情报而已。但光攒着数据没法消化，所以它们就照着那种把记忆串成牌局互相对撞的老掉牙套路，把收集来的碎片做成了能直接过招的牌局——顺便还塞了你一副最基础的陪练卡组。'],
     ['同时行动，两种节奏','打起来很简单！每回合大家同时掏牌，谁先把对面的体力削光谁就赢！只要手里的五色火苗（能量）够用，一回合你想甩多少张牌出去都行哦！','本能模式首回合给你 10 秒热身，之后每回合 5 秒，出牌续 1 秒；也可以选每回合 180 秒的思考模式，想好就按「回合结束」。稍后会让你选择。记住先打发电卡，不然抓一手大牌也只能干瞪眼。'],
     ['两次攻击，各算各的','还有还有，你可以自己提刀上去砍（玩家攻击），也可以叫一个帮手驻场（怪物攻击）！如果帮手把对面的帮手打飞了，多出来的力气还会顺便糊在对面脸上！','但注意了——你自己的攻击和帮手的攻击是分开算防御的！如果对面堆了 10 点防御，你 7 攻、帮手 9 攻，两边破不了防就是 0 伤害，别算错了！另外手牌满了（6 张）或者牌库抽干了还硬抽，是会直接叠中毒（负回血）的。'],
     ['新的记忆，从哪里来','打赢那些小家伙的话，它们一高兴就会从自己的牌堆里随便抖落一张卡送你！要是你看到有些长得很像熟人的新种火……嘘，别问，问就是它们自己捏着玩的！','嫌刷得慢、或者想弄点已经升级好的深层卡片，就带着你的切糕来我们店里买补充包。行了，去跟新手村那五只小家伙练手吧！']

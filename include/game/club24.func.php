@@ -85,10 +85,25 @@ function club24_pickup(&$data,$source)
 
 function club24_shop_price($price,&$data,$reroll=false)
 {
+	global $log;
 	if($data['club'] != 24) return $price;
 	if($reroll || !isset($data['clbpara']['c24_shopmult'])) {
 		$cfg = club24_config();
-		$data['clbpara']['c24_shopmult'] = rand((int)round($cfg['shop_mult_min']*100),(int)round($cfg['shop_mult_max']*100))/100;
+		$mult = rand((int)round($cfg['shop_mult_min']*100),(int)round($cfg['shop_mult_max']*100))/100;
+		$data['clbpara']['c24_shopmult'] = $mult;
+		if($reroll) {
+			if($mult <= 0.5) {
+				$log .= "<span class=\"lime\">【神骰物价·{$mult}x】暗骰滚出大吉！满货架的价签哗啦啦翻成了骨折清仓价！</span><br>";
+			} elseif($mult <= 0.9) {
+				$log .= "<span class=\"lime\">【神骰物价·{$mult}x】骰子站在你这边，今天店里的标价看着顺眼了不少。</span><br>";
+			} elseif($mult <= 1.1) {
+				$log .= "<span class=\"yellow\">【神骰物价·{$mult}x】暗骰不偏不倚，货架物价维持在平盘附近。</span><br>";
+			} elseif($mult <= 1.5) {
+				$log .= "<span class=\"yellow\">【神骰物价·{$mult}x】手气有些发涩，货架上的价签悄悄往上跳了一截……</span><br>";
+			} else {
+				$log .= "<span class=\"red\">【神骰物价·{$mult}x】暗骰出了大凶！满眼都是刺眼的黑心溢价，简直像在明抢！</span><br>";
+			}
+		}
 	}
 	return max(1,(int)ceil($price*$data['clbpara']['c24_shopmult']));
 }

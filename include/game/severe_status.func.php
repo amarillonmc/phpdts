@@ -27,28 +27,64 @@ function severe_curse($data,$key)
 
 function severe_apply(&$data,$key)
 {
+	global $log;
 	if(!severe_enabled()) return false;
 	$race = (int)($data['race'] ?? 0);
 	if($key == 'head' && in_array($race,array(2,5),true)) return false;
 	if(in_array($key,array('upper','lower'),true) && $race == 4) return false;
 	$data['clbpara'] = severe_para($data);
+	$was_set = !empty($data['clbpara']['severe_inf'][$key]);
 	unset($data['clbpara']['severe_rest_elapsed']);
 	if($key == 'head') {
 		// 只登记致死原因，交给原有复活链；不能把永久生命上限写成零。
 		$data['clbpara']['severe_head'] = 1;
 		$data['gg_flag'] = 61;
+		if(empty($data['type'])) $log .= '<span class="red">【致命重创：头部破坏】视野瞬间被猩红吞没，颅部遭到了毁灭性打击！</span><br>';
 		return true;
 	}
 	$data['clbpara']['severe_inf'][$key] = 1;
+	if(!$was_set && empty($data['type'])) {
+		if($key === 'bleeding') {
+			// 现实中内出血难以凭普通感官察觉，仅精通生理暗伤的黑衣组织能立刻洞悉。
+			if((int)($data['club'] ?? 0) === 8) {
+				$log .= '<span class="red">【黑衣直觉·内出血】脏腑深处传来细微却危险的渗血温热——你敏锐地察觉自己陷入了内出血，每次行动都会蚕食生命上限！</span><br>';
+			}
+		} else {
+			$inf_tips = array(
+				'upper' => '<span class="red">【恶性重创：上肢破坏】剧痛顺着肩臂炸开，双臂骨骼重创，未装备义肢前将无法使用消耗道具！</span><br>',
+				'lower' => '<span class="red">【恶性重创：下肢破坏】膝踝发出不堪重负的脆响，双腿重创，未装备义肢前移动将耗费至少八成体力！</span><br>',
+				'rupture' => '<span class="red">【恶性重创：脏器破裂】胸腹如遭重锤击穿，行动体力消耗翻倍且普通治疗效果大幅衰减！</span><br>',
+				'frenzy' => '<span class="red">【恶性状态：狂热】滚烫的血气冲垮了理智，攻防攀升的同时你已无法咽下常规回复补给！</span><br>',
+				'nightmare' => '<span class="purple">【恶性状态：噩梦】粘稠的魇影糊住了感知边界，你暂时无法切换视界！</span><br>',
+			);
+			if(isset($inf_tips[$key])) $log .= $inf_tips[$key];
+		}
+	}
 	return true;
 }
 
 function severe_apply_curse(&$data,$key)
 {
+	global $log;
 	if(!severe_enabled()) return;
 	$data['clbpara'] = severe_para($data);
+	$was_set = !empty($data['clbpara']['curses'][$key]);
 	unset($data['clbpara']['severe_rest_elapsed']);
 	$data['clbpara']['curses'][$key] = 1;
+	if(!$was_set && empty($data['type'])) {
+		$curse_tips = array(
+			'darkness' => '黑暗诅咒笼罩了视野，周遭景物变得晦暗不明。',
+			'confusion' => '迷惑诅咒扰乱了方向感，出招的准星开始漂移。',
+			'weakness' => '虚弱诅咒缠上了肌骨，挥出的力道像陷进了泥沼。',
+			'revenge' => '怨毒的复仇诅咒烙在身上——谁取走性命，谁就要付出代价。',
+			'betrayal' => '背德诅咒潜入心脉，蓄积的反噬正等待爆发的一刻。',
+			'legbreak' => '断腿诅咒如影随形，恶意正瞄准击倒者的双足。',
+			'beast' => '野兽诅咒撕开了克制，嗜血的躁动在血管里冲撞！',
+			'trouble' => '麻烦诅咒粘上了衣角，每一步行动都在招惹额外的报应。',
+			'illluck' => '运灭诅咒拨偏了气数，命中、输出与疗伤都在向坏处滑落。',
+		);
+		if(isset($curse_tips[$key])) $log .= '<span class="purple">【诅咒附着】'.$curse_tips[$key].'</span><br>';
+	}
 	if($key == 'beast') severe_apply($data,'frenzy');
 }
 
@@ -112,7 +148,11 @@ function severe_rest(&$data,$elapsed)
 	$needed=((int)($data['club'] ?? 0) == 8 ? 60 : 180);
 	if(function_exists('talent_rest_required')) $needed=talent_rest_required($data,$needed);
 	else $needed*=max(.5,1-(float)($data['clbpara']['talent_bonus']['rest_time'] ?? 0)/100);
-	if($data['clbpara']['severe_rest_elapsed'] >= $needed) severe_cleanse($data);
+	if($data['clbpara']['severe_rest_elapsed'] >= $needed) {
+		if(severe_cleanse($data) && empty($data['type'])) {
+			$GLOBALS['log'] .= '<span class="lime">经过充分的静养调息，缠身的恶咒与深层暗伤终于平复消退了。</span><br>';
+		}
+	}
 }
 
 function severe_can_horizon($data)
@@ -176,7 +216,11 @@ function severe_action(&$data,$is_move=false)
 		$reduce = min(max(0,(int)floor($base*.5)-$lost),(int)ceil($base*rand(1,3)/100));
 		$data['mhp'] = max(1,$data['mhp']-$reduce);
 		$data['clbpara']['bleeding_mhp'] = $lost+$reduce;
-		$data['hp'] = max(1,min($data['mhp'],$data['hp']-(int)ceil($base*rand(3,6)/100)));
+		$hp_loss = (int)ceil($base*rand(3,6)/100);
+		$data['hp'] = max(1,min($data['mhp'],$data['hp']-$hp_loss));
+		if(empty($data['type']) && (int)($data['club'] ?? 0) === 8 && ($reduce > 0 || $hp_loss > 0)) {
+			$GLOBALS['log'] .= '<span class="red">【黑衣直觉】内出血仍在体内暗自渗流，本次行动折损了 '.($reduce > 0 ? "{$reduce} 点生命上限与 " : '')."部分气血。</span><br>";
+		}
 	}
 	if(severe_curse($data,'trouble')) $data['rp'] += 2;
 	if(severe_curse($data,'illluck')) $data['clbpara']['illluck'] = rand(60,90)/100;

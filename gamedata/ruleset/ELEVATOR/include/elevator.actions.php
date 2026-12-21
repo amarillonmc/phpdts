@@ -30,7 +30,8 @@ function elevator_action(&$e,&$p,$command,$a,$at) {
         if ($e['state']==='hold' || (!$s['in'] && (int)$p['pls']!==elevator_pls($floor)) || !in_array($floor,array(3,5,7,-3,-5,-7,-8),true)) throw new RuntimeException('请到脱出节点的电梯口，或等电梯停在该层。');
         if ($s['in'] && $e['state']==='travel') throw new RuntimeException('请等电梯到站后再脱出。');
         if ($floor===-8 && ($s['riddle_step']??0)<3) throw new RuntimeException('请先听完三个问题；答错也可以离开。');
-        elevator_trade_cancel($p); elevator_settle_player($p,'escape',$at,$e,'你走出门，身后的灯仍为其他乘客亮着。');
+        $copy=elevator_escape_copy($floor,!empty($s['perfect_riddle']));
+        elevator_trade_cancel($p); elevator_settle_player($p,'escape',$at,$e,$copy['log']);
     } elseif ($command==='elevator_vote') {
         if (!in_array($arg,array('1','-1'),true) || $e['phase']!=='finite' || $e['state']==='hold') throw new RuntimeException('现在无法提交无尽选择。');
         if (!$e['endless_vote']) {

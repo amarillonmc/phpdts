@@ -740,6 +740,7 @@ function build_apply_action(&$state, &$user, $input, $now, &$layout_dirty, &$unl
 		$normal_weights = array('shop'=>20, 'edu'=>16, 'res'=>18, 'office'=>15, 'civic'=>13, 'park'=>12, 'func_warehouse'=>6);
 		$pulled = array();
 		$sr_plus_hit = false;
+		$pulled_ssr_names = array();
 
 		for($i = 0; $i < $count; $i++) {
 			// 1. 抽取建筑部件
@@ -765,11 +766,22 @@ function build_apply_action(&$state, &$user, $input, $now, &$layout_dirty, &$unl
 			}
 			if($fs_rarity === 'SR' || $fs_rarity === 'SSR') $sr_plus_hit = true;
 			$new_fs = build_create_fireseed($state, $fs_rarity);
+			if($fs_rarity === 'SSR') $pulled_ssr_names[] = $new_fs['name'];
 			$pulled[] = array('building_id' => $new_b['id'], 'fireseed_id' => $new_fs['id']);
 		}
 		$state['stats']['pulls'] = (int)($state['stats']['pulls'] ?? 0) + $count;
 		$notices[] = '钻探完成：获得 '.$count.' 组建筑部件与伴生小种火！';
-		return array('notices' => $notices, 'pulled' => $pulled);
+		$ssr_dialogue = null;
+		if($pulled_ssr_names) {
+			$joined_ssr = implode('、', array_values(array_unique($pulled_ssr_names)));
+			$ssr_dialogue = array(
+				'snow' => '「哇啊啊——钻头底下升起了好明亮的双色光晕！不用翻那半页皱巴巴的种火语字典残页也能认出来，是带着真名的 ✦SSR 真火【'.$joined_ssr.'】顺着湾城的灯火找过来啦！」',
+				'ruby' => '「嚯，居然把这种天生自带双色幻境共鸣的真火态家伙给钓上来了？算你今天手气爆棚——赶紧给它安排个核心工位，别放在休息区吃白饭！」',
+			);
+			$notices[] = '保琳·斯诺：'.$ssr_dialogue['snow'];
+			$notices[] = '埃尔文·露比：'.$ssr_dialogue['ruby'];
+		}
+		return array('notices' => $notices, 'pulled' => $pulled, 'ssr_dialogue' => $ssr_dialogue);
 	}
 
 	if($action === 'expand') {
@@ -791,7 +803,12 @@ function build_apply_action(&$state, &$user, $input, $now, &$layout_dirty, &$unl
 		unset($b);
 		$layout_dirty = true;
 		$notices[] = '区块扩建完成！当前规模升级为 '.$next_size.'×'.$next_size.'（'.build_version_label($next_size).'）。';
-		return array('notices' => $notices);
+		$ms = build_expand_milestone_dialogue($next_size);
+		if($ms) {
+			$notices[] = '保琳·斯诺：'.$ms['snow'];
+			$notices[] = '埃尔文·露比：'.$ms['ruby'];
+		}
+		return array('notices' => $notices, 'milestone' => $ms);
 	}
 
 	if($action === 'place_building') {
@@ -802,10 +819,16 @@ function build_apply_action(&$state, &$user, $input, $now, &$layout_dirty, &$unl
 		$b = $state['buildings'][$bid];
 		$edge = !empty($b['is_wonder']) ? (build_wonders_catalog()[$b['type']]['edge'] ?? '') : '';
 		build_validate_placement($state, $bid, $row, $col, (int)$b['w'], (int)$b['h'], $edge);
+		$was_unplaced = ($b['row'] === null);
 		$state['buildings'][$bid]['row'] = $row;
 		$state['buildings'][$bid]['col'] = $col;
 		$layout_dirty = true;
-		$notices[] = '建筑已部署至街区 ('.($row + 1).', '.($col + 1).')。';
+		if(!empty($b['is_wonder']) && $was_unplaced) {
+			$wname = build_wonders_catalog()[$b['type']]['name'] ?? $b['type'];
+			$notices[] = '「叮——✦」湾城地标奇观【'.$wname.'】已正式落座街区 ('.($row + 1).', '.($col + 1).')，周边灯火随之焕然一新！';
+		} else {
+			$notices[] = '建筑已部署至街区 ('.($row + 1).', '.($col + 1).')。';
+		}
 		return array('notices' => $notices);
 	}
 
@@ -849,8 +872,20 @@ function build_apply_action(&$state, &$user, $input, $now, &$layout_dirty, &$unl
 		}
 		$target['fireseeds'][] = $fid;
 		$state['fireseeds'][$fid]['building_id'] = $bid;
+		$fs_item = $state['fireseeds'][$fid];
+		$b_label = !empty($target['is_wonder'])
+			? (build_wonders_catalog()[$target['type']]['name'] ?? $target['type'])
+			: (build_building_families()[$target['type']]['name'] ?? $target['type']);
 		unset($target);
-		$notices[] = '已指派 '.$state['fireseeds'][$fid]['serial'].' '.$state['fireseeds'][$fid]['name'].' 入驻。';
+		$whistles = array(
+			'W' => '「哔噜——♪」银白微光轻巧一闪，小家伙扶正安全帽把工具摆得整整齐齐',
+			'R' => '「咻啪——♪」赤红火星欢快地蹿了两下，小家伙干劲十足地拍了拍胸口',
+			'Y' => '「嘀哩哩——♪」明黄光点绕着屋檐转了个圈，小家伙开心地拨响小算盘',
+			'G' => '「呼噜噜——♪」暖绿微光像新芽般舒展开来，小家伙哼起了轻快的小口哨',
+			'B' => '「叮铃——♪」幽蓝星屑在窗边静静亮起，小家伙乖巧地眨眨眼点了点头',
+		);
+		$chirp = $whistles[$fs_item['color']] ?? $whistles['W'];
+		$notices[] = $chirp.'——已指派 '.$fs_item['serial'].' '.$fs_item['name'].' 入驻【'.$b_label.'】。';
 		return array('notices' => $notices);
 	}
 
@@ -862,7 +897,8 @@ function build_apply_action(&$state, &$user, $input, $now, &$layout_dirty, &$unl
 			$state['buildings'][$old_bid]['fireseeds'] = array_values(array_diff($state['buildings'][$old_bid]['fireseeds'], array($fid)));
 		}
 		$state['fireseeds'][$fid]['building_id'] = null;
-		$notices[] = '小种火已撤回休息区。';
+		$fs_item = $state['fireseeds'][$fid];
+		$notices[] = '「噗咻——♪」'.$fs_item['serial'].' '.$fs_item['name'].' 收拢身上的微光，吹着下班的小口哨蹦跳着回到了休息区。';
 		return array('notices' => $notices);
 	}
 
@@ -999,7 +1035,12 @@ function build_apply_action(&$state, &$user, $input, $now, &$layout_dirty, &$unl
 		} else {
 			$notices[] = '已成功合体【'.$wc['name'].'】！请在空出 '.$wc['w'].'×'.$wc['h'].' 街区后将其部署上场。';
 		}
-		return array('notices' => $notices, 'wonder_id' => $wonder_b['id']);
+		$ms = build_wonder_milestone_dialogue($wtype);
+		if($ms) {
+			$notices[] = '保琳·斯诺：'.$ms['snow'];
+			$notices[] = '埃尔文·露比：'.$ms['ruby'];
+		}
+		return array('notices' => $notices, 'wonder_id' => $wonder_b['id'], 'milestone' => $ms);
 	}
 
 	if($action === 'breed_fireseeds') {
@@ -1102,7 +1143,11 @@ function build_apply_action(&$state, &$user, $input, $now, &$layout_dirty, &$unl
 		}
 		$state['budget'] = round($state['budget'] - $lock_cost, 2);
 		$state['stats']['breeds'] = (int)($state['stats']['breeds'] ?? 0) + 1;
-		$notices[] = '遗传合成成功：第 '.$new_gen.' 代伴生种火 '.$child['serial'].' '.$child['name'].'（'.$child_rarity.'）诞生了！';
+		if($child_rarity === 'SSR') {
+			$notices[] = '「啾——叮铃铃✦」两团火影交融的刹那腾起绚烂的双色光晕，清越的口哨声响彻培育室！第 '.$new_gen.' 代具名真火 '.$child['serial'].' '.$child['name'].'（SSR）觉醒诞生了！';
+		} else {
+			$notices[] = '「啾——啪嗒✦」两团微光亲昵地碰了碰额头，在一串清脆的双重口哨声里融成了新火苗！第 '.$new_gen.' 代伴生种火 '.$child['serial'].' '.$child['name'].'（'.$child_rarity.'）诞生了！';
+		}
 		return array('notices' => $notices, 'child_id' => $fid);
 	}
 

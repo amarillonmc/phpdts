@@ -43,7 +43,7 @@ function item_npc($itmn, &$data) {
         addnpc(7, 1, 1);
         addnpc(7, 2, 1);
         if ($clbpara['randver1'] < 64){
-            $log .= '【DEBUG】你触发了测试内容！<br>新机制执行官已额外部署进战场！<br>现在寻找并击败他们，<br>并且搜寻他们的ID卡吧！<br>';
+            $log .= '<span class="yellow">信号波动引动了更深层的防卫协议！三具朱鹮序列执行官机体也已同步投入战场！</span><br>';
             addnpc(7, 3, 1);
             addnpc(7, 4, 1);
             addnpc(7, 5, 1);

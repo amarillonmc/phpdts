@@ -69,7 +69,11 @@ function dissociation_enter(&$data,$itmn)
 	if(function_exists('race_ai_enter_city') && (int)$data['race']===5) race_ai_enter_city($data,$route,$deadline);
 	else dissociation_strip($data,$route,$deadline);
 	addnews($now,'dissociation_enter',$data['name'],$route);
-	$log.='你放下了外部装备，走进湾城投影。旧红杀应急补给已送达，时空锚定开始倒数。<br>';
+	if($route==='true') {
+		$log.='你卸下外部武装，推门踏入猩红视界笼罩的真实湾城（模式ＥＸ）。<br><span class="linen">恶德把一只沉甸甸的旧城军火箱踢到你脚边：「后厨地窖里翻出来的老货，当年旧红杀那帮老家伙留下的制式家伙事儿——在里面可没人替你留手，拎稳了！」</span><br><span class="red">七十五分钟时空锚定开始倒数。第一道历史残响「林无月」已在【新金融核心区】显现！</span><br>';
+	} else {
+		$log.='你放下了外部装备，跨入暖雾与霓虹交织的湾城沙盘投影。<br><span class="yellow">善德将一套擦拭干净的旧城制式武装递到你手中：「后厨地窖里收着的旧红杀应急老货，顺手合用，越打磨越趁手。孩子们已经在街区里摆开阵势等你了，点到为止，别大意哦。」</span><br>七十五分钟时空锚定开始倒数。<br>';
+	}
 	save_gameinfo();
 	return true;
 }
@@ -158,10 +162,22 @@ function dissociation_npc_dead(&$victim,&$killer)
 			}
 		}
 		$s['stage_at']=$now;
-		if($stage<2) dissociation_spawn(40,$stage+1,'true',122+$stage);
-		elseif($stage===2) dissociation_spawn(12,0,'true',124);
-		elseif($stage===3) {
+		$extra_msg = $extra > 0 ? "速战红利生效，所有入城挑战者的时空锚定延长了 <span class=\"lime\">{$extra}</span> 秒！" : ($extra < 0 ? "苦战超时，时空锚定缩短了 <span class=\"red\">".abs($extra)."</span> 秒！" : "时空锚定未发生增减。");
+		if($stage<2) {
+			$next_pls = 122+$stage;
+			$next_name = $stage===0 ? '传承翼人·神奈备命' : '钥刃装甲·残留的思念';
+			$next_pls_name = $GLOBALS['hplsinfo'][3][$next_pls] ?? ($stage===0 ? '西部山区' : '港口工业区');
+			dissociation_spawn(40,$stage+1,'true',$next_pls);
+			$GLOBALS['log'].="<span class=\"yellow\">【历史残响退散】{$victim['name']}的旧影化作光尘消散！{$extra_msg}<br>下一道历史残响「{$next_name}」已在【{$next_pls_name}】显现！</span><br>";
+			addnews($now,'dissociation_p1',$killer['name'],$victim['name'],$next_pls_name,$extra);
+		} elseif($stage===2) {
+			$next_pls_name = $GLOBALS['hplsinfo'][3][124] ?? '玄武数据公园';
+			dissociation_spawn(12,0,'true',124);
+			$GLOBALS['log'].="<span class=\"yellow\">【历史残响退散】{$victim['name']}收剑消散！{$extra_msg}<br>深渊的裂缝已在【{$next_pls_name}】张开——「Dark Force幼体」现身！</span><br>";
+			addnews($now,'dissociation_p1',$killer['name'],$victim['name'],$next_pls_name,$extra);
+		} elseif($stage===3) {
 			for($i=0;$i<8;$i++) dissociation_spawn(39,$i,'true',120+$i);
+			$GLOBALS['log'].="<span class=\"red\">【第一阶段突破】Dark Force 的咆哮彻底归于沉寂！{$extra_msg}<br>猩红的杀气瞬间席卷湾城十区——跨帧而来的旧红杀八大教头已全员现身！</span><br>";
 			addnews($now,'retro_jiaotou');
 		}
 	} elseif($type===39 && empty($s['pillars'])) {
@@ -193,7 +209,13 @@ function dissociation_item(&$data,$itmn)
 		else $cured=severe_cleanse($data);
 		if(--$data['itms'.$itmn]<=0) destory_single_item($data,$itmn);
 		if($cured) {
-			$log.='药力缓缓流过身体，困扰你的异常正在消退。<br>';
+			if($name==='除厄御守') {
+				$log.='掌心的除厄御守无火自燃，化作一缕清冽白烟散去，缠绕周身的阴霾与厄运随之消退。<br>';
+			} elseif($name==='净灵水') {
+				$log.='冰凉澄澈的净灵水涤荡全身，淤积的暗伤与不祥诅咒正在迅速散去。<br>';
+			} else {
+				$log.='药力缓缓流过身体，紧绷失控的神经与异常状态正在消退。<br>';
+			}
 			if(function_exists('daily_bingo_event')) daily_bingo_event($data,702);
 		} elseif($name==='镇静药剂' && severe_curse($data,'beast')) {
 			$log.='野兽诅咒让你无法平静下来，需先解除诅咒。<br>';

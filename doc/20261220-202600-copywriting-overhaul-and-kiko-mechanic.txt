@@ -1,0 +1,50 @@
+# 2026-12-20 全站虚构层文案对齐、四结局扩写与伪·解离 Kiko 机制重做
+
+## 英文摘要 / Summary
+Aligned mainline stories, 4 ending routes, 7 ordinary QUESTs, 30+ boss dialogues/lore, Bay City districts (120-129), severe status/combat feedback, ambient flavor systems, and 7 RuleSets (`ELEVATOR`, `FLASH`, `FCG`, `BUILD`, `LAIKAADVENT`, `RAIDCAGEDBIRD`, `ANOTHER`) with canonical fictional-layer lore. Reworked Pseudo-Dissociation Kiko (`type 37, er_sub == 6`) from revival-on-death to an attack-miss/+1 & active-escape/-1 counter defeat mechanic, and added `addnews` revival notices for Grace/Disgrace (`type 35`) `npc_luck_charge`.
+
+## 改了什么（What Changed）
+
+1. **大房间开场、伪·解禁与三条新主线结局扩写**
+   - `templates/default/opening_story.htm`：启用新结局路线时，第 4 页林苍月身旁执法单位切换为朱鹮三机（`FP-T0KI 「HOROU」` / `FP-TOK1 「ORIHIME」` / `FP-TO2I 「SAYA」`），体现林苍月已知红杀接管幻境、“意料之外、情理之中”的态度。
+   - `templates/default/ending_story.htm`、`templates/default/ending_routes_story.htm`、`include/game/item.ending.php`：重写新路线版伪·解禁（`jiejin_v`）终幕，兼容常规朱鹮线、DF 钥匙线与轮椅辅助降级结算（结局页直接展示【中枢协议警报】提示）；扩写 `jiejin_Zv`（施旭梓动力甲泄压脱锁、八教头远撤与经典精神锁定解除宣告）、`jieli_phantom`（动物团全员“四三阵型”登场并识别本局前锋四席差分）及 `jieli_true`（黑岩收刀、红杀监控中枢红暮&芙蓉反应、湾城港区时空特使二队赛凡&林天星&亚玛丽欧两组片尾彩蛋）。
+
+2. **伪·解离 Kiko 机制重做与善·恶德天运复活播报**
+   - `gamedata/cache/ending_npc_1.php`、`include/game/ending_combat.func.php`、`include/game/revcombat.func.php`、`include/game/revbattle.func.php`、`include/news.func.php`：
+     - 移除 `type 37` Kiko 的 `npc_luck_charge`，该技能复活仅对善·恶德（`type 35`）及持有对应天赋技能的玩家生效；善·恶德触发天运复活时写入 `addnews(..., 'erc_luck_revive', ...)`，消除进行状况中无复活提示却反复输出遗言的现象。
+     - Kiko 初始带 `clbpara['kiko_count'] = 3`。玩家主动攻击或反击 Kiko 时伤害强制归零、输出多段 LUK-21 戏剧性落空文案（最终“总之没打到 Kiko”），且每回合战斗仅将 `kiko_count` `+1`；玩家遭遇 Kiko 并选择主动逃跑（`back`）时必定逃脱并使 `kiko_count` `-1`（即时 `player_save`）；当 `kiko_count <= 0` 时再次主动逃跑，输出退场文案并判定 Kiko 已被击破（`hp = 0`、清理视野记忆、发放 Kiko 击破成就/天赋点、剥夺存活善·恶德的 `npc_luck_charge` 并播报 `kiko_wander_off`）。
+
+3. **战斗「反信息差」对话、新闻修正与黑衣专属内出血体感**
+   - `include/game/ending_combat.func.php`、`include/game/dissociation.func.php`、`include/news.func.php`：仿照真·红暮战斗对白，在新路线核心 BOSS 触发减伤/锁血/反震/窃取/点名等机制时向 `$log` 输出角色口吻台词；击破动物团剥夺善·恶德技能时统一补 `$log` 与 `addnews('animal_strip')`；真·解离一阶段推进与速杀奖励时间统一补 `$log` 与 `addnews('dissociation_p1')`；修复 `yinchui_bomb` 误写“银锤”与 `dissociation_enter` 丢玩家名/路线两处新闻乌龙。
+   - `include/game/severe_status.func.php`：非内出血恶性受伤、九种诅咒发作、180 秒静养痊愈与除厄御守替身均补齐体感 `$log`；**内出血（`bleeding`）初发提示与每次行动扣减生命上限反馈严格限定仅黑衣组织（`club == 8`）可见**。
+
+4. **30+ 核心新 BOSS 台词与列传、湾城十区环境、种族与普通 QUEST 去占位符化**
+   - `gamedata/cache/resources_1.php`、`gamedata/cache/ending_npc_1.php`、`include/state.func.php`：补齐 30+ 核心新 BOSS 完整 `$npcchat` 与图鉴 `description`，为 25 名 `type 93` 高级小兵与任务 NPC 配置独立遗言，注册 `type 95`（`幻影造物`），补齐湾城十区 `$areainfo[120..129]` 街景描写；补齐动物大排档烟火气（`quest_sendo.htm` / `dialogue_1.php`）与夏尔玛标准装束描写。
+   - `templates/default/valid.htm`、`templates/default/help.htm`、`include/game/race.func.php`、`include/game/item.platform.php`：明确六大种族为幻境读取教头与动物团记录后为玩家“多套上的一层皮”，补齐 AI 分体断连提示、默认遗言与朱鹮切换台提示。
+   - `gamedata/questcfg_1.php`、`gamedata/questitem_1.php`、`gamedata/addnpc_quest_1.php`（含 `YELLOWKNIFE`、`LAIKAADVENT` 同步副本）与 `include/game/quest.func.php`：7 项普通 QUEST 统一改为电掣成员以网名 ID（`Lila`、`snow`、`Crismere`、`Ask_FOREST`、`Shirakami`）投放的挑战模块及外援铁匠 `Xharmer` 通风管私货奖励，清除全部占位符名称与泛用失败提示。
+
+5. **第四节风味彩蛋、DEBUG 文案清理与第五节七大新 RuleSet 打磨**
+   - 补齐《敲击问心之卷》42 条新 BOSS 问心台词、3D 展柜 41 件新路线藏品铭文与 `◆◆◆` 满星追加词条、《Philosophyz》第一段副歌四行指定歌词与《Sun Is Shining》永续圣域全图新闻、24 号社团风味文案、22 号社团播火五彩微光、《饼来》12 种手作过程描写、轮椅动作 `【整备】`、称号与医疗义体悬浮说明、核芯溅射旁观者 `logsave`，并清理 `combat.func.php` / `revattr*.php` / `item.club_card.php` 等处残留的 `【DEBUG】` 与跑团大失败等出戏提示。
+   - 打磨 `ELEVATOR`（76 件 `X` 杂物无回退覆盖、`-8F` 灰字区分、商人对白、入侵事件与四档结局）、`FLASH`（零食/装备投喂分流、嗅觉预警、死亡报告批注与七结局后日谈）、`FCG`（模糊化《记忆之链》、“阿卡夏的共犯”统一改为“「共犯」”并兼容旧称号迁移、34 对手台词、卡包双主持导购与 Vol.3-5 卡牌风味重写）、`BUILD`（移除 `'ikea'`、前端渲染 30 个五色异变街区名、奇观与里程碑对白）、`LAIKAADVENT`（隐去“神库特”、补齐 13 悖论揭晓台词与四路线齿轮判词）、`RAIDCAGEDBIRD`（隐去韩如雪真名改称“电掣的某个天才黑客”、清理 `end8` “同IP去重”工程黑话、补齐芙蓉战术通讯与 8 件专属大红 `lore`）、`ANOTHER`（双控双生体叙事包装、赛场广播与卫星电话骇入演出）及大厅 `ruleset_config.php` / `story_config.php` / `account_rewards.func.php`。
+
+## 为什么改（Why）
+
+- 消除新路线、普通 QUEST 与七大新模式残留的占位符、工程备注与信息差暗伤，使玩家在纯文字交互中能通过角色台词与体感描写读懂 BOSS 机制与世界观氛围。
+- 严格对齐虚构层公开边界（不泄露底层机密设定、不直出跨作品版权名、按时间线隐藏角色真名）。
+- 修正伪·解离 Kiko 误用善·恶德复活机制及善·恶德复活缺少新闻播报导致的遗言刷屏问题。
+
+## 如何验证（Verification）
+
+在本机 `PHP 7.4.33 (cli)` 与 `Node.js` 环境下执行了以下验证：
+
+1. **语法检查**：全部 76 个改动 `.php` 文件通过 `php -d short_open_tag=1 -l`（0 错误）；`templates/default/assets/showcase.js`、`include/fcg/fcg.js`、`include/build/build.js` 通过 `node --check`。
+2. **独立回归脚本**：
+   - 主线/结局/Kiko/黑衣内出血：`ending_combat_test.php`（新增 Kiko 攻击/反击 `+1`、主动逃跑 `4->3->2->1->0->击破`、剥夺善恶德天运蓄能及 `club==8` 专属内出血日志断言）、`ending_routes_ui_test.php`（含 `default`/`nouveau`/`mobile` 模板编译及 `jiejin_v` 轮椅警报、`jieli_true` 7 页含双彩蛋校验）、`ending_battle_test.php`、`ending_platform_test.php`、`ending_routes_achievement_test.php`、`ending_routes_counts_test.php`、`ending_routes_isolation_test.php`、`ending_routes_world_test.php`、`ending_routes_timeout_test.php`、`talent_race_test.php` 全部通过。
+   - 战场要素与社团/任务/展柜：`quest_q6_test.php`、`club22_test.php`、`club24_test.php`、`mianhuping_test.php`、`xharmer_mod_test.php`、`vanity_skills_test.php`、`showcase_test.php`、`vncreation_test.php`、`ai93_test.php`、`wheelchair_test.php` 全部通过。
+   - 七大新模式：`fcg_test.php`、`fcg_skills_test.php`、`laika_ruleset_test.php`、`raid_ruleset_test.php`、`elevator_ruleset_test.php`（含 `elevator_extensions_test.php`，4487 项断言）、`flash_ruleset_test.php`、`flash_route_test.php` 及 `ANOTHER` 目录下 8 份测试脚本全部通过。
+3. **红线与格式扫描**：对 `git diff` 新增行扫描确认无虚构层禁词、无残留占位符；`git diff --check` 无空白或冲突标记，工作区无编译缓存或运行状态副产物残留。
+
+## 已知限制（Known Limitations）
+
+- 本次验证基于 `PHP 7.4.33` CLI 语法检查、真实模板编译测试及桩数据库回归脚本完成，尚未在连接真实 MariaDB/MySQL 的在线站点中进行多玩家浏览器实机对局联调。
+- 旁支说明：`include/state.func.php` 原有 `check_death_events()` 直接调用 `vanity_trigger_epitaph()` 而未加 `function_exists` 保护，单独运行未加载 `common.inc.php` 的 `ending_routes_timeout_test.php` 时需预置该桩函数；按最小改动原则未顺手改动该无关旧代码。

@@ -399,8 +399,8 @@ namespace revbattle
 				$log .= '「请让一让」恢复30点体力。<br>';
 			}
 		}
-		# 在受追击/鏖战状态下逃跑有概率失败
-		elseif($action == 'pchase' || $action == 'dfight' || !empty($pa['clbpara']['hydraulic_mark']) || !empty($pa['clbpara']['wire']) || strpos($pa['inf'] ?? '','l')!==false)
+		# 在受追击/鏖战状态下逃跑有概率失败（Kiko 除外）
+		elseif(!(function_exists('erc_is_kiko_boss') && \erc_is_kiko_boss($pd)) && ($action == 'pchase' || $action == 'dfight' || !empty($pa['clbpara']['hydraulic_mark']) || !empty($pa['clbpara']['wire']) || strpos($pa['inf'] ?? '','l')!==false))
 		{
 			$escape_dice = diceroll(99);
 			$escape_success=100-$chase_escape_obbs;
@@ -423,9 +423,14 @@ namespace revbattle
 		$log .= "你逃跑了。<br>";
 		if(function_exists('erc_escape')) erc_escape($pa,$pd);
 		$action = ''; $bid = 0;
-		//逃跑后在视野里记录敌人
-		$nm = $fog ? '？？？' : $pd['name'];
-		check_add_searchmemory($pd['pid'],'enemy',$nm,$pa);
+		//逃跑后在视野里记录仍然在场的敌人（若对方已退场则不保留）
+		if($pd['hp'] > 0) {
+			$nm = $fog ? '？？？' : $pd['name'];
+			check_add_searchmemory($pd['pid'],'enemy',$nm,$pa);
+		} else {
+			include_once GAME_ROOT.'./include/game/search.func.php';
+			if(function_exists('remove_memory_by_pid')) remove_memory_by_pid($pd['pid'],$pa);
+		}
 		unset($clbpara['battle_turns']);
 		return 1;
 	}

@@ -46,11 +46,13 @@ function raid_generate_treasure_item($category = '', $min_rarity = 1)
     $rarity = 1;
     $value = 300;
     $name = '未登记回收物';
+    $lore = '';
     if ($category === 'special' && !empty($cfg['special']) && is_array($cfg['special'])) {
         $entry = $cfg['special'][array_rand($cfg['special'])];
         $name = isset($entry['name']) ? $entry['name'] : $name;
         $rarity = max(1, intval(isset($entry['rarity']) ? $entry['rarity'] : 5));
         $value = max(1, intval(isset($entry['value']) ? $entry['value'] : 9000));
+        $lore = isset($entry['lore']) ? trim((string)$entry['lore']) : '';
     } else {
         $normal = !empty($cfg['normal']) && is_array($cfg['normal']) ? $cfg['normal'] : Array();
         $prefixes = !empty($normal['prefixes']) ? $normal['prefixes'] : Array('被遗忘的');
@@ -77,6 +79,9 @@ function raid_generate_treasure_item($category = '', $min_rarity = 1)
             'value' => $value,
         ),
     );
+    if ($lore !== '') {
+        $para['lore'] = $lore;
+    }
     return Array(
         'itm' => $name,
         'itmk' => isset($cfg['item_kind']) ? $cfg['item_kind'] : 'RAIDT',
@@ -153,8 +158,10 @@ function raid_handle_container_kill(&$attacker, &$container, $active)
     $container['money'] = 0;
     for ($s = 0; $s <= 6; $s++) raid_clear_item_slot($container, $s);
 
+    $has_special = false;
     for ($i = 0; $i < $count; $i++) {
         $drop = raid_generate_container_drop($container);
+        if (raid_get_treasure_rarity($drop) >= 5) $has_special = true;
         $slot = $i + 1;
         if ($slot <= 6) {
             $container['itm'.$slot] = $drop['itm'];
@@ -177,7 +184,13 @@ function raid_handle_container_kill(&$attacker, &$container, $active)
     $container['bid'] = 0;
     $container['pls'] = $pls;
     if ($active && intval(isset($attacker['type']) ? $attacker['type'] : 1) === 0) {
-        $log .= '<span class="lime">容器外壳弹开，露出了 '.$count.' 件可回收物资。</span><br>';
+        $sub = intval(isset($container['sub']) ? $container['sub'] : 0);
+        $open_tpl = !empty($cfg['open_desc']) ? (string)$cfg['open_desc'] : '容器外壳弹开，露出了 %d 件可回收物资。';
+        $open_cls = $sub >= 3 ? 'evergreen b' : ($sub === 2 ? 'cyan' : 'lime');
+        $log .= '<span class="'.$open_cls.'">'.sprintf($open_tpl, $count).'</span><br>';
+        if ($has_special) {
+            $log .= '<span class="yellow">舱匣深处闪烁着黑箱级藏品的异样光泽……</span><br>';
+        }
     }
     if (function_exists('addnews')) {
         $place = isset($plsinfo[$pls]) ? $plsinfo[$pls] : $pls;

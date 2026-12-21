@@ -297,6 +297,16 @@ function another_items_shop(&$actor, &$room, $args, $now, &$messages)
                 'items'=>array($item), 'hide'=>$rep && $balance < 50 && another_talent($actor,'L5') > 0 ? 1-another_talent_value($actor,'L5')/100 : 1);
             $state['known_deliveries'][$did] = true;
         }
+        if ($rep) {
+            $world = function_exists('another_config') ? another_config() : array();
+            $place = isset($world['maps'][$actor['pls']]['name']) ? $world['maps'][$actor['pls']]['name'] : '某处街区';
+            $bcast = $place.'上空升起了'.($qty > 1 ? $qty.'枚' : '一枚').'无署名的橙色 REP 补给气球，预计'.$cfg['balloon_seconds'].'秒后降落！';
+            if (function_exists('another_notice')) another_notice($room, $bcast, $now);
+            else {
+                $room['news'][] = array('time' => $now, 'text' => $bcast);
+                $room['news'] = array_slice($room['news'], -35);
+            }
+        }
         $messages[]=$rep ? '气球已出发，'.$cfg['balloon_seconds'].'秒后在呼叫地点落地；途中可能被发现和击落。' : '猎鹰已出发，'.$cfg['falcon_seconds'].'秒后送到你手中。';
     } else $messages[]='购得'.$def['name'].' × '.$qty.'。';
     return true;

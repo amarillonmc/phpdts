@@ -3,7 +3,7 @@ if(!defined('IN_GAME')) exit('Access Denied');
 
 function fcg_evo_initial_state()
 {
-	$stats=array('matches'=>0,'total_matches'=>0,'wins'=>0,'total_turns'=>0,'energy_starved'=>0,'hand_starved'=>0,'last_change'=>'初始平衡构筑。');
+	$stats=array('matches'=>0,'total_matches'=>0,'wins'=>0,'total_turns'=>0,'energy_starved'=>0,'hand_starved'=>0,'last_change'=>'炉芯初燃，正静候第一批对局牌谱入炉（初始平衡构筑）。');
 	return array('gen'=>array_fill_keys(fcg_colors(),1),'decks'=>fcg_npc_decks()['adaptive'],
 		'deck_stats'=>array_fill_keys(fcg_colors(),$stats),'card_stats'=>array());
 }
@@ -245,7 +245,7 @@ function fcg_evolve_npc_deck(&$state, $color)
 	}
 	$state['gen'][$color]++;
 	$lines=array(); foreach($changes as $pair) $lines[]='「'.$cards[$pair[0]]['name'].'」换为「'.$cards[$pair[1]]['name'].'」';
-	$d['last_change']=$lines ? implode('；',$lines).'。' : '本轮保留原构筑，继续观察。';
+	$d['last_change']=$lines ? '炉火吞吐近十二局余烬，将'.implode('；',$lines).'。' : '炉火翻检完近十二局牌谱，暂留原构筑继续观摩。';
 	$d['matches']=$d['total_turns']=$d['energy_starved']=$d['hand_starved']=0;
 	foreach($state['card_stats'] as $id=>&$s) if($cards[$id]['color']===$color) foreach($s as &$value) $value*=0.85;
 	unset($s,$value);

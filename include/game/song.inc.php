@@ -452,6 +452,7 @@ function song_sis_final_sing(&$data,$submitted_order=null)
 	if(empty($gamevars['sunisshining']) || !is_array($gamevars['sunisshining'])) {
 		$gamevars['sunisshining'] = Array();
 	}
+	$is_first_sanctuary = empty($gamevars['sunisshining'][$pls]);
 	$prev_extra = isset($gamevars['sunisshining'][$pls]['extra']) ? intval($gamevars['sunisshining'][$pls]['extra']) : 0;
 	$gamevars['sunisshining'][$pls] = Array(
 		'extra' => max($prev_extra, $extra),
@@ -538,6 +539,9 @@ function song_sis_final_sing(&$data,$submitted_order=null)
 	$log .= '<span class="yellow">歌词卡片【Sun Is Shining】化作漫天金色的光屑消散了。</span><br>';
 
 	addnoise('Sun Is Shining','__',$now,$pls,0,0,'Sun Is Shining');
+	if($is_first_sanctuary) {
+		addnews($now, 'sunisshining', $data['name'], $plsinfo[$pls] ?? $plsname);
+	}
 	addnews($now,'song',$data['name'],$plsname,'Sun Is Shining',$data['nick']);
 	song_daily_progress($data);
 	return true;
@@ -926,11 +930,11 @@ function sing($sn){
 
 	}elseif ($sn=="ローリンガール"){
 		$log.="♪ロンリーガールはいつまでも　届かない夢見て♪<br>
-				♪騒ぐ頭の中を　かき回して、かき回して♪<br>
+				♪騒ぐ頭の中を　かき回して、かき回して。♪<br>
 				♪「問題ない。」と呟いて、言葉は失われた？♪<br>
-				♪もう一回、もう一回！「私をどうか転がして」と♪<br>";
+				♪もう失敗、もう失敗。間違い探しに終われば、また、回るの！♪<br>";
 
-		$db->query("INSERT INTO {$tablepre}chat (type,`time`,send,recv,msg) VALUES ('0','$now','$name','$plsinfo','♪もう一回、もう一回！♪')");
+		$db->query("INSERT INTO {$tablepre}chat (type,`time`,send,recv,msg) VALUES ('0','$now','$name','$plsinfo','♪もう失敗、もう失敗。間違い探しに終われば、また、回るの！♪')");
 
 		$inf = '';
 		$rage = max($rage, 100);
@@ -992,12 +996,12 @@ function sing($sn){
 		return;
 
 	}elseif ($sn=="Philosophyz"){
-		$log.="♪この世界の果てで　書き換える物語♪<br>
-				♪傷ついた分だけ　強くなれるなら♪<br>
-				♪幾千の可能性　選び取る未来へ♪<br>
-				♪命の答えを　今ここに刻もう♪<br>";
+		$log.="♪今この胸に微かな (願いを) 煌めきがあるなら♪<br>
+				♪この想い 其処にはなくても♪<br>
+				♪\"此処にある\"とそれだけで (記して) 君のことを願うよ♪<br>
+				♪書き換える この詩を (遥へ)♪<br>";
 
-		$db->query("INSERT INTO {$tablepre}chat (type,`time`,send,recv,msg) VALUES ('0','$now','$name','$plsinfo','♪この世界の果てで　書き換える物語♪')");
+		$db->query("INSERT INTO {$tablepre}chat (type,`time`,send,recv,msg) VALUES ('0','$now','$name','$plsinfo','♪今この胸に微かな (願いを) 煌めきがあるなら♪')");
 
 		$philo_cnt = (!empty($clbpara['song_philosophyz']) ? intval($clbpara['song_philosophyz']) : 0) + 1;
 		$clbpara['song_philosophyz'] = $philo_cnt;

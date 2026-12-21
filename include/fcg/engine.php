@@ -52,6 +52,182 @@ function fcg_side($deck, $hp = 80)
 		'field'=>null,'surge'=>array(),'discarded_match'=>0,'sql_inject'=>0,'last_card'=>null);
 }
 
+function fcg_opponent_lines()
+{
+	return array(
+		0=>array(
+			'intro'=>'✦覆唱的篝火轻轻吹出两声像旧歌谣前奏一样的口哨，把温热的牌堆推到你面前。',
+			'on_player_win'=>'篝火啪嗒跳出一串轻快的火星，像在为你鼓掌似地递出一张记忆。',
+			'on_player_loss'=>'篝火得意地绕着旧喇叭转了一圈，哼着走调的口哨收拢了牌堆。',
+		),
+		1=>array(
+			'intro'=>'✦爱恋的埋火把怀里的黄铜小零件摆得整整齐齐，小心翼翼地推来牌堆。',
+			'on_player_win'=>'埋火微红着火芯低下头，从算盘底下抽出一张珍藏的记忆推给你。',
+			'on_player_loss'=>'埋火轻轻拨响算珠，把赢下的残局整整齐齐收进了怀里。',
+		),
+		2=>array(
+			'intro'=>'✦怜悯的永火叉着看不见的腰昂起火苗，推来的牌堆边缘还沾着细碎的霜花。',
+			'on_player_win'=>'永火不服气地晃了晃兜帽，还是把一张凝着微光的记忆塞进了你手里。',
+			'on_player_loss'=>'永火挺起微凉的火芯哼了一声，却体贴地替你拂去了牌桌上的寒霜。',
+		),
+		3=>array(
+			'intro'=>'✦执念的残火窜起一簇倔强的赤芒，啪地把滚烫的牌堆按在了桌心。',
+			'on_player_win'=>'残火剧烈摇晃了两下，爽快地弹出一张还带着余温的记忆向你致意。',
+			'on_player_loss'=>'残火熊熊腾起一尺高，发出一声脆亮如铁剑归鞘的短促哨音。',
+		),
+		4=>array(
+			'intro'=>'✦希望的焰火捧着折射五彩微光的透明棱镜，好奇地歪着火苗把牌推向你。',
+			'on_player_win'=>'焰火在棱镜后弯成柔和的月牙，把一张映着虹彩的记忆交到了你掌心。',
+			'on_player_loss'=>'焰火轻轻摇曳着五色光晕，像是把这一局的牌谱也收进了万花筒深处。',
+		),
+		5=>array(
+			'intro'=>'✦羞怯的萤火缩在立麦架后面探出半簇微光，怯生生地用指尖把牌堆推了过来。',
+			'on_player_win'=>'萤火害羞地把兜帽拉低了一截，轻轻递来一张带着草木微光的记忆。',
+			'on_player_loss'=>'萤火松了一口气似地闪了闪，耳畔浮起一串细碎柔和的口哨音符。',
+		),
+		6=>array(
+			'intro'=>'✦守望的炉火携着几团毛茸茸的动物火影围坐桌边，暖融融地为你摆好了牌堆。',
+			'on_player_win'=>'小动物形状的火星亲昵地蹭了蹭牌桌，炉火温和地为你奉上一张记忆。',
+			'on_player_loss'=>'炉火将袖珍火影们拢回披风下，向你吹出一声安慰般的柔和低哨。',
+		),
+		7=>array(
+			'intro'=>'✦缄默的暗火垂眸微笑着推来牌堆，桌底拉长的影子却泛起刀锋般的寒意。',
+			'on_player_win'=>'桌下的锋利暗影悄然收拢，暗火颔首致礼，留下了一张浸着药香的记忆。',
+			'on_player_loss'=>'暗火依旧保持着静谧的浅笑，直到收起牌堆时火苗也没有晃动分毫。',
+		),
+		8=>array(
+			'intro'=>'✦漫游的流火咔哒晃着一对大号抓钩手套，兴高采烈地把一摞花哨牌堆滑到桌心。',
+			'on_player_win'=>'流火夸张地摊开机械爪，哗啦一声从鼓鼓囊囊的兜里抖出一张记忆送你。',
+			'on_player_loss'=>'流火开心地在空中翻了个跟头，琥珀色的火星溅得满桌都是。',
+		),
+		9=>array(
+			'intro'=>'✦憧憬的蜃火夹着烤鱼抱枕、眼底闪过扫描线，利落地在全息网格上推开牌堆。',
+			'on_player_win'=>'蜃火身后的楼宇线框闪烁了两下，它眨眨眼，把一张亮晶晶的记忆弹向你。',
+			'on_player_loss'=>'蜃火抱紧怀里的金色鱼抱枕，吹出一串像街机通关一样的欢快口哨。',
+		),
+		10=>array(
+			'intro'=>'✦倾听的灯火拢着澄澈的暖白光尘静静落座，几只折纸般的光鸟衔着牌堆落在你面前。',
+			'on_player_win'=>'光鸟绕着你的指尖轻巧盘旋，灯火温柔地敛起光芒，赠予你一张记忆。',
+			'on_player_loss'=>'灯火安静地倾听着牌局落幕的余音，暖白微光替你抚平了激战的躁意。',
+		),
+		11=>array(
+			'intro'=>'✦戏谑的燐火扶了扶歪斜的尖帽，挥着贴满封条的小木杖，促狭地把牌堆弹到你面前。',
+			'on_player_win'=>'燐火故作夸张地捂住帽檐，嘻嘻吹了声口哨，甩给你一张跳动电光的记忆。',
+			'on_player_loss'=>'幽蓝与明黄的燐火绕桌飞旋，小家伙冲你俏皮地眨了眨眼，收走了赢局。',
+		),
+		12=>array(
+			'intro'=>'✦早慧的薪火在虚空键盘上敲下最后一拍，披风一扬，神情笃定地推开了牌堆。',
+			'on_player_win'=>'薪火若有所思地记下这局的脉络，郑重地抽出一张滚烫的记忆递给你。',
+			'on_player_loss'=>'全息键影悄然散去，薪火像谢幕的剧团演员般微微躬身，收拢了牌面。',
+		),
+		13=>array(
+			'intro'=>'✦倦怠的灰火打着哈欠合上旧螺旋本，把几枚一点朝上的骰子拨开，懒洋洋地推来牌堆。',
+			'on_player_win'=>'灰火半阖着眼叹出一缕白烟，随手把夹在记事本里的一张记忆推了过来。',
+			'on_player_loss'=>'灰烬底下忽地亮起一点锐利的红芒——它扶正斜戴的面具，慢悠悠收起了牌。',
+		),
+		14=>array(
+			'intro'=>'✦渴求的鬼火抱着幽邃的空木箱闪烁不定，像索要新故事似地把牌堆推到了桌前。',
+			'on_player_win'=>'鬼火身上的乱码波纹安静了一瞬，从箱沿吐出一张完好的记忆留给你。',
+			'on_player_loss'=>'空箱里卷起一缕幽微的吸力，鬼火满足地呜咽一声，把这局残响吞入怀中。',
+		),
+		15=>array(
+			'intro'=>'✦傲慢的炫火高踞在半透明巨骰上单指弹飞金币，居高临下地将牌堆滑到你面前。',
+			'on_player_win'=>'金币叮当落回桌面，炫火啧了一声偏过头，还是不情不愿地弹来一张记忆。',
+			'on_player_loss'=>'炫火稳稳接住落下的金币，扬起耀眼的蓝金火芒，发出一串得意的清哨。',
+		),
+		16=>array(
+			'intro'=>'✦孤绝的冥火自深沉的黑焰中抬起眼帘，不动声色地将冰冷整齐的牌堆推至界线。',
+			'on_player_win'=>'漆黑焰影微不可察地顿了一拍，冥火松开指尖，任由一张深层记忆飘落你手边。',
+			'on_player_loss'=>'冥火垂下毫无波澜的目光，黑焰合拢如幕，将整座牌桌的余温一并封存。',
+		),
+		17=>array(
+			'intro'=>'✦攻坚的烈火沉下重心攥紧双拳，推上牌桌的牌堆仿佛带着攻城锤般的沉闷风压。',
+			'on_player_win'=>'烈火痛快地散去拳峰上的火星，重重一拍桌沿，把一张硬朗的记忆推向你。',
+			'on_player_loss'=>'烈火像撞碎城门的重锤般轰然腾起，在牌桌中央烙下一圈灼热的白印。',
+		),
+		18=>array(
+			'intro'=>'✦瞬息的惊火在桌角阴影里忽明忽灭，等你回过神时，切好的牌堆早已横在眼前。',
+			'on_player_win'=>'惊火像收刀入鞘般敛去锋芒，悄无声息地在桌面留下一张微凉的记忆。',
+			'on_player_loss'=>'灯影都来不及晃动一下，惊火已掠过终局，吹出一声轻巧如风的尾哨。',
+		),
+		19=>array(
+			'intro'=>'✦喧嚣的爆火噼里啪啦溅着欢快的电光火星，像拉开谢幕礼炮一样把牌堆拍上牌桌！',
+			'on_player_win'=>'爆火在半空炸成一朵无害的小烟花，笑嘻嘻地飘下一张带着硝烟味的记忆。',
+			'on_player_loss'=>'满桌火星齐齐窜高欢呼，爆火在绚烂的余响里得意地晃个不停！',
+		),
+		20=>array(
+			'intro'=>'✦统御的枢火端坐于金色网格的九宫中心，轻点电弧，牌堆便井然有序地滑向对岸。',
+			'on_player_win'=>'九宫电弧徐徐退去，枢火优雅地微微欠身，为你呈上一张核心记忆。',
+			'on_player_loss'=>'全盘回路在此刻严丝合缝地锁死——枢火轻扣桌面，宣布了棋局的终章。',
+		),
+		21=>array(
+			'intro'=>'✦推演的炉火静静吞吐着历代牌手留下的千百局余烬，重铸出一副崭新的牌堆推向你。',
+			'on_player_win'=>'炉火将你这一局的制胜妙手细细收入焰心，回赠了一张淬炼过的记忆。',
+			'on_player_loss'=>'历代对局淬出的火路在此刻合拢——炉火微微蹿高，将新的胜场刻入世代年轮。',
+		),
+		22=>array(
+			'intro'=>'✦屏息的潜火压低光亮缩在桌沿暗处，推来的牌堆底下仿佛藏着滴答作响的绊线。',
+			'on_player_win'=>'暗处的机关咔哒一声全部解除保险，潜火讪讪地钻出来递给你一张记忆。',
+			'on_player_loss'=>'踩中最后一环伏击的刹那，潜火猛地蹿亮，吹出一声狡黠愉快的口哨！',
+		),
+		23=>array(
+			'intro'=>'✦孤注的炽火毫不犹豫地把多余的杂念烧作燃料，推着一副锋芒毕露的牌堆直逼上前！',
+			'on_player_win'=>'燃尽底牌的炽火痛快地吐出一口金红火星，把最亮的一张记忆甩进了你怀里。',
+			'on_player_loss'=>'舍弃一切换来的烈焰彻底吞没了牌桌，炽火在余烬中发出一声酣畅的清啸！',
+		),
+		24=>array(
+			'intro'=>'✦登峰的罡火凝如实质，纯粹到极致的单色气焰压得整张牌桌都发出了低鸣。',
+			'on_player_win'=>'紧绷如山的罡风骤然散作清风，罡火坦然收敛威势，赠你一张极意记忆。',
+			'on_player_loss'=>'攀至顶峰的纯色火柱轰然贯下——在绝对的极意面前，一切花巧皆成齑粉。',
+		),
+		25=>array(
+			'intro'=>'✦弄巧的游火一边抛着两面皆正的硬币一边怪笑，推来的牌堆里似乎塞满了古怪机关。',
+			'on_player_win'=>'游火手里的骰子骨碌碌滚出个大乌龙，它懊恼地一拍脑门，吐出一张记忆赔礼。',
+			'on_player_loss'=>'硬币稳稳立在牌桌正中！游火绕着妙妙箱欢快打转，吹出一段魔性的怪调口哨。',
+		),
+		26=>array(
+			'intro'=>'✦砥砺的星火在青白砥石边擦出细密寒芒，将一副棱角冷冽的牌堆稳稳推至阵前。',
+			'on_player_win'=>'星火敛去锋刃上的寒意，像认可同道武艺般，干脆地奉上一张兵装记忆。',
+			'on_player_loss'=>'蓄满锋芒的星火一闪而逝，牌桌正中只留下一道干净利落的银白切痕。',
+		),
+		27=>array(
+			'intro'=>'✦酣畅的野火裹着烈酒与硝烟的热浪扑上桌沿，迫不及待地把牌堆推过来邀战！',
+			'on_player_win'=>'打尽兴的野火痛快地晃了晃火苗，豪爽地拍出一张滚烫的记忆当酒钱。',
+			'on_player_loss'=>'野火大笑着卷过整片牌桌，连空气里都回荡着拳拳到肉的炽热轰鸣！',
+		),
+		28=>array(
+			'intro'=>'✦伺机的狐火摇着蓬松的火尾尖，眯起亮晶晶的眸光，悄然把牌堆滑到你指尖前。',
+			'on_player_win'=>'狐火耳朵一耸，乖巧地收起藏在袖底的暗扣，留下一张流转灵光的记忆。',
+			'on_player_loss'=>'狐火轻巧地跃过你布下的防线，摇着尾巴吹出一声得意洋洋的长哨。',
+		),
+		29=>array(
+			'intro'=>'✦交织的烛火映着多格工具箱与试剂微光，一板一眼地把调配妥当的牌堆摆上桌面。',
+			'on_player_win'=>'烛火轻轻摇曳着双色光晕，从整洁的匣子里挑出一张精巧的记忆交给你。',
+			'on_player_loss'=>'最后一环配方恰到好处地咬合，烛火温暖地亮起，映亮了圆满收官的牌桌。',
+		),
+		30=>array(
+			'intro'=>'✦谐律的燧火踩着清脆的双色节拍咔哒轻叩桌面，推来的牌堆间跃动着转接的电弧。',
+			'on_player_win'=>'节拍稳稳落在终音上，燧火欢快地跳了两下，弹出一张闪烁双彩的记忆。',
+			'on_player_loss'=>'异色回路如鼓点般一气呵成地贯通，燧火在清越的哨音里华丽收拍！',
+		),
+		31=>array(
+			'intro'=>'✦筑梦的炬火顶着微缩的街区灯影落座，把一副散发着万家烟火气的牌堆推到你面前。',
+			'on_player_win'=>'炬火像亮起路灯的街角般柔和闪烁，微笑着递来一张筑城记忆。',
+			'on_player_loss'=>'万家灯火般的暖光稳稳护住了阵线，炬火轻轻吹出一声下班收工的口哨。',
+		),
+		32=>array(
+			'intro'=>'✦回响的熔火伴着深层井道传来的怀旧口哨声翻涌而起，推来的牌堆流淌着斑斓火光。',
+			'on_player_win'=>'熔火深处的旧日回音轻柔散去，一枚凝着斑斓余温的记忆静静落在你掌心。',
+			'on_player_loss'=>'跨越色界的洪流在炉心中轰然合鸣，熔火腾起炽盛的光芒，赢下了这场重逢。',
+		),
+		33=>array(
+			'intro'=>'✦叩门的霞火披着破晓般的五色流光静立桌畔，推开牌堆的瞬间宛如轻叩一扇微明之门。',
+			'on_player_win'=>'五色霞光在门扉后温柔绽开，霞火向你深深致意，奉上一张澄澈的记忆。',
+			'on_player_loss'=>'流转的五色微光徐徐合上巨门——霞火立在门前，静静等待你下一次叩响牌桌。',
+		),
+	);
+}
+
 function fcg_opponents()
 {
 	static $opponents;
@@ -159,6 +335,9 @@ function fcg_opponents()
 		$opponents[30+$i]=array('id'=>30+$i,'name'=>'✦'.$name,'level'=>$level,'hp'=>$hp,'deck'=>$deck,
 			'portrait'=>'img/fcg/fireseeds/'.(26+$i).'.png','has_hard'=>true,'hard_hp'=>$hp+25,'hard_level'=>$level+2);
 	}
+	foreach(fcg_opponent_lines() as $id=>$meta) {
+		if(isset($opponents[$id])) $opponents[$id]+=$meta;
+	}
 	return $opponents;
 }
 
@@ -191,14 +370,14 @@ function fcg_new_match($deck, $opponent, $now, $hard = false, $evo = null, $turn
 	$m=array('id'=>bin2hex(random_bytes(12)),'opponent'=>$opponent,'hard'=>$hard,'turn'=>1,'deadline'=>$now+10,
 		'ai_at'=>$now+($hard?1:2),'sides'=>array(fcg_side($deck),fcg_side($o['deck'],$o['hp'])),
 		'drop_pool'=>$hard ? fcg_hard_drop_pool($opponent) : $o['deck'],'last_spell'=>null,'result'=>null,'rewarded'=>false,'stickers'=>array(1=>array('id'=>1,'at'=>$now)),
-		'log'=>array('小种火把牌堆推到了你的面前。'));
-	if($hard) fcg_log($m,'种火认真起来了：使用 32 张精选构筑，生命增加 25，出牌更快。');
+		'log'=>array($o['intro'] ?? '小种火把牌堆推到了你的面前。'));
+	if($hard) fcg_log($m,'火芯陡然炽亮——种火认真起来了（使用 32 张精选构筑，生命增加 25，出牌更快）。');
 	if($opponent===21) {
 		$m['ai_color']=$color; $m['ai_gen']=$evo['gen'][$color]; $m['ai_change']=$evo['deck_stats'][$color]['last_change'];
 		$m['telemetry']=array_fill(0,2,array('played'=>array(),'solo_played'=>array(),'seen_turns'=>array(),'stalled_turns'=>array(),'seen_this_turn'=>array(),'turns'=>0,'energy_starved'=>0,'hand_starved'=>0));
 		foreach(array(0,1) as $side) fcg_evo_observe_hand($m,$side);
 		$label=array('W'=>'白','R'=>'红','Y'=>'黄','G'=>'绿','B'=>'蓝')[$color];
-		fcg_log($m,'推演的炉火选用了'.$label.'色构筑，第 '.$m['ai_gen'].' 世代。'.$m['ai_change']);
+		fcg_log($m,'✦推演的炉火拨开历代牌谱，选用了'.$label.'色构筑（第 '.$m['ai_gen'].' 世代）。'.$m['ai_change']);
 	}
 	$m['turn_modes']=array($turn_mode,'instinct');
 	fcg_reset_turn_timers($m,$now);
@@ -1267,6 +1446,14 @@ function fcg_finish(&$m)
 	fcg_monster_death($m['sides'][1],$m['sides'][0]);
 	foreach($m['sides'] as &$s) if(!empty($s['endure'])) $s['hp']=max(1,$s['hp']); unset($s);
 	if($m['sides'][0]['hp'] <= 0 || $m['sides'][1]['hp'] <= 0) {
+		$prev = $m['result'];
 		$m['result'] = $m['sides'][0]['hp'] <= 0 ? ($m['sides'][1]['hp'] <= 0 ? 'draw' : 'loss') : 'win';
+		if($prev === null && empty($m['pvp']) && isset($m['opponent'])) {
+			$opp = fcg_opponents()[$m['opponent']] ?? null;
+			if($opp) {
+				if($m['result'] === 'win' && !empty($opp['on_player_win'])) fcg_log($m, $opp['on_player_win']);
+				elseif($m['result'] === 'loss' && !empty($opp['on_player_loss'])) fcg_log($m, $opp['on_player_loss']);
+			}
+		}
 	}
 }

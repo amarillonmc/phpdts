@@ -64,6 +64,36 @@
 		return null;
 	}
 
+	function buildingActiveMutations(b) {
+		if (!b || b.is_wonder) return [];
+		var fam = (catalog.families || {})[b.type];
+		if (!fam || !fam.mutations) return [];
+		var fids = b.fireseeds || [];
+		var activeColors = [];
+		for (var i = 0; i < fids.length; i++) {
+			var fs = findFireseedById(fids[i]);
+			if (!fs) continue;
+			if (fs.color && activeColors.indexOf(fs.color) === -1) activeColors.push(fs.color);
+			if ((fs.talents || []).indexOf('resonance') !== -1 && fs.sub_color && activeColors.indexOf(fs.sub_color) === -1) {
+				activeColors.push(fs.sub_color);
+			}
+		}
+		var out = [];
+		for (var j = 0; j < activeColors.length; j++) {
+			var ck = activeColors[j];
+			var raw = fam.mutations[ck];
+			if (!raw) continue;
+			var pIdx = raw.indexOf('（');
+			out.push({
+				color: ck,
+				colorLabel: (catalog.colors || {})[ck] || ck,
+				shortName: pIdx > 0 ? raw.slice(0, pIdx) : raw,
+				fullText: raw
+			});
+		}
+		return out;
+	}
+
 	function buildingTitle(b) {
 		if (!b) return '未知建筑';
 		if (b.is_wonder) {
@@ -72,7 +102,12 @@
 		}
 		var f = (catalog.families || {})[b.type];
 		var nm = f ? f.name : b.type;
-		return nm + (b.type === 'core_council' ? '' : (' Lv.' + b.level));
+		var base = nm + (b.type === 'core_council' ? '' : (' Lv.' + b.level));
+		var muts = buildingActiveMutations(b);
+		if (muts.length) {
+			base += ' · ' + muts.map(function (m) { return m.shortName; }).join(' / ');
+		}
+		return base;
 	}
 
 	function fireseedLabel(fs) {
@@ -303,10 +338,30 @@
 		}
 
 		var desc = '';
+		var flavor = '';
+		var famDef = !b.is_wonder ? ((catalog.families || {})[b.type] || {}) : {};
 		if (b.is_wonder) {
-			desc = ((catalog.wonders || {})[b.type] || {}).desc || '';
+			var wDef = (catalog.wonders || {})[b.type] || {};
+			desc = wDef.desc || '';
+			flavor = wDef.flavor || '';
 		} else {
-			desc = ((catalog.families || {})[b.type] || {}).desc || '';
+			desc = famDef.desc || '';
+			flavor = famDef.flavor || '';
+		}
+		var activeMuts = buildingActiveMutations(b);
+		var mutationHtml = '';
+		if (activeMuts.length) {
+			mutationHtml = '<div style="margin:4px 0 6px;padding:5px 8px;background:#102538;border-left:3px solid #6bc5e8;border-radius:4px;font-size:12px;color:#d6f4ff">' +
+				'<strong>✦ 五色街区演化：</strong>' +
+				activeMuts.map(function (m) { return esc(m.colorLabel + ' ➔ ' + m.fullText); }).join('　|　') +
+				'</div>';
+		} else if (famDef.mutations) {
+			var previewNames = Object.keys(famDef.mutations).map(function (ck) {
+				var raw = famDef.mutations[ck] || '';
+				var idx = raw.indexOf('（');
+				return ((catalog.colors || {})[ck] || ck).slice(0, 2) + (idx > 0 ? raw.slice(0, idx) : raw);
+			}).join(' / ');
+			mutationHtml = '<div style="margin:2px 0 6px;font-size:11px;color:#8aa8c4">可派驻五色种火演化街区形态：' + esc(previewNames) + '</div>';
 		}
 
 		var stationedHtml = '';
@@ -357,7 +412,9 @@
 		box.innerHTML =
 			'<div class="bd-section-title"><span>' + esc(buildingTitle(b)) + ' <small style="color:#8ea8c2">(' + b.w + '×' + b.h + ' · 起点 ' + (b.row + 1) + ',' + (b.col + 1) + ')</small></span>' +
 			'<span class="bd-tag">' + terrain.join(' · ') + '</span></div>' +
-			'<p style="margin:2px 0 8px;font-size:12px;color:#a8c1da">' + esc(desc) + '</p>' +
+			(flavor ? '<p style="margin:2px 0 4px;font-size:12px;color:#ebd39b;font-style:italic">“' + esc(flavor) + '”</p>' : '') +
+			'<p style="margin:2px 0 6px;font-size:12px;color:#a8c1da">' + esc(desc) + '</p>' +
+			mutationHtml +
 			'<div class="bd-btn-row">' + actBtns + '</div>' +
 			stationedHtml;
 	}
@@ -409,9 +466,11 @@
 		var invCards = unplaced.map(function (b) {
 			var partner = findMergePartner(b);
 			var mCost = (state.prices && state.prices.merge_costs) ? (state.prices.merge_costs[b.level] || 200) : 200;
+			var bDef = ((catalog.families || {})[b.type] || (catalog.wonders || {})[b.type] || {});
 			return '<div class="bd-card">' +
 				'<div><strong>' + esc(buildingTitle(b)) + '</strong> <span class="bd-tag">' + b.w + '×' + b.h + '</span></div>' +
-				'<div style="font-size:12px;color:#9cb6cf">' + esc((((catalog.families || {})[b.type] || catalog.wonders[b.type] || {}).desc) || '') + '</div>' +
+				(bDef.flavor ? '<div style="font-size:11px;color:#d8c394;font-style:italic">“' + esc(bDef.flavor) + '”</div>' : '') +
+				'<div style="font-size:12px;color:#9cb6cf">' + esc(bDef.desc || '') + '</div>' +
 				'<div class="bd-btn-row">' +
 				'<button type="button" class="bd-btn bd-btn--sm bd-btn--accent" data-action="start-place" data-bid="' + b.id + '">部署上场</button>' +
 				(partner ? '<button type="button" class="bd-btn bd-btn--sm bd-btn--gold" data-action="merge-b" data-b1="' + b.id + '" data-b2="' + partner.id + '">2合1升密 (' + mCost + ')</button>' : '') +
@@ -435,6 +494,7 @@
 			var edgeTxt = w.edge === 'water' ? '需靠岚江水岸（最东列）' : (w.edge === 'hill' ? '需靠西山山麓（最北行）' : '任意空旷街区');
 			return '<div class="bd-card bd-card--SSR">' +
 				'<div><strong>🏛 ' + esc(w.name) + '</strong> <span class="bd-tag bd-tag--SSR">' + w.w + '×' + w.h + ' · 入驻' + w.slots + '名</span></div>' +
+				(w.flavor ? '<div style="font-size:11px;color:#ebd39b;font-style:italic">“' + esc(w.flavor) + '”</div>' : '') +
 				'<div style="font-size:12px;color:#d8c9a3">' + esc(w.desc) + '</div>' +
 				'<div style="font-size:12px;color:#9bb6d0">规模门槛：' + w.min_grid + '×' + w.min_grid + ' · 选址：' + edgeTxt + '</div>' +
 				'<div>' + reqParts + '</div>' +
@@ -634,7 +694,30 @@
 		);
 	}
 
-	function openGachaModal(pulled) {
+	function hostDialogueHtml(snowText, rubyText) {
+		var html = '';
+		if (snowText) {
+			html += '<div class="bd-fs-row" style="margin-bottom:8px"><img src="img/blueaiphoto.jpg" style="width:48px;height:48px;border-radius:50%;object-fit:cover;border:1px solid #6bc5e8" alt="斯诺">' +
+				'<div style="font-size:13px;color:#d8ecff"><strong>保琳·斯诺</strong>：<br>' + esc(snowText) + '</div></div>';
+		}
+		if (rubyText) {
+			html += '<div class="bd-fs-row" style="margin-bottom:8px"><img src="img/redaiphoto.jpg" style="width:48px;height:48px;border-radius:50%;object-fit:cover;border:1px solid #e0b354" alt="露比">' +
+				'<div style="font-size:13px;color:#f5e4c3"><strong>埃尔文·露比</strong>：<br>' + esc(rubyText) + '</div></div>';
+		}
+		return html;
+	}
+
+	function openMilestoneModal(ms) {
+		if (!ms) return;
+		openDialog(
+			'<h3 style="margin:0 0 12px">' + esc(ms.title || '✨ 湾城里程碑') + '</h3>' +
+			hostDialogueHtml(ms.snow, ms.ruby) +
+			'<div class="bd-btn-row" style="margin-top:14px;justify-content:flex-end">' +
+			'<button type="button" class="bd-btn bd-btn--accent" data-action="close-dialog">继续营造湾城</button></div>'
+		);
+	}
+
+	function openGachaModal(pulled, ssrDialogue) {
 		if (!pulled || !pulled.length) return;
 		var items = pulled.map(function (pair) {
 			var b = findBuildingById(pair.building_id);
@@ -650,8 +733,13 @@
 					'</div></div>') : '') +
 				'</div>';
 		}).join('');
+		var ssrBanner = ssrDialogue
+			? ('<div style="margin:0 0 12px;padding:10px 12px;border-radius:8px;background:linear-gradient(135deg,#2a2113 0%,#162436 100%);border:1px solid #e5b84b">' +
+				hostDialogueHtml(ssrDialogue.snow, ssrDialogue.ruby) + '</div>')
+			: '';
 		openDialog(
 			'<h3 style="margin:0 0 10px">✨ 钻探收获 (' + pulled.length + ' 组)</h3>' +
+			ssrBanner +
 			'<div class="bd-grid-cards">' + items + '</div>' +
 			'<div class="bd-btn-row" style="margin-top:14px;justify-content:flex-end">' +
 			'<button type="button" class="bd-btn bd-btn--accent" data-action="close-dialog">收下并继续筑城</button></div>'
@@ -727,14 +815,19 @@
 		}
 		if (act === 'claim') { api({ action: 'claim' }); return; }
 		if (act === 'claim-event') { api({ action: 'claim_event' }); return; }
-		if (act === 'expand') { api({ action: 'expand' }); return; }
+		if (act === 'expand') {
+			api({ action: 'expand' }, function (st) {
+				if (st.milestone) openMilestoneModal(st.milestone);
+			});
+			return;
+		}
 		if (act === 'gacha') {
 			api({
 				action: 'gacha',
 				pool: actEl.getAttribute('data-pool'),
 				count: Number(actEl.getAttribute('data-count') || 1)
 			}, function (st) {
-				if (st.pulled && st.pulled.length) openGachaModal(st.pulled);
+				if (st.pulled && st.pulled.length) openGachaModal(st.pulled, st.ssr_dialogue || null);
 			});
 			return;
 		}
@@ -771,7 +864,9 @@
 			return;
 		}
 		if (act === 'fuse-wonder') {
-			api({ action: 'fuse_wonder', wonder_type: actEl.getAttribute('data-wtype') });
+			api({ action: 'fuse_wonder', wonder_type: actEl.getAttribute('data-wtype') }, function (st) {
+				if (st.milestone) openMilestoneModal(st.milestone);
+			});
 			return;
 		}
 		if (act === 'assign-fs') {

@@ -281,15 +281,19 @@ function get_ruleset_story_pages($ruleset_id, $story_type = 'opening', $hp = 0, 
 }
 
 function get_ruleset_ending_story_key($hp = 0, $state = 0, $winmode = 0) {
-    if ($hp <= 0) {
-        return 'death';
-    }
-
     $winmode = intval($winmode);
     $state = intval($state);
-    $winner_state = ($state == 5 || $state == 6);
+    if ($hp <= 0) {
+        if ($state == 63) {
+            if ($winmode <= 0) return 'extract';
+        } else {
+            return 'death';
+        }
+    }
 
-    if (in_array($winmode, Array(2, 3, 5, 7))) {
+    $winner_state = ($hp > 0 && ($state == 5 || $state == 6));
+
+    if (in_array($winmode, Array(2, 3, 5, 7, 8))) {
         return 'end' . $winmode . ($winner_state ? '_winner' : '_other');
     }
 

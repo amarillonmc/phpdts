@@ -36,6 +36,10 @@ function flash_trap(&$p, $certain = false, $search = false) {
     $held = flash_item_at($p, 0);
     flash_set_item($p, 0, $item);
     $db->query("DELETE FROM {$tablepre}maptrap WHERE tid=".(int)$item['tid']);
+    $jojo_here = empty($p['clbpara']['flash']['jojo_missing']) && ($j = flash_npc('jojo')) && $j['hp'] > 0;
+    flash_say($jojo_here
+        ? '脚下忽然传来一声令人头皮发麻的金属轻响——乔乔的猫耳骤然炸立：「旅人酱快趴下，是埋在死角的阔剑地雷的说——！！」'
+        : '脚下忽然传来一声令人头皮发麻的金属轻响——暗处的绊线绷断，高伤阔剑地雷在咫尺之间轰然起爆！');
     require_once GAME_ROOT.'include/game/itemmain.func.php';
     trap($p);
     $p['clbpara']['flash']['events']['first_step'] = true;
@@ -56,6 +60,10 @@ function flash_move(&$p, $dest, $mode_type = 'move') {
     if ($dest === (int)$p['pls']) throw new RuntimeException('你就在这里。');
     $cost = $mode_type === 'return' ? flash_cfg('return_sp') : ($mode_type === 'rush' ? flash_cfg('rush_sp') : 15);
     flash_pay($p, $cost);
+    if ((int)$p['pls'] === 0 || $dest === 0) {
+        $s['origin_trips'] = ($s['origin_trips'] ?? 0) + 1;
+        if (!empty($s['gate_opened'])) $s['gate_trips'] = ($s['gate_trips'] ?? 0) + 1;
+    }
     $p['pls'] = $dest;
     $p['action'] = '';
     $p['bid'] = 0;
@@ -87,7 +95,11 @@ function flash_move(&$p, $dest, $mode_type = 'move') {
                     if ($n && $n['hp'] > 0) {
                         $n['pls'] = $dest;
                         player_save($n);
-                        flash_say('你还没认清脚下的路，熟悉又陌生的身影已先一步出手。');
+                        $jojo_here = empty($s['jojo_missing']) && ($j = flash_npc('jojo')) && $j['hp'] > 0;
+                        flash_say('街角的空气骤然冷得像结了霜——本不该在刚开局便现身的压迫杀意迎面罩下，'.$n['name'].'的身影已堵死了前路！');
+                        if ($jojo_here) {
+                            flash_say('乔乔全身毛发倒竖，拽着你的袖口急退半步：「呜哇！是刚出门就会要命的危险家伙的说，小心先手袭击的说——！」');
+                        }
                         flash_fight($p, (int)$n['pid'], false, 1, false, true);
                         return;
                     }
@@ -110,6 +122,9 @@ function flash_move(&$p, $dest, $mode_type = 'move') {
         }
         if ($candidates) {
             $enemy = $candidates[array_rand($candidates)];
+            if (empty($s['jojo_missing']) && ($j = flash_npc('jojo')) && $j['hp'] > 0) {
+                flash_say('乔乔贴着墙根疾跑，黑尖猫耳直直锁定前方：「气味就停在这里了的说——捉住你了，'.$enemy['name'].'！」');
+            }
             $p['action'] = 'enemy';
             $p['bid'] = (int)$enemy['pid'];
             $s['target'] = (int)$enemy['pid'];
@@ -191,9 +206,16 @@ function flash_explore(&$p, $count = 1) {
             if ($p['hp'] <= 0 || !flash_ready($p)) break;
             // 一旦发现道具、遭遇敌人/尸体、踩中陷阱或位置改变，立即停在原生交互页面。
             if (!empty($p['itms0']) || !empty($p['action']) || (int)$p['pls'] !== $start_pls) {
-                if ($count > 1 && $steps > 1) {
+                if ($count > 1) {
                     $delta = substr($log, strlen($step_before_log));
-                    $log = $saved_log.'<span class="grey">（连续搜索第 '.$steps.' 次触发发现）</span><br>'.$delta;
+                    $jojo_here = empty($p['clbpara']['flash']['jojo_missing']) && ($j = flash_npc('jojo')) && $j['hp'] > 0 && !in_array($start_pls, flash_closed(), true);
+                    $nose = $jojo_here
+                        ? flash_html($steps > 1
+                            ? '乔乔抽动小鼻子在街巷间连嗅了 '.$steps.' 圈，耳朵忽然啪地竖直：「旅人酱快看，这边的味道藏着东西的说！」'
+                            : '乔乔刚耸了耸鼻子迈出一步，就拽住你的衣角：「就在脚边，闻到了的说！」').'<br>'
+                        : '';
+                    $badge = $steps > 1 ? '<span class="grey">（连续搜索第 '.$steps.' 次触发发现）</span><br>' : '';
+                    $log = $saved_log.$nose.$badge.$delta;
                 }
                 break;
             }
@@ -207,7 +229,10 @@ function flash_explore(&$p, $count = 1) {
     }
     $p['clbpara']['flash']['actions'] += max(1, $steps);
     if ($count > 1 && flash_ready($p) && empty($p['itms0']) && empty($p['action']) && (int)$p['pls'] === $start_pls) {
-        flash_say('连续搜索了 '.$steps.' 次，周围暂时没有新的发现。');
+        $jojo_here = empty($p['clbpara']['flash']['jojo_missing']) && ($j = flash_npc('jojo')) && $j['hp'] > 0 && !in_array($start_pls, flash_closed(), true);
+        flash_say($jojo_here
+            ? '乔乔耸着鼻子把附近翻找了 '.$steps.' 遍，拍了拍斗篷上的灰：「闻过了的说，这一带暂时没有藏起来的新线索了的说。」'
+            : '连续搜索了 '.$steps.' 次，周围暂时没有新的发现。');
     }
 }
 
@@ -220,6 +245,8 @@ function flash_sweep(&$p) {
     $batches = flash_cfg('sweep_batch');
     $cleared = 0;
     $gold = 0;
+    $announced_lure = false;
+    $jojo_here = empty($s['jojo_missing']) && ($j = flash_npc('jojo')) && $j['hp'] > 0 && (int)$j['pls'] === (int)$p['pls'] && !in_array((int)$p['pls'], flash_closed(), true);
     for ($i = 0; $i < $batches && flash_ready($p); $i++) {
         if ($p['sp'] < 30) break;
         if ($p['hp'] <= $p['mhp'] * flash_cfg('sweep_hp')) {
@@ -240,13 +267,19 @@ function flash_sweep(&$p) {
                 $p['action'] = 'enemy';
                 $p['bid'] = (int)$enemy['pid'];
                 $s['target'] = (int)$enemy['pid'];
-                flash_say('杂兵已清开，前方遭遇了 '.$enemy['name'].'！');
+                flash_say($jojo_here
+                    ? '杂兵已清开，乔乔耳朵猛地炸毛急刹住脚步：「等等的说！前面那个家伙的气味完全不一样——是 '.$enemy['name'].' 的说！」'
+                    : '杂兵已清开，前方遭遇了 '.$enemy['name'].'！');
                 require_once GAME_ROOT.'include/game/revbattle.func.php';
                 \revbattle\findenemy_rev($enemy);
             } else {
                 flash_say($cleared ? '附近的杂兵已经清空。' : '这一带没有可扫荡的杂兵。');
             }
             break;
+        }
+        if ($jojo_here && !$announced_lure) {
+            $announced_lure = true;
+            flash_say('乔乔压低耳朵抽动鼻子，敏捷地窜向街角：「跟紧乔乔的说！乔乔把杂兵引去撞成一团，旅人酱趁机收尾的说！」');
         }
         $enemy = $minions[array_rand($minions)];
         flash_fight($p, (int)$enemy['pid'], false, 2, true, false);
@@ -267,7 +300,9 @@ function flash_sweep(&$p) {
         if (!flash_ready($p) || !empty($p['action'])) break;
     }
     if ($cleared > 0) {
-        flash_say('扫荡完成：击退 '.$cleared.' 名杂兵'.($gold ? '，收拢 '.$gold.' 元经费' : '').'。');
+        flash_say($jojo_here
+            ? '乔乔得意地叉起腰，粗尾巴一翘一翘：「哼哼，借敌制敌也是大人的拿手好戏的说！」（扫荡完成：击退 '.$cleared.' 名杂兵'.($gold ? '，收拢 '.$gold.' 元经费' : '').'）'
+            : '扫荡完成：击退 '.$cleared.' 名杂兵'.($gold ? '，收拢 '.$gold.' 元经费' : '').'。');
     }
 }
 
@@ -310,7 +345,17 @@ function flash_feed(&$p, $slot) {
     flash_consume($p, $slot, !preg_match('/^H/', $item['itmk']));
     flash_limit_stats($j);
     player_save($j);
-    flash_say('乔乔：「乔乔真的可以收下的说！？诶嘿，下次换乔乔帮忙的说！」');
+    if (strpos($item['itmk'], 'W') === 0) {
+        flash_say('乔乔双手接过'.$item['itm'].'，一本正经地拿爪子比划了两下，努力摆出可靠大人的架势：「哼哼，成色不错的战利品的说！交给乔乔拿来磨爪子，下次出击一定更锋利的说！」');
+    } elseif (preg_match('/^[DA]/', $item['itmk'])) {
+        flash_say('乔乔把'.$item['itm'].'往短斗篷旁比了比，装模作样地点头验收：「唔，大人同盟的护具储备又充实了的说！旅人酱放心，乔乔会好好收下这份装备的说！」');
+    } elseif (preg_match('/药|针|绷带|急救|试剂/u', (string)$item['itm'])) {
+        flash_say('乔乔盯着手里的'.$item['itm'].'，耳朵往后缩了缩又猛地挺直胸膛：「大、大人是不会怕苦的说！旅人酱看着好了，乔乔一口气就能用完的说！」');
+    } elseif (preg_match('/饼干|甜|糖|巧克|蛋糕|布丁|团子|奶茶|汽水|果汁|可乐|冰淇淋|点心|果冻|薯片|饮料|咖啡|奶/u', (string)$item['itm'])) {
+        flash_say('一看到'.$item['itm'].'，乔乔的黄绿眼睛瞬间亮了起来，两只黑尖猫耳和粗尾巴完全藏不住地欢快乱晃：「哇哇——这、这个真的可以给乔乔吃的说！？咳咳……才、才没有流口水呢，只是替大人同盟检查零食补给的说！诶嘿，超好吃的说♪」');
+    } else {
+        flash_say('乔乔捧过'.$item['itm'].'，猫耳噗地抖了两下，尾巴在身后偷偷摇个不停：「哇哇，旅人酱真懂事的说！吃饱喝足之后，乔乔也会打起十二分精神带路的说♪」');
+    }
     if ($s['fed'] === 6) {
         flash_story($p, '踮起脚尖', '「乔乔有一位憧憬的大姐姐的说。总有一天，乔乔也会成为那样的大人的说！」她努力踮起脚，替你挡住迎面吹来的冷风。她生命充沛时，会帮你减轻受到的伤害。');
     }
@@ -363,7 +408,9 @@ function ruleset_itemuse_hook(&$p, $slot, $item) {
         $p['action'] = 'enemy';
         $p['bid'] = (int)$final['pid'];
         flash_stage($p);
-        flash_story($p, '无月之影尽头的门', '钥匙插入锁孔，无月之影的尽头浮现出一扇门。乔乔抓紧你的手腕：「大人们就是要一边害怕一边往前走的说！」门前立着高挑的无面黑袍剪影，兜帽下露出两片猫耳尖，缠藤重兵亮起七点微光。击败她即可推门离开（钥匙将在击败她后生效）。');
+        flash_story($p, '无月之影尽头的门', $hard
+            ? '钥匙插入锁孔，无月之影的尽头浮现出一扇门。门前静立着比乔乔高挑得多的无面黑袍剪影，兜帽阴影下隐约支起两片猫耳尖，不发一言，唯有手中缠藤重兵亮起七点微光。迎上那道深沉黑影的刹那，乔乔浑身一颤，本能地缩到你身后死死攥住你的衣摆，尾巴抖个不停，却还是咬着牙探出半个脑袋强撑大人的架势：「乔、乔乔才没有发抖呢！大人们就是要一边害怕一边保护旅人酱往前走的说……！」击败她即可推门离开（钥匙将在击败她后生效）。'
+            : '钥匙插入锁孔，无月之影的尽头浮现出一扇门。乔乔抓紧你的手腕：「大人们就是要一边害怕一边往前走的说！」门前立着高挑的无面黑袍剪影，兜帽下露出两片猫耳尖，缠藤重兵亮起七点微光。击败她即可推门离开（钥匙将在击败她后生效）。');
         require_once GAME_ROOT.'include/game/revbattle.func.php';
         \revbattle\findenemy_rev($final);
         return true;
@@ -616,6 +663,10 @@ function flash_action(&$p, $action, $arg, $extra = '') {
         case 'attack_crimson':
             $c = flash_npc('crimson');
             if (!$c || $c['hp'] <= 0 || (int)$c['pls'] !== (int)$p['pls']) throw new RuntimeException('红暮已不在这里。');
+            flash_say('无月之影的风声骤止。红暮按住武器抬起目光：「想拿走印记推开尽头那扇门，就先证明你有走出这里的本事。」');
+            if (empty($s['jojo_missing']) && ($j = flash_npc('jojo')) && $j['hp'] > 0 && (int)$j['pls'] === (int)$p['pls']) {
+                flash_say('乔乔耳朵绷紧，仍往前迈了半步替你压阵：「旅人酱别怕，大人同盟探险队是不会退缩的说！」');
+            }
             $p['action'] = 'enemy';
             $p['bid'] = (int)$c['pid'];
             $s['target'] = (int)$c['pid'];

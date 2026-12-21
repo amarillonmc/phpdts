@@ -2730,6 +2730,10 @@ namespace revattr
 					$pd['hp'] = $player['hp']; $pd['clbpara'] = $player['clbpara'];
 				} else {
 					\title_battle_save_splash($player,$new_hp+$actual_damage);
+					if(empty($player['type']) && $actual_damage > 0 && function_exists('logsave')) {
+						global $now;
+						logsave($player['pid'],$now,"<span class='red'>{$pa['name']}挥出的核子冲击波席卷了所在区域，你被余波波及受到了<span class='yellow'>{$actual_damage}</span>点伤害！</span><br>",'c');
+					}
 				}
 			}
 		}

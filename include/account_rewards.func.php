@@ -71,7 +71,7 @@ function account_boon_perks()
 	return array(
 		'mix_boost_3'     => '前3次合成效果与耐久+15%',
 		'shop_discount_85'=> '商店购物享85折',
-		'rand_song'       => '开局习得随机歌曲且歌魂上限+30',
+		'rand_song'       => '开局习得随机歌曲且歌魂上限+60',
 		'free_bandage_2'  => '前2次包扎免耗体力并清普通异常',
 		'immune_inf_1'    => '首次异常附着自动免疫',
 		'radar_3'         => '获得3次全域目标方位感知',
@@ -269,6 +269,35 @@ function account_boons_load($raw)
 	return $queue;
 }
 
+function account_boon_baycity_afterglow($boon)
+{
+	if(empty($boon['rarity'])) return '';
+	static $afterglow = array(
+		'安全屋应急预案'   => '——窗台上留着半杯温茶，退路已经替你备妥了。',
+		'寂山首席讲席'     => '——寂山檐角的铜铃轻响，旧讲义的墨香还留在袖口。',
+		'天青桥全域雷达'   => '——跨江大桥的晚风吹过耳畔，整座城的灯火都在视野里亮着。',
+		'特使遗落物资箱'   => '——封条边缘沾着岚江的潮气，箱底零件还带着手作余温。',
+		'巧匠实训手记'     => '——实训台边的铅笔屑还没扫净，页脚画着小种火的笑脸。',
+		'演武堂特训章'     => '——木地板上还留着晨练的汗意，出招的手感正热。',
+		'下层黑市贵宾函'   => '——霓虹招牌在积水里晃动，熟识的摊主朝你眨了眨眼。',
+		'音乐部纪念乐谱'   => '——活动室的窗帘微动，风里还飘着放学后的琴声。',
+		'深层净波护符'     => '——基站指示灯安静闪烁，替你滤去了周遭躁动的杂音。',
+		'综合院急诊绿卡'   => '——消毒水混着薄荷糖的清凉气息，值班护士叮嘱你路上小心。',
+		'警备处配给包'     => '——帆布包扣得严严实实，像是巡逻队顺手塞给街坊的关照。',
+		'通宵排档霸王餐'   => '——铁板滋滋作响的油香还没散尽，胃里暖洋洋的。',
+		'电算室侦测终端'   => '——机房风扇低声嗡鸣，屏幕角落贴着张提醒按时吃饭的便签。',
+		'温泉旅馆疗养券'   => '——衣领间还带着汤池氤氲的水汽，连肩膀都轻快了几分。',
+		'分院冥想讲义'     => '——竹林间的风声夹在书页里，呼吸不知不觉稳了下来。',
+		'百货赠品护垫'     => '——印着老百货商标的纸袋里，还多塞了一颗迎客水果糖。',
+		'晨练热身操'       => '——沿江步道上的晨雾刚散，筋骨已经舒展开来。',
+		'街角零钱罐'       => '——硬币在口袋里叮当轻响，带着点街坊集市的烟火气。',
+		'便利店热早点'     => '——纸袋里透出刚出笼的暖意，是湾城清晨最踏实的味道。',
+		'古社平安签'       => '——红绳系得很牢，石阶旁的落叶刚被晨风扫过。',
+	);
+	$name = $boon['name'] ?? '';
+	return $afterglow[$name] ?? '——行囊里还留着半缕湾城街巷的灯火余温。';
+}
+
 // 已成功写入的角色与账户队首在同一条 UPDATE 中变更。重复调用不会再用下一份。
 function account_boon_enter($uid, &$player)
 {
@@ -348,6 +377,6 @@ function account_boon_enter($uid, &$player)
 		$sql = "UPDATE {$gtablepre}users, {$tablepre}players SET ".implode(',', $set)." WHERE {$gtablepre}users.uid=".(int)$uid." AND {$tablepre}players.pid=".(int)$row['pid'];
 		if(!$db->query($sql, 'SILENT')) throw new RuntimeException('赐福未能生效，已保留至下次入场。');
 		foreach($changes as $key=>$value) $player[$key] = $key === 'clbpara' && is_array($player[$key]) ? $para : $value;
-		return account_boon_describe($boon);
+		return account_boon_describe($boon).account_boon_baycity_afterglow($boon);
 	} finally { $db->query('UNLOCK TABLES'); }
 }

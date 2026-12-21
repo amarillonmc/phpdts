@@ -182,7 +182,7 @@ namespace revattr
 			//$log .= "<span class=\"yellow\">【DEBUG】骰子检定结果：<span class=\"red\">$dice</span>/1024。</span><br>";
 			if($dice<=126)//8%
 			{ 
-				$log .= "<span class=\"yellow\">“似乎米娜具现化了你的武器！”</span><br>
+				$log .= "<span class=\"yellow\">刺目的数据流闪过，米娜竟凭空复现出了与你一模一样的武装！</span><br>
 				<span class=\"neonblue\">“你的<span class=\"red\">{$pd['wep']}</span>，我就收下了！”</span><br>";
 				$pa['wep'] = $pd['wep']; $pa['wepk'] = $pd['wepk']; $pa['wepsk'] = $pd['wepsk'];
 				$pa['wepe'] = $pd['wepe']; $pa['weps'] = $pd['weps']; 
@@ -191,17 +191,16 @@ namespace revattr
 			elseif($dice<=635)
 			{
 				$dice2 = rand(1,5);
-				$log .= "<span class=\"yellow\">“似乎米娜扫描了你的武器！”</span><br>
-				<span class=\"neonblue\">“你的<span class=\"red\">{$pd['wep']}</span>，已扫描入<span class=\"red\">$dice2</span>号位。”<br>
+				$log .= "<span class=\"yellow\">扫描光束掠过你的掌心，米娜将你的武器参数完整拓印了过去！</span><br>
+				<span class=\"neonblue\">“你的<span class=\"red\">{$pd['wep']}</span>，已归档至<span class=\"red\">$dice2</span>号仓位。”<br>
 				“我会妥善保管的~”</span><br>";
 				$pa['itm'.$dice2] = $pd['wep']; $pa['itmk'.$dice2] = $pd['wepk']; $pa['itmsk'.$dice2] = $pd['wepsk'];
 				$pa['itme'.$dice2] = $pd['wepe']; $pa['itms'.$dice2] = $pd['weps']; 
 			}
 			elseif($dice>=1024)  // 1/1024 几率直接抢夺玩家全部背包
 			{
-				$log .= "<span class=\"yellow\">哎呀，骰子检定结果是大·失·败！</span><br>";
-				$log .= "<span class=\"yellow\">“米娜将你的全身扫描了个遍！”</span><br>
-				<span class=\"neonblue\">“我判定你身上的东西放到我身上可能更好一点~”<br>
+				$log .= "<span class=\"red\">致命的过载蓝光骤然吞没了你的整个行囊——米娜将你从头到脚彻底劫掠了一遍！</span><br>
+				<span class=\"neonblue\">“经过评估，你身上的物资交由我来接管会更有效率~”<br>
 				“我会妥善保管的~”</span><br>";
 				for($i=1;$i<=6;$i++)
 				{
@@ -340,26 +339,20 @@ namespace revattr
 			if($pa['statusa'] < 3)
 			{
 				$continue_flag = 0;
-				//70%几率吸收玩家HP值成为自己的HP和SP值，SP值上升到一定程度时变身，变身后各种数值直接膨胀。三段变身。
-				$log .= "<span class=\"yellow\">“笼中鸟含情脉脉地看着你！”</span><br>";
+				$log .= "<span class=\"yellow\">笼中鸟静静抬起眼眸，隔着无形的樊笼凝视着你。</span><br>";
 				$dice=diceroll(20);
-				//$log .= "<span class=\"yellow\">【DEBUG】骰子检定结果：<span class=\"red\">$dice</span>。</span><br>";
 				if($dice>=14)
 				{
-					$log .= "<span class=\"yellow\">“你感觉你的生命被她汲取，但同时更有一种奇怪的暖洋洋的舒畅感。”</span><br>";
-					//继续投d20，1~10吸收30%，11~19吸收65%，大失败直接吸到1。
+					$log .= "<span class=\"yellow\">一股奇异而温暖的倦意顺着视线漫开，你的生机正在被她悄然汲取……</span><br>";
 					$dice2=rand(1,20);
-					//$log .= "<span class=\"yellow\">【DEBUG】骰子2检定结果：<span class=\"red\">$dice2</span>。</span><br>";
 					if($dice2<=10){
-						$log .= "<span class=\"yellow\">“你稍微稳了稳身形，似乎问题不是很严重。”</span><br>";
+						$log .= "<span class=\"yellow\">你咬牙稳住脚步，及时挣开了那股牵引。</span><br>";
 						$gain = $pd['hp'] * 0.3;
 					}elseif($dice2<=19){
-						$log .= "<span class=\"yellow\">“你觉得头晕目眩。”</span><br>";
+						$log .= "<span class=\"yellow\">视线一阵天旋地转，大半体力与气血已顺着共鸣流失！</span><br>";
 						$gain = $pd['hp'] * 0.65;
 					}elseif($dice2>=20){
-						$log .= "<span class=\"yellow\">哎呀，骰子检定结果是大·失·败！</span><br>";
-						//哎哟喂啊，真是倒霉，但这就是人生啊。
-						$log .= "<span class=\"yellow\">“你整个人都倒了下去，不过想到你的生命力将要打开她的镣铐，这让你充满了决心。”</span><br>";
+						$log .= "<span class=\"red\">共鸣彻底失控！你的双膝一软几乎瘫倒在地，全身气血如决堤般涌向那道樊笼，只剩最后一丝残息仍在支撑！</span><br>";
 						$gain = $pd['hp'] - 1;
 						$pd['def'] = $pd['def'] + ($gain * 0.25);
 					}
@@ -372,20 +365,20 @@ namespace revattr
 				}
 				else
 				{
-					$log .= "<span class=\"yellow\">“不过什么也没有发生！”</span><br>";
+					$log .= "<span class=\"yellow\">你及时移开视线，那股诡异的牵引随之落空。</span><br>";
 				}
 			}
 			//处理直接变身 在$pa['statusa']加了个限定条件 不然无限变身了
 			if($pa['msp']> 5003 && $pa['statusa'] == 0){
-				$log .= "<span class=\"yellow\">“笼中鸟的枷锁被打破了一些。”</span><br>";
+				$log .= "<span class=\"yellow\">清脆的碎裂声响起——束缚笼中鸟的第一重枷锁崩开了！</span><br>";
 				$pa['statusa'] = 1;
 				$pa['mhp'] = $pa['mhp'] * 5; $pa['hp'] = $pa['hp'] * 5; $pa['wf'] = $pa['wf'] * 5; $pa['att'] = $pa['att'] * 5; $pa['def'] = $pa['def'] * 5;
 			}elseif($pa['msp'] > 13377 && $pa['statusa'] == 1){
-				$log .= "<span class=\"yellow\">“笼中鸟的枷锁被打破了一些。”</span><br>";
+				$log .= "<span class=\"yellow\">溢出的灵压节节攀升——笼中鸟的第二重枷锁应声碎裂！</span><br>";
 				$pa['statusa'] = 2;
 				$pa['mhp'] = $pa['mhp'] * 10; $pa['hp'] = $pa['hp'] * 10; $pa['wf'] = $pa['wf'] * 10; $pa['att'] = $pa['att'] * 10; $pa['def'] = $pa['def'] * 10;
 			}elseif($pa['msp'] > 33777 && $pa['statusa'] == 2){
-				$log .= "<span class=\"yellow\">“笼中鸟的枷锁被完全打破了！”</span><br>";
+				$log .= "<span class=\"red\">耀眼的光翼彻底撕碎了最后的束缚——笼中鸟的枷锁被完全打破了！</span><br>";
 				$pa['statusa'] = 3;
 				$pa['mhp'] = $pa['mhp'] * 30; $pa['hp'] = $pa['hp'] * 30; $pa['wf'] = $pa['wf'] * 30; $pa['att'] = $pa['att'] * 30; $pa['def'] = $pa['def'] * 30;
 				$pa['name'] = $pa['nm'] = "完全解放的鸟儿";

@@ -27,6 +27,42 @@ function elevator_merchant($e,$at,$refresh=true) {
     $npc['clbpara']['stock']=$stock; $npc['clbpara']['stock_until']=$at+180;
     $npc['clbpara']['stock_id']=bin2hex(random_bytes(8)); player_save($npc); return $npc;
 }
+function elevator_merchant_voice($name,$scene,$arg='') {
+    if ($name==='废土拾荒者') {
+        $lines=array(
+            'greet'=>'“趁还没开门，缺药缺家伙就赶紧挑。出了这道门可没地方讲价。”',
+            'buy'=>'废土拾荒者把「'.$arg.'」拍进你手里：“省着点用，下面可没人白送补给。”',
+            'sell'=>'废土拾荒者掂了掂「'.$arg.'」的分量，痛快地数出零钞：“成色还行，谢了。”',
+            'info'=>'废土拾荒者压低嗓音，在烟盒背面画了道记号：“刚从缝隙里探来的风声——'.$arg.'”',
+            'tip'=>'废土拾荒者吹了声口哨，把零钱塞进内袋：“够意思！下一件货给你抹个零，八折拿走。”',
+            'attack'=>'废土拾荒者猛地踢翻货箱抄起家伙：“想抢货？在废土上这招我见多了！”');
+    } elseif ($name==='自动贩卖机') {
+        $lines=array(
+            'greet'=>'机箱发出平稳的嗡鸣，玻璃橱窗后的商品灯牌正安静亮着。',
+            'buy'=>'指示灯闪过绿光，「'.$arg.'」咚地落入取物口，余温像刚从某段旧日常里取出。',
+            'sell'=>'回收口吞入「'.$arg.'」，机身轻响两声，退币槽滑出一叠折算好的现金。',
+            'info'=>'出票口吐出一张热敏纸条，上面印着下一站的预告：「'.$arg.'」',
+            'tip'=>'投币口多吞下一枚硬币，面板亮起一行小字：「感谢投喂 · 下次选购享八折优待」。',
+            'attack'=>'机身警报灯骤然转红，取物口锁死，沉重的金属外壳发出了迎战的震颤！');
+    } elseif ($name==='披着围巾的它') {
+        $lines=array(
+            'greet'=>'它把微凉的手拢在围巾里，替你留着一盏小小的货摊灯：“……要挑一点带在身上吗？”',
+            'buy'=>'披着围巾的它双手捧出「'.$arg.'」，围巾一角轻轻晃了晃：“……路上小心。”',
+            'sell'=>'披着围巾的它接过「'.$arg.'」，小心收进围巾深处，将现金轻轻推回你掌心。',
+            'info'=>'披着围巾的它隔着织物轻声呢喃，替你指出门外的轮廓：“……前面是这样的：'.$arg.'”',
+            'tip'=>'披着围巾的它低头看着掌心的硬币，耳畔似有轻柔的口哨声：“……谢谢。下一件，算你便宜些。”',
+            'attack'=>'披着围巾的它后退半步，围巾下的微光骤然绷紧：“……为什么要动手呢？”');
+    } else {
+        $lines=array(
+            'greet'=>'“门外每停一次就换一片天地，好在我的货架还认得老主顾。”',
+            'buy'=>'神秘的兜售者将「'.$arg.'」推过柜台：“拿好。门外的路可不会替你留情。”',
+            'sell'=>'神秘的兜售者端详片刻，收下了「'.$arg.'」：“留在车厢里的旧物，总会遇到下一位需要它的人。”',
+            'info'=>'神秘的兜售者翻开记事簿，指尖点在下一页：“听好了——'.$arg.'”',
+            'tip'=>'神秘的兜售者压低帽檐，指尖将硬币翻进袖口：“慷慨的乘客总能买到更便宜的生路。下一件算你八折。”',
+            'attack'=>'神秘的兜售者合上货箱，帽檐下的目光冷了下来：“坏了车厢规矩的人，就拿命来结账吧。”');
+    }
+    return $lines[$scene]??'';
+}
 function elevator_cabin_service($p,$e) {
     if (!elevator_active($p) || !$p['clbpara']['elevator']['in'] || $p['pls']!==9000 || in_array($e['state'],array('hold','ended'),true)) throw new RuntimeException('请在没有入侵的车厢内办理。');
 }
@@ -39,8 +75,10 @@ function elevator_buy(&$p,$index,$stock_id,$e,$at) {
     if (($npc['clbpara']['stock_id']??'')!==$stock_id || !isset($stock[$index]) || $stock[$index]['count']<1) throw new RuntimeException('库存已经变化，请重新查看货架。');
     $price=(int)ceil($stock[$index]['price']*(!empty($p['clbpara']['elevator']['discount'])?.8:1));
     if ($p['money']<$price) throw new RuntimeException('现金不足。');
+    $purchased=$stock[$index]['item'];
     $p['money']-=$price; unset($p['clbpara']['elevator']['discount']); $stock[$index]['count']--;
-    player_save($npc); elevator_give($p,$stock[$index]['item']);
+    player_save($npc); elevator_give($p,$purchased);
+    elevator_personal($p,elevator_merchant_voice($npc['name'],'buy',$purchased['itm']));
     if (function_exists('daily_bingo_event')) daily_bingo_event($p,707);
 }
 function elevator_shop_talk(&$p,$choice,&$e,$at) {
@@ -48,16 +86,18 @@ function elevator_shop_talk(&$p,$choice,&$e,$at) {
     if (!$npc || $npc['hp']<=0 || !empty($npc['clbpara']['hostile'])) throw new RuntimeException('对方已不愿交谈。');
     if ($choice==='info') {
         if ($p['money']<30) throw new RuntimeException('情报需要30现金。');
-        $p['money']-=30; elevator_personal($p,elevator_next_hint($e));
+        $p['money']-=30; elevator_personal($p,elevator_merchant_voice($npc['name'],'info',elevator_next_hint($e)));
     } elseif ($choice==='tip') {
         if ($p['money']<10) throw new RuntimeException('小费需要10现金。');
         if (!empty($p['clbpara']['elevator']['discount'])) throw new RuntimeException('下次购物的八折已经为你留好了。');
         $p['money']-=10; $p['clbpara']['elevator']['discount']=true;
+        elevator_personal($p,elevator_merchant_voice($npc['name'],'tip'));
     } elseif ($choice==='attack') {
         if ($e['floor']===-8) throw new RuntimeException('灰色会客厅的灯下，没有人会举起武器。');
         $npc['clbpara']['hostile']=1;
         $goods=array_filter($npc['clbpara']['stock'],function($s){ return $s['count']>0; }); shuffle($goods);
         foreach (array_slice($goods,0,6) as $i=>$row) elevator_set_slot($npc,$i+1,$row['item']);
+        elevator_personal($p,elevator_merchant_voice($npc['name'],'attack'));
         player_save($npc); elevator_focus($p,(int)$npc['pid']);
     } else throw new RuntimeException('请选择购物、情报、小费或离开。');
 }
@@ -70,7 +110,7 @@ function elevator_sell(&$p,$slot,$token,$e,$at) {
     if (!$npc || $npc['hp']<=0 || !empty($npc['clbpara']['hostile'])) throw new RuntimeException('行商已经不再营业。');
     if ($slot<0 || $slot>6 || empty($p['itms'.$slot]) || !hash_equals(elevator_slot_token($p,$slot),$token)) throw new RuntimeException('出售物已变化，请重新选择。');
     $item=elevator_slot($p,$slot); $p['money']+=elevator_sale_price($item); elevator_set_slot($p,$slot);
-    elevator_personal($p,'行商收下了'. $item['itm'].'。');
+    elevator_personal($p,elevator_merchant_voice($npc['name'],'sell',$item['itm']));
 }
 function elevator_store(&$p,$slot,$token,$e) {
     elevator_cabin_service($p,$e);

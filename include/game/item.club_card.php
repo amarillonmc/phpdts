@@ -78,8 +78,7 @@ function item_club_card($itmn, &$data) {
         }
         // 处理不能成为合法社团的情况
         elseif ($itme == 15) { // L5状态
-            $log .= "【DEBUG】进入L5状态<br>";
-            $log .= '你突然感觉到一种不可思议的力量贯通全身！<br>';
+            $log .= '<span class="red">颈侧一阵灼烧般的剧痛窜上脑海，理智的阀门轰然崩断——一股狂暴而不可思议的力量瞬间贯通全身！</span><br>';
             $wp = $wk = $wg = $wc = $wd = $wf = 8010;
             $att = $def = 13337;
             changeclub(15, $data);

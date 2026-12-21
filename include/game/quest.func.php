@@ -30,6 +30,69 @@ function quest_get_config()
 	return get_questcfg();
 }
 
+// 电掣野生测试委托便签文案（仅使用线上代号）
+function quest_flavor_note($qid, $stage, $reason = '')
+{
+	static $notes = array(
+		'Q1' => array(
+			'offer' => '【踏雪便签 · Lila】「排练场附近混进了越界黑影，有空帮我干脆利落地清个场吗？」',
+			'start' => '「信标已经塞进你行囊啦。拉开帷幕，速战速决！」——Lila',
+			'complete' => '「干净利落，谢幕动作满分！报酬已经托外援走管道给你丢过去啦。」——Lila',
+			'fail_target_killed_by_other' => '乱入的猎物已被他人抢先击倒，Lila在信道那头惋惜地合上了场记板——本次猎杀委托失败。',
+		),
+		'Q2' => array(
+			'offer' => '【踏雪便签 · snow】「有一枚迷途访客的遥测信标需要护航，撑过禁区封锁推进即可结单。」',
+			'start' => '「踏雪遥测链路已接通。请确保受护目标在禁区推进前保持存活。」——snow',
+			'complete' => '「禁区遥测波形平稳，护航测试数据已归档。辛苦。」——snow',
+			'fail_protected_npc_dead' => '护卫终端上的生命波形归于平直——受保护的来访者不幸阵亡，snow沉默地切断了遥测链路，护送委托失败。',
+		),
+		'Q3' => array(
+			'offer' => '【踏雪便签 · Crismere】「峰值打表感叹号，火力拉满别嫌吵！来帮本主播测测采样上限吧～」',
+			'start' => '「测力计塞给你咯！虽然后台还在狂跳Warning，但只要面板够猛就肯定能跑通啦！」——Crismere',
+			'complete' => '「哇哦，表盘读数直接顶爆阈值啦！压测大成功，收好你的战利品哟～」——Crismere',
+		),
+		'Q4' => array(
+			'offer' => '【踏雪便签 · Shirakami】「旧卷宗里夹着张褪色相片……能替我带束花去现场做个收尾查证吗？」',
+			'start' => '「在合适的地方唤出那道残像，再把花递过去就好，不必动粗。」——Shirakami',
+			'complete' => '「残像波形已经平稳消散了……谢谢你替那桩旧事画上温柔的句号。」——Shirakami',
+		),
+		'Q5' => array(
+			'offer' => '【踏雪便签 · snow】「有具过载失控的测试壳体需要回收。请压低其出力后注入净化剂，严禁直接击毁。」',
+			'start' => '「先将目标生命削弱至安全阈值以下，再用净化药剂接管控制权。」——snow',
+			'complete' => '「过载壳体已安全休眠回收，力道控制得非常精准。」——snow',
+			'fail_purify_target_killed' => '下手过重，失控的实验体在得到净化前便彻底损毁——snow记录下样本报废，救赎委托失败。',
+		),
+		'Q6' => array(
+			'offer' => '【踏雪便签 · Shirakami】「Crismere放跑了三只恶作剧外壳……借你侦探眼镜，帮我把它们揪出来吧。」',
+			'start' => '「眼镜充能刚好够定位三次；找到捣蛋鬼收回糖果，集齐三颗就能结案。」——Shirakami',
+			'complete' => '「三颗糖果核收无误，Crismere乱塞的恶作剧外壳也全部捉回来了。破案辛苦。」——Shirakami',
+			'fail_hide_npc_killed' => '恶作剧外壳在交火中被直接击碎，糖果与测试日志一并泡了汤——Shirakami叹了口气，躲猫猫委托失败。',
+		),
+		'Q7' => array(
+			'offer' => '【踏雪便签 · Ask_FOREST】「那个……我在角落里放了台虚拟舞台彩排投影，要是顺路的话，能去帮她挥挥应援棒吗……」',
+			'start' => '「拜托别太粗暴……只要把热烈的应援心意传达到舞台上就好了。」——Ask_FOREST',
+			'complete' => '「收、收到满格的舞台返听数据了……真的很谢谢你愿意为她鼓掌。」——Ask_FOREST',
+			'fail_idol_killed_by_other' => '舞台上的偶像投影遭到局外火力击碎，彩排信号骤然中断——Ask_FOREST慌忙撤回了投影，握手会委托失败。',
+		),
+	);
+	if ($stage === 'fail') {
+		if (!empty($reason) && isset($notes[$qid]['fail_'.$reason])) {
+			return $notes[$qid]['fail_'.$reason];
+		}
+		$fallback_reasons = array(
+			'target_killed_by_other' => '猎杀目标已被他人抢先击倒，委托失败。',
+			'protected_npc_dead' => '受保护的目标不幸阵亡，护送委托失败。',
+			'purify_target_killed' => '救赎目标在净化前遭到击杀，委托失败。',
+			'hide_npc_killed' => '躲猫猫目标意外阵亡，委托失败。',
+			'idol_killed_by_other' => '舞台偶像被他人击倒，应援委托失败。',
+			'area_ban' => '禁区封锁推进超时，委托信道被迫关闭，任务失败。',
+			'timeout' => '超过委托时限，遥测连接已断开，任务失败。',
+		);
+		return isset($fallback_reasons[$reason]) ? $fallback_reasons[$reason] : '未能达成委托条件，任务失败。';
+	}
+	return isset($notes[$qid][$stage]) ? $notes[$qid][$stage] : '';
+}
+
 // 获取任务分配配置值 / Get quest assignment config value
 function quest_get_global_value($questcfg_global, $key, $default)
 {
@@ -101,7 +164,11 @@ function quest_set_offer($candidates, &$data, $source = 'wander')
 	if ($source == 'debug') {
 		$log .= '<span class="yellow">QUEST调试终端列出了可用任务。</span><br>';
 	} else {
-		$log .= '<span class="yellow">你发现了一份新的QUEST委托。</span><br>';
+		$log .= '<span class="yellow">你收到了一份来自踏雪测试信道的QUEST委托。</span><br>';
+		$offer_note = quest_flavor_note($qid, 'offer');
+		if ($offer_note !== '') {
+			$log .= '<span class="clan">'.$offer_note.'</span><br>';
+		}
 	}
 	return true;
 }
@@ -313,6 +380,10 @@ function quest_start($qid, &$data)
 	}
 
 	$log .= '<span class="yellow">任务：'.$clbpara['quest']['active'][$qid]['title'].' 已开始。</span><br>';
+	$start_note = quest_flavor_note($qid, 'start');
+	if ($start_note !== '') {
+		$log .= '<span class="clan">'.$start_note.'</span><br>';
+	}
 }
 
 // 生成任务道具 / Spawn quest item
@@ -432,6 +503,10 @@ function quest_complete($qid, &$data, $reason = '')
 	if (!empty($cfg['reward']['money'])) $money += $cfg['reward']['money'];
 	if (!empty($cfg['reward']['exp'])) $exp += $cfg['reward']['exp'];
 
+	$complete_note = quest_flavor_note($qid, 'complete');
+	if ($complete_note !== '') {
+		$log .= '<span class="clan">'.$complete_note.'</span><br>';
+	}
 	$log .= '<span class="lime">任务完成。</span><br>';
 }
 
@@ -448,7 +523,7 @@ function quest_fail($qid, &$data, $reason = '')
 	if (empty($clbpara['quest']['active'][$qid])) return;
 	$clbpara['quest']['failed'][$qid] = array('time' => $now, 'reason' => $reason);
 	unset($clbpara['quest']['active'][$qid]);
-	$log .= '<span class="red">任务失败。</span><br>';
+	$log .= '<span class="red">'.quest_flavor_note($qid, 'fail', $reason).'</span><br>';
 }
 
 // 检查NPC存活 / Check NPC alive
@@ -539,10 +614,10 @@ function quest_handle_q7_cheer($command, &$data, &$edata)
 	$qstate['progress'] = $qstate['cheer_points'];
 	$qstate['progress_max'] = $cheer_need;
 	$qstate['step_desc'] = '完成应援挑战';
-	$log .= '<span class="lime">你向偶像送出了热烈应援！</span><br>';
+	$log .= '<span class="lime">你挥舞应援棒向舞台送出了热烈应援，偶像投影在微光中轻快地回以节拍！</span><br>';
 
 	if ($qstate['cheer_points'] >= $cheer_need || $qstate['cheer_turns'] >= $turn_need) {
-		$log .= '<span class="lime">应援成功，握手会圆满结束！</span><br>';
+		$log .= '<span class="lime">「谢谢你的光芒！」应援热度圆满达标，握手会在温暖的谢幕礼中落幕！</span><br>';
 		quest_complete('Q7', $data, 'cheer_success');
 		$db->query("DELETE FROM {$tablepre}players WHERE pid='{$edata['pid']}'");
 		$data['action'] = ''; $data['bid'] = 0;
@@ -581,8 +656,9 @@ function quest_combat_prepare_events(&$pa, &$pd, $active)
 	if ($qid == 'Q4') {
 		$slot = quest_find_item_slot($player, 'Q4', 'comfort');
 		if ($slot) {
-			$log .= '<span class="yellow">你将花束递给了幻影。</span><br>';
-			$log .= '<span class="lime">幻影留下遗言后消散了。</span><br>';
+			$log .= '<span class="yellow">你将花束轻轻递给了伫立在风中的幻影。</span><br>';
+			$log .= '<span class="clan">幻影低头拢住微凉的花瓣，眉眼间紧绷的迷茫一点点化开：「原来……外面的季节已经往前走了这么远啊。谢谢你替我把这束花带到这里……这一次，总算可以安心道别了。」</span><br>';
+			$log .= '<span class="lime">话音随微风散作细碎的微光，幻影露出释然的微笑，悄然消散了。</span><br>';
 			$player['itms'.$slot]--;
 			if ($player['itms'.$slot] <= 0) {
 				$player['itm'.$slot] = '';
@@ -621,7 +697,7 @@ function quest_combat_prepare_events(&$pa, &$pd, $active)
 			return -1;
 		}
 
-		$log .= '<span class="lime">「被你发现啦！」</span><br>';
+		$log .= '<span class="lime">捣蛋鬼捂着脑袋原地蹦了一下：「呜哇，被侦探眼镜揪出来啦！给糖给糖，别敲我脑袋嘛～」</span><br>';
 		quest_spawn_item('q6_candy', $player);
 		$qstate['progress'] = min($need, $progress + 1);
 		$qstate['linked_npc_id'] = 0;
@@ -659,7 +735,7 @@ function quest_attack_result_events(&$pa, &$pd, $active)
 		$threshold = !empty($questcfg['Q5']['hp_threshold']) ? $questcfg['Q5']['hp_threshold'] : 20;
 		$slot = quest_find_item_slot($player, 'Q5', 'purify');
 		if ($slot && $npc['hp'] > 0 && $npc['hp'] <= round($npc['mhp'] * $threshold / 100)) {
-			$log .= '<span class="yellow">你对实验体使用了净化药剂！</span><br>';
+			$log .= '<span class="yellow">你趁实验体出力衰弱的间隙，果断为其注入了净化药剂！狂躁的震颤逐渐平息下来。</span><br>';
 			$player['itms'.$slot]--;
 			if ($player['itms'.$slot] <= 0) {
 				$player['itm'.$slot] = '';
@@ -694,7 +770,7 @@ function quest_attack_result_events(&$pa, &$pd, $active)
 		$qstate['progress'] = $qstate['cheer_points'];
 		$qstate['progress_max'] = $cheer_need;
 		if ($qstate['cheer_points'] >= $cheer_need || $qstate['cheer_turns'] >= $turn_need) {
-			$log .= '<span class="lime">应援成功，握手会圆满结束！</span><br>';
+			$log .= '<span class="lime">「谢谢你的光芒！」应援热度圆满达标，握手会在温暖的谢幕礼中落幕！</span><br>';
 			quest_complete('Q7', $player);
 			$npc['quest_retreat'] = 1;
 			$npc['action'] = '';

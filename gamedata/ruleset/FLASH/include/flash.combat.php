@@ -105,7 +105,11 @@ function ruleset_attack_damage_hook(&$a, &$b, $active, $damage) {
             $j['rage'] = min($GLOBALS['mrage'], $j['rage'] + 20);
             flash_limit_stats($j);
             player_save($j);
-            flash_say('乔乔从侧面跃起，利爪追上了你的攻击。');
+            $chases = array(
+                '乔乔从侧面高高跃起：「这招了结你，敌人！预备——！」连续利爪紧追着你的攻势撕开破绽！',
+                '乔乔顺着气味绕到死角：「哼哼，逃不出乔乔鼻子的说！」爆裂利爪紧随你的攻击落下！',
+            );
+            flash_say($chases[(int)($a['clbpara']['flash']['actions'] ?? 0) % count($chases)]);
             return $damage + $extra;
         }
     }
@@ -239,6 +243,14 @@ function flash_fight(&$p, $id, $jojo = false, $rounds = 1, $charge = true, $ambu
         throw new RuntimeException('乔乔现在不能替你出击。');
     }
     $s['target'] = (int)$id;
+    if ($jojo) {
+        $cries = array(
+            '乔乔往前蹦出一步，亮出利爪大喊：「旅人酱退后，这里交给大人们了的说！」',
+            '乔乔压低斗篷，气势十足地宣布：「这招了结你，敌人！预备——！」',
+            '乔乔竖起尾巴瞄准破绽：「大人同盟探险队，堂堂正正出击的说——！」',
+        );
+        flash_say($cries[(int)($s['actions'] ?? 0) % count($cries)]);
+    }
     require_once GAME_ROOT.'include/game/revcombat.func.php';
     for ($i = 0; $i < $rounds && flash_ready($p); $i++) {
         if ($charge && $p['sp'] < 30) {

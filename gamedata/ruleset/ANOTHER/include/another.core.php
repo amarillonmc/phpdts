@@ -144,7 +144,7 @@ function another_seed_world($now, $mode=63) {
     $config = another_config();
     $old_room=another_read_room(); $full=($mode & 4) || empty($gamevars['another']);
     $room = $full ? array('started_at'=>$starttime, 'next_id'=>1, 'ground'=>array(), 'traps'=>array(), 'deliveries'=>array(), 'stock'=>array(),
-        'news'=>array(), 'closed'=>array(), 'zone_index'=>0, 'reinforced'=>array(), 'mirrors_spawned'=>false) : $old_room;
+        'news'=>array(), 'closed'=>array(), 'zone_index'=>0, 'zone_warned'=>array(), 'weather'=>0, 'reinforced'=>array(), 'mirrors_spawned'=>false) : $old_room;
     $players = another_read_players();
     if($full || ($mode & 16)) {
     $room['ground']=$room['traps']=$room['deliveries']=$room['stock']=array();
@@ -179,9 +179,13 @@ function another_tick(&$room, &$players, $now, $started_at) {
     // 网页无人请求时也按禁区原定时刻推进，不能把早已幸存的队伍补判为65分钟全灭。
     $last=$room['last_tick']??$started_at;
     $steps=array();
-    $boundaries=array_keys(another_config()['zones']);
-    $boundaries[]=another_config()['entry_close'];
-    $boundaries[]=another_config()['deadline'];
+    $cfg_tick=another_config();
+    $warn_lead=isset($cfg_tick['zone_warning'])?(int)$cfg_tick['zone_warning']:120;
+    $boundaries=array_keys($cfg_tick['zones']);
+    foreach(array_keys($cfg_tick['zones']) as $zsec) if($warn_lead>0 && $zsec>$warn_lead) $boundaries[]=$zsec-$warn_lead;
+    if(isset($cfg_tick['weather_schedule'])) foreach(array_keys($cfg_tick['weather_schedule']) as $wsec) $boundaries[]=$wsec;
+    $boundaries[]=$cfg_tick['entry_close'];
+    $boundaries[]=$cfg_tick['deadline'];
     sort($boundaries);
     foreach(array_unique($boundaries) as $seconds) if($started_at+$seconds>$last && $started_at+$seconds<=$now) $steps[]=$started_at+$seconds;
     $steps[]=$now;
@@ -197,7 +201,29 @@ function another_tick_at(&$room, &$players, $now, $started_at) {
     if (!empty($room['result'])) return;
     $elapsed = max(0, $now - $started_at);
     $room['entry_closed'] = $elapsed >= (isset($config['entry_close']) ? $config['entry_close'] : 600);
+    $prev_weather = isset($room['weather']) ? (int)$room['weather'] : 0;
     if(isset($config['weather_schedule'])) foreach($config['weather_schedule'] as $seconds=>$weather) if($elapsed >= $seconds) $room['weather']=$weather;
+    if(isset($room['weather']) && (int)$room['weather'] !== $prev_weather) {
+        $wcopy = array(
+            0 => '天象变化：复制湾城上空的云层散开，重复拼贴的天际线重新暴露在晴朗却毫无温度的日光下。',
+            2 => '天象变化：灰沉的云层压过错位延伸的楼群，整座湾城转入多云。',
+            3 => '天象变化：细密的冷雨落进街道与港区，露天区域的视线开始受到小雨干扰。',
+            4 => '天象变化：暴雨倾盆而下，急促的雨幕吞没了室外街区的视野与远处的声响。',
+            8 => '天象变化：白雾从岚江口与重复的街巷间漫起，室外能见度大幅下降。',
+        );
+        $wname = isset($config['weather_effects'][$room['weather']]['name']) ? $config['weather_effects'][$room['weather']]['name'] : '异常天象';
+        another_notice($room, isset($wcopy[$room['weather']]) ? $wcopy[$room['weather']] : ('天象变化：湾城天气转为'.$wname.'。'), $now);
+    }
+    $warn_lead = isset($config['zone_warning']) ? (int)$config['zone_warning'] : 120;
+    if ($warn_lead > 0) foreach ($config['zones'] as $seconds => $locations) {
+        if ($elapsed >= max(0, $seconds - $warn_lead) && $elapsed < $seconds && empty($room['zone_warned'][$seconds])) {
+            $room['zone_warned'][$seconds] = true;
+            $wnames = array(); foreach ($locations as $pls) $wnames[] = $config['maps'][$pls]['name'];
+            $rem = $seconds - $elapsed;
+            $rem_label = ($rem % 60 === 0) ? (($rem / 60).'分钟') : ($rem.'秒');
+            another_notice($room, '禁区预警：'.implode('、', $wnames).'的街区边界正在失稳，将于'.$rem_label.'后彻底封锁，请滞留人员尽快撤离。', $now);
+        }
+    }
     $closed = array(); $closed_at=array();
     foreach ($config['zones'] as $seconds => $locations) if ($elapsed >= $seconds) {
         $closed = array_merge($closed, $locations);
@@ -259,7 +285,16 @@ function another_settle_deaths(&$room, &$players, $now) {
         $dead['endtime'] = $dead['deathtime'];
         if ($dead['state'] < 10) $dead['state'] = 20;
         $killer = isset($dead['clbpara']['another']['killer']) ? (int)$dead['clbpara']['another']['killer'] : (int)$dead['bid'];
-        if (!$dead['type']) another_notice($room,another_name($dead).'已被淘汰。',$now);
+        if (!$dead['type']) {
+            another_notice($room,another_name($dead).'已被淘汰。',$now);
+            $dead_owner = another_owner($dead);
+            if ($dead_owner !== '') foreach ($players as $sib_id => &$sib) {
+                if ($sib['type'] || $sib_id === $pid || another_owner($sib) !== $dead_owner || $sib['hp'] <= 0) continue;
+                another_personal_notice($sib,'双轨投影的另一端传来断线杂音——'.another_name($dead).'已被淘汰，复制湾城中只剩你这一道尚在呼吸的坐标。',$now);
+                another_personal_notice($dead,'这道投影坐标的信号已中断；另一处街区仍有你的第二道坐标尚在呼吸，可在左侧切换视角继续。',$now);
+            }
+            unset($sib);
+        }
         $messages = array();
         if ($killer && isset($players[$killer]) && $killer !== $pid && (int)$dead['state'] !== 11) {
             another_combat_rewards($players[$killer],$dead,$players,$room,$now,$messages);
@@ -291,15 +326,17 @@ function another_spawn_mirrors(&$room,&$players,$now,$started_at) {
     $pool = another_mirror_pool(); $safe = another_safe_maps($room);
     if (!$pool || !$safe) return;
     shuffle($pool);
+    $spawned_names = array();
     foreach (array_slice($pool,0,$config['mirrors']['count']) as $snapshot) {
         another_spawn_npc($players,'mirror',$safe[array_rand($safe)],$now,$snapshot);
         $id=array_key_last($players); $mirror=$players[$id];
+        $spawned_names[] = another_name($mirror);
         if(another_talent($mirror,'IU')) for($i=0;$i<3;$i++) {
             $tid=another_next_id($room); $room['traps'][$tid]=array('id'=>$tid,'pls'=>(int)$mirror['pls'],'owner'=>$id,
                 'item'=>another_item_make('trap_combo'),'catalog'=>'trap_combo','hide'=>1-another_talent_value($mirror,'I2')/100,'gold'=>true);
         }
     }
-    another_notice($room,'几段旧的优胜记录被重新载入了城市。',$now);
+    another_notice($room,'异常载入：几段往届优胜者的行动记录在复制街区凝成残影（'.implode('、',$spawned_names).'），正沿旧日轨迹游荡。',$now);
 }
 
 function another_record_result(&$room,&$players) {
@@ -383,9 +420,24 @@ function another_join($user, $input, &$room, &$players, $now) {
     }
     $ids=another_current_player_ids($players,$user['username']);
     $players[$ids[0]]['clbpara']['another']['active_pid']=$ids[0];
+    if ($count === 2) {
+        foreach ($ids as $cid) {
+            another_personal_notice($players[$cid],'异常拼贴的复制湾城投射出了双轨视角——另一道同源坐标正在同一街区同步呼吸，可随时在左侧切换操纵对象。',$now);
+        }
+    }
     global $db,$gtablepre,$gamenum;
     $db->array_update($gtablepre.'users',array('lastgame'=>$gamenum),'uid='.(int)$user['uid']);
-    another_notice($room,$user['username'].'落入了这座复制城市。',$now);
+    another_notice($room,$user['username'].($count===2?'以双轨投影':'').'落入了这座复制城市。',$now);
+}
+
+function another_switch_notice(&$players, $to, $now) {
+    if (!isset($players[$to])) return;
+    $cfg = another_config();
+    $place = isset($cfg['maps'][$players[$to]['pls']]['name']) ? $cfg['maps'][$players[$to]['pls']]['name'] : '湾城街区';
+    $msg = $players[$to]['hp'] > 0
+        ? '双轨投影切换：视线跨过错位拼贴的街景，接入了位于'.$place.'、尚在呼吸的'.another_name($players[$to]).'（切换不清除原有冷却）。'
+        : '双轨投影切换：视线切回'.$place.'已中断信号的'.another_name($players[$to]).'；如需继续行动，请切回存活角色。';
+    another_personal_notice($players[$to], $msg, $now);
 }
 
 function another_team_members($players, $winner) {

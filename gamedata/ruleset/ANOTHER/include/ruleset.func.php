@@ -81,6 +81,7 @@ function another_http_page($surface) {
                 if($action==='switch') {
                     $to=isset($input['target_pid'])&&is_scalar($input['target_pid'])?(int)$input['target_pid']:0;
                     if(!in_array($to,$ids,true)) throw new RuntimeException('不能操纵这个角色。');
+                    if($active!==$to) another_switch_notice($players,$to,$now);
                     $active=$to;
                 } else {
                     foreach($input as $value) if(!is_scalar($value)) throw new RuntimeException('指令参数无效。');

@@ -146,6 +146,18 @@ function item_platform($itmn, &$data)
         }
     }
     $log .= "投射完成。当前投射对象：<span class=\"yellow\">{$target_name}</span>。<br>";
+    $ibis_lines = array(
+        'FP-T0KI 「HOROU」' => '<span class="clan">「拟态神经回路接驳——朱鹮一号机『HOROU』，古代之风输出同步！」</span><br>',
+        'FP-TOK1 「ORIHIME」' => '<span class="yellow">「拟态神经回路接驳——朱鹮二号机『ORIHIME』，近接星轨爪刃解锁！」</span><br>',
+        'FP-TO2I 「SAYA」' => '<span class="lime">「拟态神经回路接驳——朱鹮三号机『SAYA』，光学迷彩与制式火控上线！」</span><br>',
+    );
+    if (isset($ibis_lines[$target_name])) {
+        $log .= $ibis_lines[$target_name];
+    }
+    if (empty($data['type']) && function_exists('addnews')) {
+        global $now;
+        addnews($now, 'npcplatformusage', $data['name']);
+    }
 }
 
 function platform_record_current_player($itmn, &$data, $itmpara)

@@ -38,7 +38,7 @@ $ruleset_config = Array(
 	),
 	'FCG' => Array(
 		'name' => 'FCG：种火收集游戏',
-		'description' => '与21位小种火进行五色计时卡牌战，也可与同房间牌手或游荡残影切磋。免费对战，永久卡册跨房间保留。',
+		'description' => '与34位小种火进行五色计时卡牌战，收集五卷记忆、挑战种火远征，也可与同房间牌手或游荡残影切磋。免费对战，永久卡册跨房间保留。',
 		'credits_cost' => 0, 'admin_free' => true,
 		'initial_setup' => Array(), 'override_modules' => Array(),
 		'title_system' => 0, 'club_skills' => 0,
@@ -68,7 +68,7 @@ $ruleset_config = Array(
     ),
     'YELLOWKNIFE' => Array(
         'name' => 'YELLOWKNIFE',
-        'description' => '以当前大房间资源和规则为基准保存的剧情改造用RuleSet。后续可在此基础上独立调整资源层、NPC、物品和配置。',
+        'description' => '封存常磐上个大版本YELLOWKNIFE的大逃杀规则集。完整保留初代幻影执行官、红蓝双星、Dark Force与传统最后幸存、锁定解除、幻境解离路线。',
         'credits_cost' => 1,
         'admin_free' => true,
         'initial_setup' => Array(

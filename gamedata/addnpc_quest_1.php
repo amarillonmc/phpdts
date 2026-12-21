@@ -13,10 +13,10 @@ $quest_anpcinfo = array(
             // Q1: intruder hunter target
             'quest1_intruder' => array(
                 'name' => '乱入的影子',
-                'description' => '占位NPC：猎杀目标。/ Placeholder NPC: hunt target.',
+                'description' => '顺着踏雪测试端口溜进幻境夹层的越界残影，动作迅捷而充满敌意。',
                 'icon' => 'quest_npc/quest1_intruder.jpg',
                 'gd' => 'm',
-                'wep' => '未知武装',
+                'wep' => '越界刺刃',
                 'wepk' => 'WK',
                 'wepe' => 180,
                 'weps' => 80,
@@ -32,10 +32,10 @@ $quest_anpcinfo = array(
             // Q2: protected NPC
             'quest2_protect' => array(
                 'name' => '脆弱的来访者',
-                'description' => '占位NPC：需要保护。/ Placeholder NPC: protect target.',
+                'description' => '误入模拟战场的迷途访客，胸前挂着枚闪烁微光的踏雪遥测护航信标。',
                 'icon' => 'quest_npc/quest2_protect.jpg',
                 'gd' => 'f',
-                'wep' => '临时防身品',
+                'wep' => '防身电击棒',
                 'wepk' => 'WP',
                 'wepe' => 60,
                 'weps' => 50,
@@ -51,7 +51,7 @@ $quest_anpcinfo = array(
             // Q4: phantom NPC (non-hostile interaction)
             'quest4_phantom' => array(
                 'name' => '逝去的幻影',
-                'description' => '占位NPC：非敌对幻影。/ Placeholder NPC: friendly phantom.',
+                'description' => '依附在旧照片折痕里的昔日残像，只是安静地伫立在风中等待一场告别。',
                 'icon' => 'quest_npc/quest4_phantom.jpg',
                 'gd' => 'f',
                 'wep' => '无形回忆',
@@ -70,7 +70,7 @@ $quest_anpcinfo = array(
             // Q5: experimental subject (purify)
             'quest5_subject' => array(
                 'name' => '暴走的实验体',
-                'description' => '占位NPC：可净化目标。/ Placeholder NPC: purifiable target.',
+                'description' => '过载失控的电掣测试壳体，唯有先压制其出力才能安全注入净化药剂。',
                 'icon' => 'quest_npc/quest5_subject.jpg',
                 'gd' => 'm',
                 'wep' => '破坏冲动',
@@ -89,7 +89,7 @@ $quest_anpcinfo = array(
             // Q6: hide-and-seek
             'quest6_hide' => array(
                 'name' => '捣蛋鬼',
-                'description' => '占位NPC：找到即可获得奖励。/ Placeholder NPC: found -> reward.',
+                'description' => '披着涂鸦外罩四处乱窜的恶作剧测试外壳，口袋里揣着亮晶晶的糖果。',
                 'icon' => 'quest_npc/quest6_hide.jpg',
                 'gd' => 'r',
                 'wep' => '无害恶作剧',
@@ -108,7 +108,7 @@ $quest_anpcinfo = array(
             // Q7: idol encounter
             'quest7_idol' => array(
                 'name' => '流浪偶像',
-                'description' => '占位NPC：应援互动。/ Placeholder NPC: cheer interaction.',
+                'description' => '在废墟间独自排练台词与舞步的虚拟偶像投影，正等待台下亮起应援微光。',
                 'icon' => 'quest_npc/quest7_idol.jpg',
                 'gd' => 'f',
                 'wep' => '舞台光芒',
@@ -130,10 +130,10 @@ $quest_anpcinfo = array(
 
 if(function_exists('ending_routes_enabled') && ending_routes_enabled()) {
 $quest_anpcinfo[38]=array('num'=>0,'mhp'=>5000,'msp'=>5000,'att'=>650,'def'=>400,'lvl'=>50,'skill'=>500,'club'=>0,'money'=>200,'pls'=>99,'sub'=>array(
-0=>array('name'=>'迁徙的加拿大鹅','gd'=>'m','icon'=>'ending_routes/type38_0.jpg','wep'=>'事件武装','wepk'=>'WP','wepe'=>500,'weps'=>999,'clbpara'=>array('er_sub'=>0)),
-1=>array('name'=>'大排档袭击者','gd'=>'m','icon'=>'ending_routes/type38_1.jpg','wep'=>'事件武装','wepk'=>'WK','wepe'=>500,'weps'=>999,'clbpara'=>array('er_sub'=>1)),
-2=>array('name'=>'失控的恶霸','gd'=>'m','icon'=>'ending_routes/type38_2.jpg','wep'=>'事件武装','wepk'=>'WP','wepe'=>500,'weps'=>999,'clbpara'=>array('er_sub'=>2)),
-3=>array('name'=>'高隐猎手','gd'=>'m','icon'=>'ending_routes/type38_3.jpg','wep'=>'事件武装','wepk'=>'WG','wepe'=>500,'weps'=>999,'clbpara'=>array('er_sub'=>3)),
-4=>array('name'=>'雾影','gd'=>'m','icon'=>'ending_routes/type38_4.jpg','wep'=>'事件武装','wepk'=>'WF','wepe'=>500,'weps'=>999,'clbpara'=>array('er_sub'=>4)),
+0=>array('name'=>'迁徙的加拿大鹅','gd'=>'m','icon'=>'ending_routes/type38_0.jpg','wep'=>'强健羽翼','wepk'=>'WP','wepe'=>500,'weps'=>999,'clbpara'=>array('er_sub'=>0)),
+1=>array('name'=>'大排档袭击者','gd'=>'m','icon'=>'ending_routes/type38_1.jpg','wep'=>'改装砍刀','wepk'=>'WK','wepe'=>500,'weps'=>999,'clbpara'=>array('er_sub'=>1)),
+2=>array('name'=>'失控的恶霸','gd'=>'m','icon'=>'ending_routes/type38_2.jpg','wep'=>'缠布重拳','wepk'=>'WP','wepe'=>500,'weps'=>999,'clbpara'=>array('er_sub'=>2)),
+3=>array('name'=>'高隐猎手','gd'=>'m','icon'=>'ending_routes/type38_3.jpg','wep'=>'消音狙击步枪','wepk'=>'WG','wepe'=>500,'weps'=>999,'clbpara'=>array('er_sub'=>3)),
+4=>array('name'=>'雾影','gd'=>'m','icon'=>'ending_routes/type38_4.jpg','wep'=>'蚀雾凝块','wepk'=>'WF','wepe'=>500,'weps'=>999,'clbpara'=>array('er_sub'=>4)),
 ));
 }

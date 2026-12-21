@@ -177,6 +177,9 @@
 			$deathnum++;
 			$result = $db->query ( "SELECT lastword FROM {$gtablepre}users WHERE username = '$name'" );
 			$lastword = $db->result ( $result, 0 );
+			if(empty($lastword) && strpos($name,'#AI') !== false) {
+				$lastword = '【分体节点通信中断——意识回路正在切回主控端……】';
+			}
 			$lwname = $typeinfo [$type] . ' ' . $name;
 			$db->query ( "INSERT INTO {$tablepre}chat (type,`time`,send,recv,msg) VALUES ('3','$now','$lwname','$pls','$lastword')" );
 		}
@@ -252,13 +255,16 @@
 		//初始化NPC遗言
 		if($dtype)
 		{
-			$lastword = is_array($lwinfo[$dtype]) ? $lwinfo[$dtype][$dname] : $lwinfo[$dtype];
+			$lastword = is_array($lwinfo[$dtype]) ? ($lwinfo[$dtype][$dname] ?? ($lwinfo[$dtype]['default'] ?? '')) : $lwinfo[$dtype];
 		}
 		//初始化玩家遗言
 		else
 		{
 			$result = $db->query ( "SELECT lastword FROM {$gtablepre}users WHERE username ='$dname'");
 			$lastword = $db->result ( $result, 0 );
+			if(empty($lastword) && strpos($dname,'#AI') !== false) {
+				$lastword = '【分体节点通信中断——意识回路正在切回主控端……】';
+			}
 		}
 		//向聊天框发送遗言
 		$dname = $typeinfo[$pd['type']].' '.$pd['name']; //以前有没有来着……

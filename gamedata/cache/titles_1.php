@@ -156,12 +156,12 @@ if(!defined('IN_GAME')) exit('Access Denied');
       - 获取方式：开局自带
     "),
     # 1. 幻想
-    1 => Array('class' => 'tlime', 'title'=>" “……”
+    1 => Array('class' => 'tlime', 'title'=>" “水面倒映着从未存在过的天空，而你向它伸出了手。”
       - 入场奖励：视野上限+1，且每次探索时额外在视野中刷新一个当前地图的随机道具
       - 获取方式：完成成就「永恒世界的住人」的阶段二「幻想世界的往人」
     "),
     # 2. 流星
-    2 => Array('class' => 'tclan', 'title'=>" “……”
+    2 => Array('class' => 'tclan', 'title'=>" “划过水面的那道微光，把漫长的守望唱成了下一段前奏。”
       - 入场奖励：探索消耗体力-20%，在清水池探索消耗体力-40%
       - 获取方式：完成成就「永恒世界的住人」的阶段三「永恒的覆唱」
     "),
@@ -176,22 +176,22 @@ if(!defined('IN_GAME')) exit('Access Denied');
       - 获取方式：完成成就「及时雨」的阶段三「最后一步」
     "),
     # 5. 越红者
-    5 => Array('class' => "tlime", 'title'=>" “……”
+    5 => Array('class' => "tlime", 'title'=>" “穿过漫天硝烟与烈火，你在红杀掌门面前站到了最后。”
       - 入场奖励：获得一把红杀训练用的铁剑
       - 获取方式：完成成就「冒烟突火」的阶段二「红杀将军」
     "),
     # 6. 跨过彩虹
-    6 => Array('class' => "tclan", 'title'=>" “……”
+    6 => Array('class' => "tclan", 'title'=>" “极寒的冰棱碎成七彩光屑，连那位高傲的魔导士也记住了你的名字。”
       - 入场奖励：获得一本奇怪的书，蓝凝似乎很喜欢它
       - 获取方式：完成成就「深度冻结」的阶段二「跨过彩虹」
     "),
     # 7. 树形图
-    7 => Array('class' => "tlime", 'title'=>" “……”
+    7 => Array('class' => "tlime", 'title'=>" “万千分岔的枝叶尽头，总有一条不被罪业束缚的归路。”
       - 入场奖励：获得「世界树形图的演算报告」（可使用3次以降低RP）
       - 获取方式：完成成就「篝火的引导」的阶段一「绘卷的引导」
     "),
     # 8.TERRA
-    8 => Array('class' => "tlime", 'title'=>" “……”
+    8 => Array('class' => "tlime", 'title'=>" “飘飞的丝带在荒野上系出新芽，大地终将迎来下一次黎明。”
       - 入场奖励：获得篝酱曾经用过的奇妙武器，以及可无限次使用以降低RP的「世界树形图的核心终端」
       - 获取方式：完成成就「篝火的引导」的阶段二「世界的树形图」
     "),
@@ -201,7 +201,7 @@ if(!defined('IN_GAME')) exit('Access Denied');
       - 获取方式：完成成就「来自过去」的阶段二「记忆的碎片」
     "),
     # 10. 未来战士
-    10 => Array('class' => "tclan", 'title'=>" “……”
+    10 => Array('class' => "tclan", 'title'=>" “向尚未抵达的明日借一件趁手兵器，把不可能走通的路踏平。”
       - 入场奖励：获得技能「寻物」，可消耗怒气在视野中塞入一个来自随机地图的物品
       - 获取方式：完成成就「来自过去」的阶段三「未来的战士」
     "),
@@ -590,6 +590,12 @@ unset($tid,$reward,$title_quotes);
 
 require GAME_ROOT.'./gamedata/cache/fcg_titles.php';
 require GAME_ROOT.'./gamedata/cache/mianhuping.php';
+if(isset($title_desc[9302]['title'])) {
+    $title_desc[9302]['title'] = " “铁锅一颠面糊起，十二路火候尽在一铲之间！”\n      - ".$title_desc[9302]['title'];
+}
+if(isset($cskills['tl_binglai']['desc'])) {
+    $cskills['tl_binglai']['desc'] = '<span class="grey">「颠锅甩饼、沸水泼汤、法棍连敲——只要锅还在手，背包里的干粮就是十二路武学！」</span><br>'.$cskills['tl_binglai']['desc'];
+}
 require GAME_ROOT.'./gamedata/cache/talent_titles.php';
 require GAME_ROOT.'./gamedata/cache/flash_titles.php';
 require GAME_ROOT.'./gamedata/cache/build_titles.php';

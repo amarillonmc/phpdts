@@ -24,12 +24,17 @@ function item_ending($itmn, &$data) {
     if ($itm == '游戏解除钥匙') {
         if(function_exists('ending_routes_enabled') && ending_routes_enabled()) {
             $true_key = strpos($itmsk,'Zv')!==false;
+            $wheelchair_downgrade = false;
             if($true_key && wheelchair_penalty_count($data)>0) {
                 $true_key=false;
+                $wheelchair_downgrade = true;
                 $log.='【中枢协议警报】「扶手还没松，就急着摸世界的底牌？先走这边吧。」你将转入【伪·解禁】路线。<br>';
             }
             $gamevars['ending_subroute']=$true_key ? 'jiejin_Zv' : 'jiejin_v';
+            $gamevars['ending_wheelchair']=$wheelchair_downgrade ? 1 : 0;
+            $gamevars['ending_df_key']=(!$true_key && !$wheelchair_downgrade && strpos($itmsk,'x')!==false) ? 1 : 0;
             $clbpara['ending_subroute']=$gamevars['ending_subroute'];
+            if($wheelchair_downgrade) $clbpara['ending_wheelchair']=1; else unset($clbpara['ending_wheelchair']);
             destory_single_item($data,$itmn);
             $state = 6;
             player_save($data);

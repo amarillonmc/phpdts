@@ -431,6 +431,11 @@ function raid_extract_player(&$data)
     raid_routes_clear_extracted_body($data);
     if (function_exists('addnews')) addnews($now, 'raid_extract', $data['name'], $final_score);
     raid_routes_log('撤离成功，本局最终获得 '.$final_score.' RAID积分。', 'lime');
+    if ($final_score > 0) {
+        raid_routes_log('芙蓉：“信号已脱离会场。你带出的回收账本已经封存入档，干得干净利落。”', 'cyan');
+    } else {
+        raid_routes_log('芙蓉：“信号已脱离会场。空手撤回来也不丢人，留着命比什么都强。”', 'cyan');
+    }
 
     if (function_exists('player_save')) player_save($data);
     if (function_exists('save_gameinfo')) save_gameinfo();
@@ -538,13 +543,15 @@ function raid_routes_build_treasure_candidate($special = false)
     $kind = isset($treasure['item_kind']) ? $treasure['item_kind'] : 'RAIDT';
     if ($special && !empty($treasure['special'])) {
         $cfg = $treasure['special'][array_rand($treasure['special'])];
+        $sp_para = Array('raid_treasure' => Array(
+            'rarity' => intval($cfg['rarity']), 'value' => intval($cfg['value']), 'special' => 1,
+        ));
+        if (!empty($cfg['lore'])) $sp_para['lore'] = trim((string)$cfg['lore']);
         return Array(
             'itm' => $cfg['name'], 'itmk' => $kind,
             'itme' => intval($cfg['rarity']), 'itms' => 1,
             'itmsk' => isset($treasure['item_special']) ? $treasure['item_special'] : 'Z',
-            'itmpara' => raid_encode_itempara(Array('raid_treasure' => Array(
-                'rarity' => intval($cfg['rarity']), 'value' => intval($cfg['value']), 'special' => 1,
-            ))),
+            'itmpara' => raid_encode_itempara($sp_para),
         );
     }
     $normal = isset($treasure['normal']) ? $treasure['normal'] : Array();
@@ -869,6 +876,15 @@ function raid_release_seal_parts()
     }
     $state['parts_released'] = true;
     if (function_exists('addnews')) addnews($now, 'raid_pve_ready', count($state['parts']));
+    $part_coords = Array();
+    foreach ($state['parts'] as $pinfo) {
+        $part_coords[] = $pinfo['name'].'→【'.raid_routes_location_name($pinfo['pickup']).'】';
+    }
+    $coord_summary = !empty($part_coords) ? '（'.implode('、', $part_coords).'）' : '';
+    raid_routes_log('芙蓉：“校准数据已满载。三件封印装置部件已投送入会场'.$coord_summary.'，面板已同步回收与部署坐标，抓紧行动。”', 'evergreen');
+    if (function_exists('systemputchat')) {
+        systemputchat($now, 'raid_pve_ready', '芙蓉：校准数据已满额，三件封印装置部件已投送至安全扇区，请按战术面板坐标分别前往部署！');
+    }
     raid_routes_save_state();
     return true;
 }
@@ -1090,6 +1106,7 @@ function raid_handle_seal_parts_on_wipe($pls, &$current_data = null)
 // 使用封印部件；只有对应部署点会成功 / Use a seal part at its exact deployment site
 function raid_use_seal_part(&$data, $slot, $item = null)
 {
+    global $now;
     raid_routes_decode_clbpara($data);
     $slot = intval($slot);
     if ($item === null) $item = raid_get_item_from_slot($data, $slot);
@@ -1121,9 +1138,31 @@ function raid_use_seal_part(&$data, $slot, $item = null)
     raid_routes_log($part['name'].'部署完成。', 'lime');
     raid_routes_save_state();
 
-    $all_deployed = true;
-    foreach ($state['parts'] as $part_state) if (empty($part_state['deployed'])) $all_deployed = false;
-    if ($all_deployed) raid_finish_pve_victory($data);
+    $deployed_count = 0;
+    $total_parts = count($state['parts']);
+    $remaining_part = null;
+    foreach ($state['parts'] as $part_state) {
+        if (!empty($part_state['deployed'])) $deployed_count++;
+        elseif ($remaining_part === null) $remaining_part = $part_state;
+    }
+    $all_deployed = ($total_parts > 0 && $deployed_count >= $total_parts);
+    if ($all_deployed) {
+        raid_finish_pve_victory($data);
+    } else {
+        $deploy_loc_name = raid_routes_location_name($part['deploy']);
+        if ($deployed_count === 1) {
+            raid_routes_log('芙蓉：“第一处封印锚点已在【'.$deploy_loc_name.'】锁定（1/'.$total_parts.'），压制数据链开始张开。注意规避外壳动向，继续推进下一处坐标。”', 'cyan');
+        } else {
+            $rem_hint = is_array($remaining_part)
+                ? '最后一件'.$remaining_part['name'].'的目标部署点在【'.raid_routes_location_name($remaining_part['deploy']).'】，'
+                : '';
+            raid_routes_log('芙蓉：“第二处锚点同步完毕（'.$deployed_count.'/'.$total_parts.'），封印回路只差最后一环。'.$rem_hint.'一鼓作气锁死她！”', 'evergreen');
+        }
+        if (function_exists('systemputchat')) {
+            systemputchat($now, 'raid_part_deploy', '芙蓉：'.$part['name'].'已在【'.$deploy_loc_name.'】部署锁定（'.$deployed_count.'/'.$total_parts.'）。');
+        }
+        raid_sync_tasks($data, false);
+    }
     return true;
 }
 
@@ -1179,6 +1218,7 @@ function raid_finish_pve_victory(&$deployer)
         );
         $player['clbpara']['raid']['final_score'] = $final_score;
         $player['clbpara']['raid']['pve_winner'] = 1;
+        $player['state'] = ($team_id !== '') ? 6 : 5;
         raid_settle_achievements($player, $final_score, true);
         if (intval($pid) === intval($deployer['pid'])) $deployer = $player;
         if (function_exists('player_save')) player_save($player);
@@ -1241,6 +1281,10 @@ function raid_use_warp_beacon(&$data, $slot, $item = null)
         $data['pls'] = $source;
         $data['pgroup'] = $hidden_group;
         raid_routes_log('折跃完成：你已进入【代码源流】。', 'cyan');
+        if (empty($data['clbpara']['raid']['visited_source'])) {
+            $data['clbpara']['raid']['visited_source'] = 1;
+            raid_routes_log('芙蓉：“这里是幻境底层未被外壳污染的【代码源流】，她在外层追踪不到这里。把本轮指定样本从面板投入校准即可。”', 'evergreen');
+        }
     }
     return true;
 }

@@ -48,11 +48,11 @@ function another_ui_join($csrf,$room,$error)
     ob_start();
     echo '<section class="an-panel an-intro"><div class="an-kicker">载入目的地异常</div><h1>另一场对局，另一条归路。</h1>';
     foreach($cfg['story']['intro'] as $paragraph) echo '<p>'.another_html($paragraph).'</p>';
-    echo '<div class="an-callout">普通幸存与异常终止均按队伍获胜。每个角色35点天赋；升级照常增加属性。双控的两人各有装备、金钱、REP与行动状态，后台角色仍会遇袭并反击。</div></section>';
+    echo '<div class="an-callout">普通幸存与异常终止均按队伍获胜。每个角色35点天赋；升级照常增加属性。错位拼贴的复制湾城可同步投射出双轨视角——双控的两人各有装备、金钱、REP与行动状态，未居主视角的另一道坐标仍会留在原地呼吸、遇袭并反击。</div></section>';
     if($error!=='') echo '<div class="an-error" role="alert">'.another_html($error).'</div>';
     if(!empty($room['entry_closed']) || !empty($room['result'])) { echo '<section class="an-panel"><h2>本局已停止入场</h2><p>可以返回房间列表等待下一局。</p><a href="index.php">返回房间</a></section>'; return ob_get_clean(); }
     echo '<form method="post" action="valid.php" id="an-join"><input type="hidden" name="csrf" value="'.another_html($csrf).'">';
-    echo '<section class="an-panel"><h2>选择操纵方式</h2><div class="an-control-choice"><label><input type="radio" name="controls" value="1" checked> 单控 · 一个角色</label><label><input type="radio" name="controls" value="2"> 双控 · 两个完整角色</label></div><p class="an-muted">入场后不能更改配点或增添角色。一个角色被淘汰后，仍可继续操纵另一人。</p></section>';
+    echo '<section class="an-panel"><h2>选择操纵方式</h2><div class="an-control-choice"><label><input type="radio" name="controls" value="1" checked> 单控 · 单轨坐标（一个角色）</label><label><input type="radio" name="controls" value="2"> 双控 · 双轨投影（两个完整角色）</label></div><p class="an-muted">异常拼贴的复制湾城允许你同时接入两道并行视角；入场后不能更改配点或增添角色。即使其中一名角色被淘汰，只要另一道坐标仍在呼吸，便可继续切换操纵。</p></section>';
     for($slot=1;$slot<=2;$slot++) {
         $preset=another_ui_preset($slot===1?'melee':'support');
         echo '<section class="an-panel an-build" data-build="'.$slot.'"'.($slot===2?' hidden':'').'><div class="an-panel-heading"><h2>角色 '.$slot.' 的天赋</h2><strong class="an-budget" data-budget="'.$slot.'">35 / 35</strong></div>';
@@ -174,7 +174,9 @@ function another_render_body($room,$players,$owner,$active_pid,$seq,$csrf,$now,$
         foreach(isset($cfg['story'][$kind])?$cfg['story'][$kind]:$cfg['story']['timeout'] as $paragraph) echo '<p>'.another_html($paragraph).'</p>';
         echo '<a class="an-link-button" href="index.php">返回房间列表</a></section>';
     }
-    echo '<div class="an-layout"><aside class="an-sidebar"><section class="an-panel"><h2>操纵角色</h2><div class="an-characters">';
+    echo '<div class="an-layout"><aside class="an-sidebar"><section class="an-panel"><h2>操纵角色</h2>';
+    if(count($owned)>1) echo '<p class="an-muted">复制湾城双轨投影同步中，可随时切向另一道坐标的视野。</p>';
+    echo '<div class="an-characters">';
     foreach($owned as $pid) {
         $p=$players[$pid]; echo '<div class="an-character'.($pid===$active_pid?' current':'').'"><img src="'.another_html(another_ui_portrait($p)).'" alt=""><div><strong>'.another_html(another_name($p)).'</strong><small>'.($p['hp']>0?'HP '.$p['hp'].' / '.another_max_hp($p):'已被淘汰').'</small><small>'.another_html($cfg['maps'][$p['pls']]['name']).'</small></div>';
         if($pid!==$active_pid) echo another_ui_action('switch','切换',array('target_pid'=>$pid),'',false); else echo '<span class="an-tag">当前</span>';
@@ -205,7 +207,7 @@ function another_render_body($room,$players,$owner,$active_pid,$seq,$csrf,$now,$
     }
     echo '<div class="an-moves"><span>相邻地点</span>'; foreach($cfg['maps'][$actor['pls']]['neighbors'] as $id) echo another_ui_action('move',$cfg['maps'][$id]['name'].(in_array($id,$room['closed'],true)?' · 已封闭':''),array('to'=>$id),'',!$alive||in_array($id,$room['closed'],true)); echo '</div></section>';
     echo another_ui_map($cfg,$room,$actor);
-    if(!$alive&&!$ended) echo '<div class="an-error">这个角色已被淘汰。若另一角色仍存活，可以在左侧切换继续。</div>';
+    if(!$alive&&!$ended) echo '<div class="an-error">这道投影坐标的信号已中断（角色已被淘汰）。若复制湾城中另一道尚在呼吸的坐标仍存活，可在左侧切换视角继续行动。</div>';
     echo '<section class="an-panel"><h2>当前视野</h2><div class="an-sight">'; $seen=false;
     foreach($players as $pid=>$target) if($pid!==$active_pid&&another_can_target($actor,$target)) {
         $seen=true; echo '<article class="an-target"><img src="'.another_html(another_ui_portrait($target)).'" alt=""><div class="an-target-main"><h3>'.another_html(another_name($target)).'</h3><p>'.($target['hp']>0?'生命 '.$target['hp'].' / '.another_max_hp($target):'遗留装备').($target['hp']>0?' · '.another_html($target['wep']):'').'</p>';
